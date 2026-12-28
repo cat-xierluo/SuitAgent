@@ -1,0 +1,145 @@
+{
+  "agent.assign": [
+    "write",
+    ["id", "branchId", "roleId", "prompt", "requestId"],
+    ["expectedMatterRevision", "reference", "parentId"]
+  ],
+  "agent.export": ["export", ["id", "taskId", "revision", "path"], []],
+  "agent.generate": [
+    "request",
+    ["id", "taskId", "revision", "model", "modelDigest", "sourceStamp", "confirm"],
+    []
+  ],
+  "agent.history": ["read", ["id", "taskId"], []],
+  "agent.list": ["read", [], ["id"]],
+  "agent.models": ["request", [], []],
+  "agent.preview": ["read", ["id", "taskId", "revision"], []],
+  "agent.review": ["write", ["id", "taskId", "revision", "action"], ["feedback"]],
+  "agent.role": ["write", ["roleId", "name", "instruction", "revision"], []],
+  "agent.roles": ["read", [], []],
+  "agent.run": ["write", ["id", "taskId", "revision"], []],
+  "app.snapshot": ["read", [], []],
+  "branch.add": [
+    "write",
+    ["id", "revision", "requestId", "name"],
+    ["stage", "next", "owner", "reviewAt", "due", "blocker", "done"]
+  ],
+  "branch.update": [
+    "write",
+    ["id", "branchId", "revision", "requestId"],
+    ["name", "stage", "next", "owner", "reviewAt", "due", "blocker", "done"]
+  ],
+  "calendar.delete": ["write", ["id", "revision", "requestId"], []],
+  "calendar.list": ["read", [], []],
+  "calendar.save": [
+    "write",
+    ["requestId", "revision", "title", "kind", "matterId", "branchId", "start", "end", "notes", "remindAt"],
+    ["id"]
+  ],
+  "capabilities": ["read", [], []],
+  "client.summary": ["read", ["client"], []],
+  "connection.discover": ["read", [], []],
+  "connection.dismiss": ["write", ["approvalId"], []],
+  "connection.generate": [
+    "request",
+    [
+      "id",
+      "taskId",
+      "revision",
+      "connectionId",
+      "connectionRevision",
+      "approvalId",
+      "sourceStamp",
+      "confirm"
+    ],
+    ["acknowledgeUncertain"]
+  ],
+  "connection.inspect": ["read", ["baseUrl"], ["protocol"]],
+  "connection.list": ["read", [], []],
+  "connection.models": ["request", ["id", "revision", "confirm"], []],
+  "connection.preview": ["write", ["id", "taskId", "revision", "connectionId", "connectionRevision"], []],
+  "connection.remove": ["write", ["id", "revision", "confirm"], []],
+  "connection.save": [
+    "write",
+    ["name", "kind"],
+    [
+      "id",
+      "revision",
+      "preset",
+      "baseUrl",
+      "protocol",
+      "model",
+      "keyMode",
+      "key",
+      "harnessId",
+      "path",
+      "confirm"
+    ]
+  ],
+  "connection.select": ["write", ["id", "revision"], ["model"]],
+  "connection.test": ["request", ["id", "revision", "confirm"], []],
+  "doc.create": ["write", ["id", "path", "base64"], []],
+  "doc.list": ["read", ["id"], []],
+  "doc.read": ["read", ["id", "path"], []],
+  "doc.save": ["write", ["id", "path", "base64", "expectedSha256"], ["expectedFileId", "saveCopy", "final"]],
+  "doc.stat": ["read", ["id", "path"], []],
+  "doc.versions": ["read", ["id", "path"], []],
+  "draft.drop": ["write", ["id", "draftId", "revision"], []],
+  "draft.list": ["read", ["id"], []],
+  "draft.put": ["write", ["id", "draftId", "revision", "path", "baseSha256", "baseFileId", "base64"], []],
+  "draft.read": ["read", ["id", "draftId", "revision"], []],
+  "file.excerpt": ["read", ["id", "path"], ["version", "page"]],
+  "file.import": ["write", ["id", "revision", "sources"], ["expected"]],
+  "file.intake": ["read", ["sources"], []],
+  "file.list": ["read", ["id"], ["path", "offset", "limit"]],
+  "file.locate": ["read", ["id", "path"], []],
+  "file.mkdir": ["write", ["id", "path"], []],
+  "file.plan": ["read", ["id", "items"], []],
+  "file.read": ["read", ["id", "path"], []],
+  "file.relocate": ["write", ["id", "items"], []],
+  "file.search": ["read", ["id", "query"], ["offset", "limit"]],
+  "grant.create": ["write", ["id", "label", "scope", "hours"], []],
+  "grant.list": ["read", [], []],
+  "grant.revoke": ["write", ["grantId"], []],
+  "library.annotate": ["write", ["id", "items"], []],
+  "library.relink": ["write", ["id", "path", "target", "version", "revision"], []],
+  "library.scan": ["read", ["id"], ["deep"]],
+  "library.view.delete": ["write", ["id", "name", "revision"], []],
+  "library.view.save": ["write", ["id", "name", "revision", "filter"], []],
+  "matter.adopt": ["write", ["id", "revision", "requestId", "name", "client", "kind", "branchName"], []],
+  "matter.connect": ["write", ["path", "requestId"], []],
+  "matter.create": ["write", ["requestId", "name", "client", "kind", "branchName"], ["baseDir"]],
+  "matter.event.delete": ["write", ["id", "revision", "requestId", "event"], []],
+  "matter.event.save": ["write", ["id", "revision", "requestId", "event"], []],
+  "matter.get": ["read", ["id"], []],
+  "matter.list": ["read", [], []],
+  "matter.rebind": [
+    "write",
+    ["id", "revision", "path", "previousPath", "hash", "targetIdentity", "requestId"],
+    ["acceptUnverified"]
+  ],
+  "matter.rebind.preview": ["read", ["id", "revision", "path"], []],
+  "matter.update": [
+    "write",
+    ["id", "revision", "requestId"],
+    ["name", "client", "status", "accepted", "engagement"]
+  ],
+  "project.create": ["write", ["requestId", "name", "client", "kind", "category", "fields", "rows"], []],
+  "project.export": ["export", ["id", "revision", "rowIds", "path"], []],
+  "project.get": ["read", ["id"], []],
+  "project.list": ["read", [], []],
+  "project.patch": ["write", ["id", "revision", "requestId", "rowId", "values"], ["closed"]],
+  "project.preview": ["read", ["base64"], ["sheet"]],
+  "project.save": [
+    "write",
+    ["requestId", "id", "revision", "name", "client", "kind", "category", "fields", "rows", "updatedAt"],
+    []
+  ],
+  "receipt.get": ["read", ["requestId"], []],
+  "reminders.status": ["read", [], []],
+  "work.record": [
+    "write",
+    ["id", "branchId", "revision", "requestId", "note", "minutes"],
+    ["stage", "next", "owner", "reviewAt", "due", "blocker", "done", "reference", "review"]
+  ]
+}

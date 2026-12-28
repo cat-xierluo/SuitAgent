@@ -1,0 +1,125 @@
+{
+  "管理助理": ["Manager assistant", "管理アシスタント"],
+  "写作助理": ["Writing assistant", "文書作成アシスタント"],
+  "研究助理": ["Research assistant", "調査アシスタント"],
+  "待本人核对": ["Awaiting your review", "本人の確認待ち"],
+  "已转待执行": ["Queued", "実行待ち"],
+  "已忽略": ["Dismissed", "対応不要"],
+  "消息与外部助理": ["Messages & external assistants", "メッセージと外部アシスタント"],
+  "个人工作区暂未启用消息渠道。请切换到演示工作区，使用虚构数据体验。": [
+    "Messaging is unavailable in your personal workspace. Switch to the demo workspace to try it with fictional data.",
+    "個人ワークスペースではメッセージ機能を利用できません。デモワークスペースで架空のデータを使ってお試しください。"
+  ],
+  "演示": ["Demo", "デモ"],
+  "仅使用虚构数据。来件先由本人核对，再决定是否交办。": [
+    "Fictional data only. Review each message before deciding whether to assign it.",
+    "架空のデータのみを使用します。受信内容を確認してから、依頼するか決めてください。"
+  ],
+  "操作结果可能未确认，请刷新核对后再继续。": [
+    "The result may be uncertain. Refresh and check before continuing.",
+    "操作結果が未確認の可能性があります。更新して確認してください。"
+  ],
+  "当前列表可能不是最新，请刷新核对。": [
+    "This list may be out of date. Refresh to check.",
+    "一覧が最新でない可能性があります。更新して確認してください。"
+  ],
+  "尚未取得最新列表。": ["The latest list is unavailable.", "最新の一覧を取得できていません。"],
+  "新建短期授权": ["Create temporary access", "一時アクセス権を作成"],
+  "限定一宗案件、一个有效程序和一个岗位；不授予直接办理权限。": [
+    "Limited to one case, one active proceeding and one role. It does not allow direct action.",
+    "1件の案件、1つの有効な手続、1つの役割に限定されます。直接処理する権限は付与されません。"
+  ],
+  "外部 Claw": ["External Claw", "外部 Claw"],
+  "飞书私聊演练": ["Feishu private chat demo", "飛書の個人チャットデモ"],
+  "授权名称": ["Access name", "アクセス権の名前"],
+  "例如：研究助理演练": ["e.g. research assistant demo", "例：調査アシスタントのデモ"],
+  "案件": ["Case", "案件"],
+  "选择有效程序": ["Select an active proceeding", "有効な手続を選択"],
+  "有效时间（小时）": ["Duration (hours)", "有効期間（時間）"],
+  "私聊身份": ["Private chat identity", "個人チャットの識別情報"],
+  "填入虚构演练身份": ["Fill in demo identity", "架空の識別情報を入力"],
+  "这里只核对演练身份，尚未连接飞书，也不会实际外发。": [
+    "This only checks a demo identity. Feishu is not connected and nothing will be sent.",
+    "ここではデモ用の識別情報のみを確認します。飛書には未接続で、実際の送信は行いません。"
+  ],
+  "核对授权": ["Review access", "アクセス権を確認"],
+  "请核对后确认": ["Review and confirm", "内容を確認してください"],
+  "{hours} 小时": ["{hours} hours", "{hours}時間"],
+  "确认创建授权": ["Confirm access", "アクセス権を作成"],
+  "返回修改": ["Edit", "修正に戻る"],
+  "授权已创建。凭证只在本次显示，请妥善保存。": [
+    "Access created. The credential is shown only now; keep it safe.",
+    "アクセス権を作成しました。認証情報は今回のみ表示されます。安全に保管してください。"
+  ],
+  "本次凭证 · 关闭或离开后不可再次查看": [
+    "Credential · unavailable after closing or leaving",
+    "認証情報・閉じるか画面を離れると再表示できません"
+  ],
+  "只交给可信本机进程的 ": ["Give only to a trusted local process via ", "信頼できるローカルプロセスの "],
+  "。请勿写入聊天、日志或命令行。": [
+    ". Do not put it in chats, logs or command lines.",
+    " にのみ渡してください。チャット、ログ、コマンドラインには記載しないでください。"
+  ],
+  "显示凭证": ["Show credential", "認証情報を表示"],
+  "凭证已复制，请妥善处理剪贴板。": [
+    "Credential copied. Take care with your clipboard.",
+    "認証情報をコピーしました。クリップボードの管理にご注意ください。"
+  ],
+  "复制失败，请展开后手动复制。": [
+    "Copy failed. Expand and copy manually.",
+    "コピーできませんでした。展開して手動でコピーしてください。"
+  ],
+  "本机进程参数": ["Local process arguments", "ローカルプロセスの引数"],
+  "Claw 使用 MCP stdio 参数 ": ["Claw uses these MCP stdio arguments: ", "Claw の MCP stdio 引数："],
+  "。飞书独立桥使用同样参数，但必须使用专用凭证。此处不启动进程或连接飞书。": [
+    ". The separate Feishu bridge uses the same arguments but requires its own credential. This page does not start a process or connect to Feishu.",
+    "。飛書の独立ブリッジも同じ引数を使いますが、専用の認証情報が必要です。この画面ではプロセスを起動せず、飛書にも接続しません。"
+  ],
+  "程序位置：": ["Executable: ", "プログラムの場所："],
+  "演示工作区：": ["Demo workspace: ", "デモワークスペース："],
+  "已创建的授权": ["Granted access", "作成済みのアクセス権"],
+  "还没有授权。": ["No access granted yet.", "アクセス権はまだありません。"],
+  "有效": ["Active", "有効"],
+  "已失效": ["Inactive", "無効"],
+  "至 {date}": ["Until {date}", "{date}まで"],
+  "已生成一条虚构来件。": ["A fictional message was created.", "架空のメッセージを作成しました。"],
+  "模拟来件": ["Simulate message", "受信をシミュレート"],
+  "确认撤销？": ["Revoke access?", "アクセス権を取り消しますか？"],
+  "授权已撤销，原来件仍可忽略。": [
+    "Access revoked. Existing messages can still be dismissed.",
+    "アクセス権を取り消しました。受信済みのメッセージは対応不要にできます。"
+  ],
+  "来件": ["Messages", "受信メッセージ"],
+  "待核对 {n}": ["{n} to review", "確認待ち {n}件"],
+  "暂无来件。可在有效授权下模拟一条。": [
+    "No messages yet. Simulate one using active access.",
+    "受信メッセージはありません。有効なアクセス権でシミュレートできます。"
+  ],
+  "授权不可用": ["Access unavailable", "アクセス権を利用できません"],
+  "外部助理": ["External assistant", "外部アシスタント"],
+  "程序不可用": ["Proceeding unavailable", "手続を利用できません"],
+  "岗位不可用": ["Role unavailable", "役割を利用できません"],
+  "来件原话": ["Original message", "受信した原文"],
+  "本人交办内容": ["Your instructions", "本人の指示"],
+  "阅读原话后，由本人另行填写": [
+    "Review the original and write your own instructions",
+    "原文を確認してから本人が指示を入力"
+  ],
+  "授权已失效或案件、程序不可用，不能转交办，仍可忽略。": [
+    "Access is inactive or the case or proceeding is unavailable. You can dismiss this message, but cannot queue it.",
+    "アクセス権が無効か、案件または手続を利用できません。実行待ちにはできませんが、対応不要にできます。"
+  ],
+  "确认排入待执行？": ["Add to the queue?", "実行待ちに追加しますか？"],
+  "目标：": ["Target: ", "対象："],
+  "交办：": ["Instructions: ", "指示："],
+  "确认转待执行": ["Confirm and queue", "実行待ちに追加"],
+  "核对并转待执行": ["Review and queue", "確認して実行待ちへ"],
+  "忽略来件": ["Dismiss", "対応不要にする"],
+  "已排入助理任务，仍需执行和复核。": [
+    "Queued as an assistant task. Execution and review are still required.",
+    "アシスタントのタスクに追加しました。実行と確認が必要です。"
+  ],
+  "已忽略这条来件。": ["Message dismissed.", "メッセージを対応不要にしました。"],
+  "本人交办：": ["Your instructions: ", "本人の指示："],
+  "前往助理任务 →": ["Go to assistant tasks →", "アシスタントのタスクへ →"]
+}

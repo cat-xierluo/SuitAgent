@@ -1,0 +1,428 @@
+use super::*;
+#[test]
+fn pasted_endpoints_are_normalized_offline() {
+    for (input, prefix, protocol) in [
+        ("https://example.org", "https://example.org/v1", "chat"),
+        (
+            "https://example.org/relay/v1/responses/",
+            "https://example.org/relay/v1",
+            "responses",
+        ),
+        (
+            "http://localhost:3425/v1/chat/completions",
+            "http://127.0.0.1:3425/v1",
+            "chat",
+        ),
+        (
+            "https://api.anthropic.com/v1/messages",
+            "https://api.anthropic.com/v1",
+            "anthropic",
+        ),
+        (
+            "https://generativelanguage.googleapis.com/v1beta/models/sample:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta",
+            "gemini",
+        ),
+        (
+            "https://example.org/proxy/models",
+            "https://example.org/proxy",
+            "chat",
+        ),
+    ] {
+        let v = endpoint::inspect(&json!({"baseUrl":input})).unwrap();
+        assert_eq!(v["baseUrl"], prefix);
+        assert_eq!(v["protocol"], protocol);
+    }
+    for url in [
+        "ftp://example.org",
+        "http://example.org",
+        "http://localhost.invalid:18081",
+        "http://127.1",
+        "https://example.org?key=hidden",
+        "http://user@localhost",
+        "https://example.org/%2e%2e",
+        "http://[::1]/a/../b",
+        "http://127.0.0.1:0",
+        "https://example.org/#secret",
+    ] {
+        assert!(endpoint::inspect(&json!({"baseUrl":url})).is_err(), "{url}");
+    }
+}
+
+fn workspace() -> (tempfile::TempDir, Workspace) {
+    let tmp = tempfile::tempdir().unwrap();
+    let ws = Workspace::new(tmp.path().join("suite"), false, None).unwrap();
+    (tmp, ws)
+}
+
+#[test]
+fn two_homes_share_the_canonical_workspace_lock() {
+    let (tmp, ws) = workspace();
+    let other = Workspace::new(tmp.path().join("other"), false, Some(ws.root.clone())).unwrap();
+    let held = ws.gate().unwrap();
+    let competing = Connection::open(other.root.join("workspace-writer.sqlite")).unwrap();
+    competing.busy_timeout(Duration::from_millis(30)).unwrap();
+    let e = competing.execute_batch("BEGIN IMMEDIATE").unwrap_err();
+    assert_eq!(
+        e.sqlite_error_code(),
+        Some(rusqlite::ErrorCode::DatabaseBusy)
+    );
+    drop(held);
+    let _active = other.gate().unwrap();
+}
+
+#[test]
+fn removal_failure_keeps_the_key_and_credential_rotation_is_explicit() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let fake = format!("fake-{}", unique());
+    let config = json!({"name":"会话服务","kind":"api","baseUrl":"https://example.invalid/v1","model":"demo","keyMode":"session","key":fake,"protocol":"chat"});
+    let mut bad = config.clone();
+    bad["model"] = json!(fake);
+    assert!(call("connection.save", bad).is_err());
+    let p = call("connection.save", config).unwrap();
+    let id = p["id"].as_str().unwrap();
+    let c = db(&ws.root).unwrap();
+    let old = current(&c, &p, false).unwrap();
+    assert!(p["hasKey"] == true && p["keyState"] == "session");
+    let mut edit = json!({"id":id,"revision":1,"kind":"api","keyMode":"session","protocol":"chat","model":"demo","name":"变更","baseUrl":"https://other.invalid/v1"});
+    assert!(call("connection.save", edit.clone()).is_err());
+    assert!(call(
+        "connection.select",
+        json!({"id":id,"revision":1,"model":fake})
+    )
+    .is_err());
+    assert!(!call("connection.list", json!({}))
+        .unwrap()
+        .to_string()
+        .contains(&fake));
+    edit["key"] = json!(format!("another-{}", unique()));
+    let rotated = call("connection.save", edit).unwrap();
+    assert_eq!(rotated["revision"], 2);
+    assert!(!vault::session_has(&old.slot(&ws.root)));
+    let slot = current(&c, &rotated, false).unwrap().slot(&ws.root);
+    c.execute_batch(
+        "CREATE TRIGGER veto BEFORE DELETE ON profiles BEGIN SELECT RAISE(ABORT,'test veto'); END;",
+    )
+    .unwrap();
+    let remove = json!({"id":id,"revision":2,"confirm":true});
+    assert!(call("connection.remove", remove.clone()).is_err());
+    assert!(vault::session_has(&slot));
+    assert!(current(&c, &rotated, false).is_ok());
+    c.execute_batch("DROP TRIGGER veto").unwrap();
+    assert!(call(
+        "connection.remove",
+        json!({"id":id,"revision":1,"confirm":true})
+    )
+    .is_err());
+    assert!(vault::session_has(&slot));
+    call("connection.remove", remove).unwrap();
+    assert!(!vault::session_has(&slot));
+    assert!(!std::fs::read(ws.root.join("connections.sqlite"))
+        .unwrap()
+        .windows(fake.len())
+        .any(|x| x == fake.as_bytes()));
+}
+
+// The server never leaves loopback and never reads a real provider secret.
+fn serve_once(body: Value) -> (String, std::thread::JoinHandle<String>) {
+    use std::{
+        io::{BufRead, BufReader, Read, Write},
+        net::TcpListener,
+        time::Instant,
+    };
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let handle = std::thread::spawn(move || {
+        let start = Instant::now();
+        let mut socket = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock
+                        && start.elapsed() < Duration::from_secs(12) =>
+                {
+                    std::thread::sleep(Duration::from_millis(5))
+                }
+                Err(e) => panic!("fixture did not receive request: {e}"),
+            }
+        };
+        socket.set_nonblocking(false).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        let mut reader = BufReader::new(&socket);
+        let mut request = String::new();
+        while !request.ends_with("\r\n\r\n") {
+            assert!(reader.read_line(&mut request).unwrap() > 0 && request.len() < 65536);
+        }
+        let len = request
+            .lines()
+            .find_map(|s| {
+                s.to_ascii_lowercase()
+                    .strip_prefix("content-length:")?
+                    .trim()
+                    .parse::<usize>()
+                    .ok()
+            })
+            .unwrap_or(0);
+        assert!(len < 8192);
+        let mut bytes = vec![0u8; len];
+        reader.read_exact(&mut bytes).unwrap();
+        let body = body.to_string();
+        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",body.len(),body).unwrap();
+        request + &String::from_utf8(bytes).unwrap()
+    });
+    (url, handle)
+}
+
+#[test]
+fn four_session_credentials_only_travel_in_the_right_headers() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    for (protocol, path, auth, response) in [
+        (
+            "chat",
+            "chat/completions",
+            "authorization: Bearer ",
+            json!({"choices":[{"message":{"content":"OK"},"finish_reason":"stop"}]}),
+        ),
+        (
+            "responses",
+            "responses",
+            "authorization: Bearer ",
+            json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"OK"}]}]}),
+        ),
+        (
+            "anthropic",
+            "messages",
+            "x-api-key: ",
+            json!({"stop_reason":"end_turn","content":[{"type":"text","text":"OK"}]}),
+        ),
+        (
+            "gemini",
+            "models/sample:generateContent",
+            "x-goog-api-key: ",
+            json!({"candidates":[{"content":{"parts":[{"text":"OK"}]},"finishReason":"STOP"}]}),
+        ),
+    ] {
+        let (url, server) = serve_once(response);
+        let key = format!("fictional-{}", unique());
+        let p=call("connection.save",json!({"kind":"api","name":protocol,"baseUrl":url,"keyMode":"session","key":key,"protocol":protocol,"model":"sample"})).unwrap();
+        assert!(!p.to_string().contains(&key));
+        let res = call(
+            "connection.test",
+            json!({"id":p["id"],"revision":p["revision"],"confirm":true}),
+        )
+        .unwrap();
+        assert_eq!(res["status"], "verified");
+        let request = server.join().unwrap();
+        assert!(request.starts_with(&format!("POST /v1/{path} HTTP/")));
+        assert_eq!(request.matches(&key).count(), 1);
+        assert!(request
+            .lines()
+            .any(|l| l.eq_ignore_ascii_case(&format!("{auth}{key}"))));
+        assert!(!request.contains("青禾"));
+        assert!(!res.to_string().contains(&key));
+        let raw = std::fs::read(ws.root.join("connections.sqlite")).unwrap();
+        assert!(!raw.windows(key.len()).any(|x| x == key.as_bytes()));
+        call(
+            "connection.remove",
+            json!({"id":p["id"],"revision":res["revision"],"confirm":true}),
+        )
+        .unwrap();
+    }
+}
+#[test]
+fn never_persist_an_echoed_key_including_json_escapes() {
+    let (_tmp, ws) = workspace();
+    let key = format!("test-\"-{}", unique());
+    let (url, handle) =
+        serve_once(json!({"data":[{"id":"harmless"}],"extra":format!("Echo {key}")}));
+    let p = ws
+        .call(
+            &Identity::Owner,
+            "connection.save",
+            json!({"name":"会话","kind":"api","baseUrl":url,"keyMode":"session","key":key}),
+        )
+        .unwrap();
+    let e = ws
+        .call(
+            &Identity::Owner,
+            "connection.models",
+            json!({"id":p["id"],"revision":1,"confirm":true}),
+        )
+        .unwrap_err();
+    assert!(e.contains("认证内容") && !e.contains(&key));
+    handle.join().unwrap();
+    assert_eq!(list(&ws.root).unwrap()["profiles"][0], p);
+    ws.call(
+        &Identity::Owner,
+        "connection.remove",
+        json!({"id":p["id"],"revision":1,"confirm":true}),
+    )
+    .unwrap();
+}
+
+fn route_call(ws: &Workspace, who: &Identity, op: &str, p: Value) -> Reply {
+    dispatch(ws, who, op, p, ws.gate().unwrap())
+}
+
+#[test]
+fn routing_is_scoped_versioned_and_never_follows_changes() {
+    let (_tmp, ws) = workspace();
+    let (_other_tmp, other) = workspace();
+    let owner = Identity::Owner;
+    let call = |op, p| route_call(&ws, &owner, op, p);
+    let profile = ws.call(&owner, "connection.save", json!({"kind":"api","name":"虚构服务","baseUrl":"http://127.0.0.1:12345/v1","keyMode":"none","protocol":"chat","model":"first"})).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut stored_profile = current(&c, &profile, false).unwrap();
+    stored_profile.models = vec!["first".into(), "second".into()];
+    save_row(&c, &mut stored_profile).unwrap();
+    let r = json!({"revision":0,"roleId":"research","profileId":profile["id"],"profileRevision":2,"model":"second","confirm":true});
+    assert_eq!(
+        call("connection.routes", json!({})).unwrap(),
+        json!({"revision":0,"routes":[]})
+    );
+    assert!(route_call(
+        &ws,
+        &Identity::Delegated("fictional".into()),
+        "connection.routes",
+        json!({})
+    )
+    .is_err());
+    assert!(call("connection.route", json!({"revision":0,"roleId":"research","profileId":profile["id"],"profileRevision":2,"model":"other","confirm":true})).is_err());
+    assert!(call(
+        "connection.route",
+        json!({"revision":0,"roleId":"research","profileId":null,"model":"first","confirm":true})
+    )
+    .is_err());
+    let selected = call("connection.route", r.clone()).unwrap();
+    assert_eq!(selected["routes"][0]["state"], "ready");
+    assert_eq!(selected["routes"][0]["model"], "second");
+    assert!(call("connection.route", r).is_err());
+    assert_eq!(
+        route_call(&other, &owner, "connection.routes", json!({})).unwrap()["routes"],
+        json!([])
+    );
+    assert!(route_call(&other, &owner, "connection.route", json!({"revision":0,"roleId":"writer","profileId":profile["id"],"profileRevision":2,"model":"first","confirm":true})).is_err());
+    ws.call(
+        &owner,
+        "connection.select",
+        json!({"id":profile["id"],"revision":2,"model":"second"}),
+    )
+    .unwrap();
+    assert_eq!(
+        call("connection.routes", json!({})).unwrap()["routes"][0]["state"],
+        "changed"
+    );
+    ws.call(
+        &owner,
+        "connection.remove",
+        json!({"id":profile["id"],"revision":3,"confirm":true}),
+    )
+    .unwrap();
+    let removed = call("connection.routes", json!({})).unwrap();
+    assert_eq!(removed["routes"][0]["state"], "removed");
+    assert_eq!(removed["routes"][0]["model"], "second");
+    assert_eq!(
+        call(
+            "connection.route",
+            json!({"revision":1,"roleId":"research","profileId":null,"confirm":true})
+        )
+        .unwrap(),
+        json!({"revision":2,"routes":[]})
+    );
+}
+
+#[test]
+fn override_is_bound_to_approval_and_actual_local_request() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ws = Workspace::new(tmp.path().join("suite"), true, None).unwrap();
+    let owner = Identity::Owner;
+    let call = |op, p| ws.call(&owner, op, p);
+    let (url, server) = serve_once(
+        json!({"model":"second","choices":[{"message":{"content":"虚构答复"},"finish_reason":"stop"}]}),
+    );
+    let profile = call("connection.save", json!({"kind":"api","name":"虚构服务","baseUrl":url,"keyMode":"none","protocol":"chat","model":"first"})).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut p = current(&c, &profile, false).unwrap();
+    p.models = vec!["first".into(), "second".into()];
+    save_row(&c, &mut p).unwrap();
+    let matters = call("matter.list", json!({})).unwrap();
+    let matter = &matters[0];
+    let task = call("agent.assign", json!({"id":matter["id"],"branchId":matter["branches"][0]["id"],"roleId":"research","requestId":"fictional-routing-test","prompt":"核查虚构材料"})).unwrap();
+    let args = json!({"id":task["id"],"taskId":task["taskId"],"revision":task["revision"],"connectionId":p.id,"connectionRevision":p.revision,"modelOverride":"second"});
+    let preview = call("connection.preview", args.clone()).unwrap();
+    assert_eq!(preview["model"], "second");
+    let mut send = args.clone();
+    send["approvalId"] = preview["approvalId"].clone();
+    send["sourceStamp"] = preview["sourceStamp"].clone();
+    send["confirm"] = json!(true);
+    let mut altered = send.clone();
+    altered["modelOverride"] = json!("first");
+    assert!(call("connection.generate", altered).is_err());
+    let mut omitted = send.clone();
+    omitted.as_object_mut().unwrap().remove("modelOverride");
+    assert!(call("connection.generate", omitted).is_err());
+    let result = call("connection.generate", send).unwrap();
+    assert_eq!(result["status"], "review");
+    let request = server.join().unwrap();
+    assert!(request.contains("\"model\":\"second\""));
+    assert_eq!(
+        current(
+            &db(&ws.root).unwrap(),
+            &json!({"id":p.id,"revision":p.revision}),
+            false
+        )
+        .unwrap()
+        .model,
+        "first"
+    );
+}
+
+#[test]
+fn multiple_roles_survive_reopen_and_unavailable_credentials_do_not_fallback() {
+    let (tmp, ws) = workspace();
+    let owner = Identity::Owner;
+    let profile = ws.call(&owner, "connection.save", json!({"kind":"api","name":"虚构服务","baseUrl":"https://example.invalid/v1","keyMode":"session","key":"fictional-session-secret","protocol":"chat","model":"alpha"})).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut p = current(&c, &profile, false).unwrap();
+    p.models = vec!["alpha".into(), "beta".into()];
+    save_row(&c, &mut p).unwrap();
+    let select = |role, revision, model| {
+        route_call(
+            &ws,
+            &owner,
+            "connection.route",
+            json!({"revision":revision,"roleId":role,"profileId":p.id,"profileRevision":p.revision,"model":model,"confirm":true}),
+        )
+    };
+    select("manager", 0, "alpha").unwrap();
+    select("writer", 1, "beta").unwrap();
+    let reopened = Workspace::new(tmp.path().join("suite"), false, None).unwrap();
+    let routes = route_call(&reopened, &owner, "connection.routes", json!({})).unwrap();
+    assert_eq!(routes["revision"], 2);
+    assert_eq!(routes["routes"][0]["model"], "alpha");
+    assert_eq!(routes["routes"][1]["model"], "beta");
+    assert!(routes["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|r| r["state"] == "ready"));
+    vault::remove("session", &p.slot(&ws.root)).unwrap();
+    let routes = route_call(&reopened, &owner, "connection.routes", json!({})).unwrap();
+    assert!(routes["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|r| r["state"] == "unavailable"));
+    assert_eq!(routes["routes"][1]["model"], "beta");
+    assert_eq!(
+        current(&c, &json!({"id":p.id,"revision":p.revision}), false)
+            .unwrap()
+            .model,
+        "alpha"
+    );
+}

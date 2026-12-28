@@ -1,0 +1,205 @@
+.sa-shell {
+  --ink: #203237;
+  --line: #e2e6e2;
+  --line2: #edf0ed;
+  --bg: #f7f8f6;
+  --soft: #e4f0ec;
+  --accent: #11665c;
+  --muted: #687976;
+  --warn: #965e25;
+  --motion: cubic-bezier(0.17, 0.71, 0.24, 1);
+}
+.sa-shell .sa-side {
+  background: linear-gradient(168deg, #f5f5f1 0%, #f0f3ef 48%, var(--line) 100%);
+  border-color: #26393516;
+  gap: 17px;
+}
+.sa-shell .sa-brand {
+  gap: 10px;
+  padding: 14px 7px 0;
+}
+.sa-shell .sa-brand strong {
+  font-size: 20px;
+  color: var(--ink);
+  letter-spacing: -0.8px;
+}
+.sa-shell .sa-brand img {
+  filter: drop-shadow(0 2px 3px #162f2a19);
+}
+.sa-shell .sa-searchbar {
+  background: #ffffffe3;
+  border-color: #1d403417;
+  box-shadow: 0 1px 2px #16383405;
+  height: 34px;
+}
+.sa-shell .sa-nav {
+  gap: 3px;
+}
+.sa-shell .sa-nav button {
+  min-height: 37px;
+  padding-inline: 11px;
+  border-radius: 9px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.sa-shell .sa-nav button.active,
+.sa-shell .sa-recent button.active {
+  font-weight: 600;
+  color: var(--accent);
+  background: linear-gradient(105deg, var(--soft), var(--soft));
+  box-shadow:
+    inset 0 0 0 1px #16635108,
+    0 1px 2px #173d3204;
+}
+.sa-shell .sa-nav button.active:before {
+  content: '';
+  position: absolute;
+  inset: 25% auto 25% 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.sa-shell .sa-nav button:not(.active):hover,
+.sa-shell .sa-recent button:not(.active):hover {
+  background: #203b2e0b;
+}
+.sa-shell .sa-topbar {
+  background: #fffefaed;
+  border-color: #122f2412;
+}
+.sa-shell .sa-topbar .sa-btn.primary,
+.sa-shell .pf-button.pf-primary {
+  border-color: var(--accent);
+  background: linear-gradient(170deg, var(--accent), var(--accent));
+  box-shadow:
+    0 2px 4px #17463412,
+    inset 0 1px #ffffff20;
+}
+.sa-shell .pf-special {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--muted);
+  margin: 0 0 15px;
+  flex-wrap: wrap;
+}
+.sa-shell .pf-special button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 560;
+}
+.pf-special button svg {
+  transform: rotate(45deg);
+}
+.sa-shell .pf-project {
+  color: var(--accent);
+}
+.sa-shell .sa-nav svg,
+.sa-shell .sa-recent svg {
+  stroke-width: 1.65;
+}
+@media (max-height: 730px) {
+  .sa-shell .sa-side {
+    gap: 13px;
+  }
+  .sa-shell .sa-nav button {
+    min-height: 34px;
+  }
+  .sa-shell .sa-recent {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 1080px) {
+  .pf-root .pf-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sa-shell .sa-brand img,
+  .sa-shell .sa-nav button svg,
+  .sa-shell .sa-btn,
+  .sa-shell .pf-button,
+  .sa-shell .ag-desk button,
+  .sa-shell .sa-history {
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease,
+      transform 140ms ease;
+  }
+  .sa-shell .sa-brand:hover img,
+  .sa-shell .sa-btn.primary:hover:not(:disabled),
+  .sa-shell .pf-button:hover:not(:disabled),
+  .sa-shell .ag-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .sa-shell .sa-nav button:hover svg {
+    transform: translateX(1.5px);
+  }
+  .sa-shell .sa-nav button.active:before {
+    animation: sa-mark-in 0.24s var(--motion);
+  }
+  .sa-shell .sa-view:not([hidden]):not(.sa-home) {
+    animation: sa-fade-in 0.21s var(--motion);
+  }
+  .sa-shell .sa-opentab.active,
+  .sa-shell .ag-confirm,
+  .sa-shell .ag-history,
+  .sa-shell .pr-picker,
+  .sa-shell .sr-inspector-body,
+  .sa-shell .sa-notice {
+    animation: sa-focus-in 0.22s var(--motion);
+  }
+  .sa-modal[open],
+  .sa-shell .ag-dialog,
+  .sa-shell .pr-dialog {
+    animation: sa-focus-in 0.22s var(--motion);
+  }
+  .sa-modal[open]::backdrop {
+    animation: sa-fade-in 0.2s var(--motion);
+  }
+}
+@keyframes sa-mark-in {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0.15;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes sa-fade-in {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sa-focus-in {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sa-shell *:not(.sa-editor *),
+  .sa-shell *:before,
+  .sa-shell *:after,
+  .sa-modal,
+  .sa-modal * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

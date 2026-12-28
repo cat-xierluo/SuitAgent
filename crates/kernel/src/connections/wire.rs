@@ -1,0 +1,449 @@
+//! Stateless, non-streaming wire formats. Transport and pagination requests belong to the caller.
+use serde_json::{json, Value};
+use std::collections::HashSet;
+
+pub(super) fn model_ok(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 160
+        && !s.contains("..")
+        && s.split('/').all(|part| !part.is_empty() && part != ".")
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/' | b':'))
+        && !s.starts_with('-')
+        && !s.starts_with(':')
+        && !s.ends_with(':')
+        && !s.starts_with("sk-")
+        && !s.starts_with("AIza")
+}
+
+fn protocol_ok(protocol: &str) -> bool {
+    matches!(protocol, "chat" | "responses" | "anthropic" | "gemini")
+}
+
+fn no_error(body: &Value) -> Result<(), String> {
+    if !body.is_object() || body.get("error").is_some_and(|v| !v.is_null()) {
+        Err("Invalid or failed upstream response".into())
+    } else {
+        Ok(())
+    }
+}
+
+fn token(v: &Value) -> Result<String, String> {
+    let s = v
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 4096 && !s.chars().any(char::is_control));
+    s.map(str::to_owned)
+        .ok_or_else(|| "Invalid pagination token".into())
+}
+
+pub(super) fn decode_models(
+    protocol: &str,
+    body: &Value,
+) -> Result<(Vec<String>, Option<String>), String> {
+    if !protocol_ok(protocol) {
+        return Err("Unsupported protocol".into());
+    }
+    no_error(body)?;
+    let items = body
+        .get("data")
+        .or_else(|| body.get("models"))
+        .and_then(Value::as_array)
+        .ok_or("Invalid model list")?;
+    let mut seen = HashSet::new();
+    let mut models = Vec::new();
+    for item in items {
+        if let Some(methods) = item.get("supportedGenerationMethods") {
+            let Some(methods) = methods.as_array() else {
+                continue;
+            };
+            if !methods
+                .iter()
+                .any(|v| v.as_str() == Some("generateContent"))
+            {
+                continue;
+            }
+        }
+        let id = item
+            .get("id")
+            .or_else(|| item.get("name"))
+            .and_then(Value::as_str);
+        if let Some(id) = id {
+            let id = if protocol == "gemini" {
+                id.strip_prefix("models/").unwrap_or(id)
+            } else {
+                id
+            };
+            if model_ok(id)
+                && (protocol != "gemini" || !id.contains(['/', ':']))
+                && seen.insert(id.to_owned())
+            {
+                models.push(id.to_owned());
+            }
+        }
+    }
+    let next = if protocol == "anthropic" {
+        match body.get("has_more") {
+            Some(Value::Bool(true)) => Some(token(
+                body.get("last_id").ok_or("Missing pagination token")?,
+            )?),
+            Some(Value::Bool(false)) | None => None,
+            _ => return Err("Invalid pagination state".into()),
+        }
+    } else if protocol == "gemini" {
+        match body.get("nextPageToken") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(s)) if s.is_empty() => None,
+            Some(v) => Some(token(v)?),
+        }
+    } else {
+        None
+    };
+    Ok((models, next))
+}
+
+pub(super) fn encode(
+    protocol: &str,
+    model: &str,
+    system: &str,
+    prompt: &str,
+) -> Result<(String, Value), String> {
+    if !protocol_ok(protocol) {
+        return Err("Unsupported protocol".into());
+    }
+    if !model_ok(model) || (protocol == "gemini" && model.contains(['/', ':'])) {
+        return Err("Invalid model ID".into());
+    }
+    let (path, body) = match protocol {
+        "chat" => (
+            "chat/completions".to_owned(),
+            json!({"model":model,"messages":[{"role":"system","content":system},{"role":"user","content":prompt}]}),
+        ),
+        "responses" => (
+            "responses".to_owned(),
+            json!({"model":model,"instructions":system,"input":prompt,"store":false}),
+        ),
+        "anthropic" => (
+            "messages".to_owned(),
+            json!({"model":model,"system":system,"messages":[{"role":"user","content":prompt}],"max_tokens":4096}),
+        ),
+        "gemini" => (
+            format!("models/{model}:generateContent"),
+            json!({"systemInstruction":{"parts":[{"text":system}]},"contents":[{"role":"user","parts":[{"text":prompt}]}]}),
+        ),
+        _ => unreachable!(),
+    };
+    Ok((path, body))
+}
+
+fn returned_model(body: &Value, field: &str) -> Option<String> {
+    body.get(field)
+        .and_then(Value::as_str)
+        .filter(|s| model_ok(s))
+        .map(str::to_owned)
+}
+fn text_part(v: &Value, out: &mut String) -> Result<(), String> {
+    let s = v.as_str().ok_or("Invalid text content")?;
+    out.push_str(s);
+    Ok(())
+}
+fn array<'a>(v: &'a Value, key: &str) -> Result<&'a Vec<Value>, String> {
+    v.get(key)
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Missing response content".into())
+}
+
+pub(super) fn decode(protocol: &str, body: &Value) -> Result<(String, Option<String>), String> {
+    if !protocol_ok(protocol) {
+        return Err("Unsupported protocol".into());
+    }
+    no_error(body)?;
+    let mut out = String::new();
+    match protocol {
+        "chat" => {
+            let choices = array(body, "choices")?;
+            let choice = choices.first().ok_or("Missing response choice")?;
+            if choice.get("finish_reason").and_then(Value::as_str) != Some("stop") {
+                return Err("Response not completed".into());
+            }
+            let msg = choice
+                .get("message")
+                .filter(|v| v.is_object())
+                .ok_or("Missing response message")?;
+            if msg.get("refusal").is_some_and(|v| !v.is_null())
+                || msg.get("function_call").is_some_and(|v| !v.is_null())
+                || msg
+                    .get("tool_calls")
+                    .is_some_and(|v| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty()))
+            {
+                return Err("Unsupported or refused response".into());
+            }
+            match msg.get("content") {
+                Some(Value::String(s)) => out.push_str(s),
+                Some(Value::Array(parts)) => {
+                    for p in parts {
+                        if p.get("type").and_then(Value::as_str) != Some("text") {
+                            return Err("Unsupported response content".into());
+                        }
+                        text_part(&p["text"], &mut out)?;
+                    }
+                }
+                _ => return Err("Missing response content".into()),
+            }
+        }
+        "responses" => {
+            if body.get("status").and_then(Value::as_str) != Some("completed")
+                || body.get("incomplete_details").is_some_and(|v| !v.is_null())
+            {
+                return Err("Response not completed".into());
+            }
+            for item in array(body, "output")? {
+                match item.get("type").and_then(Value::as_str) {
+                    Some("reasoning") => continue,
+                    Some("message") => {
+                        if item
+                            .get("status")
+                            .is_some_and(|v| v.as_str() != Some("completed"))
+                            || item
+                                .get("role")
+                                .is_some_and(|v| v.as_str() != Some("assistant"))
+                        {
+                            return Err("Response not completed".into());
+                        }
+                        for part in array(item, "content")? {
+                            if part.get("type").and_then(Value::as_str) != Some("output_text") {
+                                return Err("Unsupported or refused response".into());
+                            }
+                            text_part(&part["text"], &mut out)?;
+                        }
+                    }
+                    _ => return Err("Unsupported response content".into()),
+                }
+            }
+        }
+        "anthropic" => {
+            if !matches!(
+                body.get("stop_reason").and_then(Value::as_str),
+                Some("end_turn")
+            ) {
+                return Err("Response not completed".into());
+            }
+            for part in array(body, "content")? {
+                match part.get("type").and_then(Value::as_str) {
+                    Some("text") => text_part(&part["text"], &mut out)?,
+                    Some("thinking" | "redacted_thinking") => (),
+                    _ => return Err("Unsupported response content".into()),
+                }
+            }
+        }
+        "gemini" => {
+            if body
+                .get("promptFeedback")
+                .and_then(|p| p.get("blockReason"))
+                .is_some_and(|v| !v.is_null())
+            {
+                return Err("Response refused".into());
+            }
+            let candidate = array(body, "candidates")?
+                .first()
+                .ok_or("Missing response choice")?;
+            if candidate.get("finishReason").and_then(Value::as_str) != Some("STOP") {
+                return Err("Response not completed".into());
+            }
+            let content = candidate.get("content").ok_or("Missing response content")?;
+            for part in array(content, "parts")? {
+                if part.get("functionCall").is_some() || part.get("functionResponse").is_some() {
+                    return Err("Unsupported response content".into());
+                }
+                if part.get("thought").and_then(Value::as_bool) == Some(true) {
+                    continue;
+                }
+                if part.get("thought").is_some_and(|v| !v.is_boolean()) {
+                    return Err("Unsupported response content".into());
+                }
+                text_part(&part["text"], &mut out)?;
+            }
+        }
+        _ => unreachable!(),
+    }
+    if out.trim().is_empty() {
+        return Err("Empty response".into());
+    }
+    Ok((
+        out,
+        returned_model(
+            body,
+            if protocol == "gemini" {
+                "modelVersion"
+            } else {
+                "model"
+            },
+        ),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn ids_and_paths_are_safe() {
+        for good in ["gpt-4.1", "group/model_2", "a/b-c"] {
+            assert!(model_ok(good));
+        }
+        for bad in [
+            "",
+            "/a",
+            "a/",
+            "a//b",
+            "a/./b",
+            "../x",
+            "x..y",
+            "https://x",
+            "a%2fb",
+            "a?x",
+            "a#x",
+            "a\\b",
+            "a b",
+            "a\n",
+            "模型",
+        ] {
+            assert!(!model_ok(bad), "{bad}");
+        }
+        assert!(model_ok(&"a".repeat(160)));
+        assert!(!model_ok(&"a".repeat(161)));
+        assert!(encode("gemini", "group/model", "s", "p").is_err());
+        assert!(encode("chat", "../x", "s", "p").is_err());
+        assert!(encode("unknown", "x", "s", "p").is_err());
+    }
+
+    #[test]
+    fn request_shapes() {
+        for (protocol, path) in [
+            ("chat", "chat/completions"),
+            ("responses", "responses"),
+            ("anthropic", "messages"),
+            ("gemini", "models/m:generateContent"),
+        ] {
+            let (p, body) = encode(protocol, "m", "system", "prompt").unwrap();
+            assert_eq!(p, path);
+            assert!(body.get("temperature").is_none());
+            assert!(body.get("tools").is_none());
+            assert!(body.to_string().contains("system"));
+            assert!(body.to_string().contains("prompt"));
+            if protocol == "responses" {
+                assert_eq!(body["store"], false);
+            }
+        }
+    }
+
+    #[test]
+    fn model_lists_and_pages() {
+        let body = json!({"data":[{"id":"a"},{"id":"b"},{"id":"a"},{"id":"../bad"},{}],"has_more":true,"last_id":"cursor"});
+        assert_eq!(
+            decode_models("anthropic", &body).unwrap(),
+            (
+                vec!["a".to_owned(), "b".to_owned()],
+                Some("cursor".to_owned())
+            )
+        );
+        assert!(decode_models("anthropic", &json!({"data":[],"has_more":true})).is_err());
+        assert!(decode_models("anthropic", &json!({"data":[],"has_more":"yes"})).is_err());
+        let g = json!({"models":[{"name":"models/gemini-a","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-a"},{"name":"models/embed","supportedGenerationMethods":["embedContent"]},{"name":"models/a/b"},{"name":"models/unknown"}],"nextPageToken":"next"});
+        assert_eq!(
+            decode_models("gemini", &g).unwrap(),
+            (
+                vec!["gemini-a".to_owned(), "unknown".to_owned()],
+                Some("next".to_owned())
+            )
+        );
+        assert!(decode_models("gemini", &json!({"models":[],"nextPageToken":123})).is_err());
+        assert_eq!(
+            decode_models("chat", &json!({"models":[{"id":"group/a"}]}))
+                .unwrap()
+                .0,
+            vec!["group/a"]
+        );
+        assert!(decode_models("responses", &json!({"error":{"message":"secret"}})).is_err());
+        assert!(decode_models("chat", &json!({})).is_err());
+    }
+
+    #[test]
+    fn extracts_only_completed_text() {
+        let chat =
+            json!({"model":"m","choices":[{"finish_reason":"stop","message":{"content":"hello"}}]});
+        assert_eq!(
+            decode("chat", &chat).unwrap(),
+            ("hello".into(), Some("m".into()))
+        );
+        let responses = json!({"status":"completed","output":[{"type":"reasoning","summary":[{"text":"secret"}]},{"type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"a"},{"type":"output_text","text":"b"}]}]});
+        assert_eq!(
+            decode("responses", &responses).unwrap(),
+            ("ab".into(), None)
+        );
+        let anthropic = json!({"stop_reason":"end_turn","content":[{"type":"thinking","thinking":"secret"},{"type":"text","text":"a"},{"type":"text","text":"b"}],"model":"../bad"});
+        assert_eq!(
+            decode("anthropic", &anthropic).unwrap(),
+            ("ab".into(), None)
+        );
+        let gemini = json!({"modelVersion":"m","candidates":[{"finishReason":"STOP","content":{"parts":[{"thought":true,"text":"secret"},{"text":"a"},{"text":"b"}]}}]});
+        assert_eq!(
+            decode("gemini", &gemini).unwrap(),
+            ("ab".into(), Some("m".into()))
+        );
+    }
+
+    #[test]
+    fn refuses_incomplete_tools_and_errors() {
+        let cases = [
+            (
+                "chat",
+                json!({"choices":[{"finish_reason":"length","message":{"content":"partial"}}]}),
+            ),
+            (
+                "chat",
+                json!({"choices":[{"finish_reason":"stop","message":{"content":"text","tool_calls":[{}]}}]}),
+            ),
+            (
+                "chat",
+                json!({"choices":[{"finish_reason":"stop","message":{"content":"text","refusal":"no"}}]}),
+            ),
+            (
+                "chat",
+                json!({"choices":[{"finish_reason":"stop","message":{"content":" "}}]}),
+            ),
+            ("responses", json!({"status":"incomplete","output":[]})),
+            (
+                "responses",
+                json!({"status":"completed","output":[{"type":"function_call"}]}),
+            ),
+            (
+                "responses",
+                json!({"status":"completed","output":[{"type":"message","content":[{"type":"refusal","refusal":"secret"}]}]}),
+            ),
+            (
+                "anthropic",
+                json!({"stop_reason":"max_tokens","content":[{"type":"text","text":"partial"}]}),
+            ),
+            (
+                "anthropic",
+                json!({"stop_reason":"end_turn","content":[{"type":"tool_use"}]}),
+            ),
+            (
+                "gemini",
+                json!({"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"partial"}]}}]}),
+            ),
+            (
+                "gemini",
+                json!({"candidates":[{"finishReason":"STOP","content":{"parts":[{"functionCall":{}}]}}]}),
+            ),
+            ("gemini", json!({"promptFeedback":{"blockReason":"SAFETY"}})),
+            ("chat", json!({"error":{"message":"secret"}})),
+            ("responses", json!({})),
+        ];
+        for (protocol, body) in cases {
+            let err = decode(protocol, &body).unwrap_err();
+            assert!(!err.contains("secret"));
+        }
+    }
+}

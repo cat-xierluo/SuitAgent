@@ -1,0 +1,173 @@
+.ch-new-access {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ch-token code,
+.ch-wrap code {
+  overflow-wrap: anywhere;
+}
+.ch-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  color: var(--ink);
+}
+.ch-page p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 7px 0 12px;
+}
+.ch-heading,
+.ch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.ch-heading h2,
+.ch-section h3 {
+  margin: 0;
+}
+.ch-heading h2 span,
+.ch-status,
+.ch-section h3 small {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.ch-section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  min-width: 0;
+  background: var(--paper);
+}
+.ch-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.ch-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.ch-form label,
+.ch-instruction {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ch-form input,
+.ch-form select,
+.ch-instruction textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px;
+  color: var(--ink);
+  background: var(--bg);
+  font: inherit;
+}
+.ch-instruction textarea {
+  min-height: 82px;
+  resize: vertical;
+  font-weight: 400;
+}
+.ch-instruction {
+  margin: 12px 0;
+}
+.ch-peer,
+.ch-review,
+.ch-token,
+.ch-original {
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 8px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.ch-secret {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  padding: 10px 0;
+}
+.ch-help {
+  margin-top: 14px;
+}
+.ch-help summary,
+.ch-token summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.ch-help code,
+.ch-wrap {
+  overflow-wrap: anywhere;
+}
+.ch-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ch-card {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-card .ch-original p {
+  white-space: pre-wrap;
+  color: var(--ink);
+  margin-bottom: 0;
+}
+.ch-inline {
+  margin-left: 12px;
+}
+.ch-alert {
+  color: var(--danger) !important;
+  overflow-wrap: anywhere;
+}
+.ch-notice {
+  color: var(--accent) !important;
+}
+.ch-page button {
+  cursor: pointer;
+}
+.ch-page button:disabled {
+  cursor: not-allowed;
+}
+@container settings-panel (max-width: 550px) {
+  .ch-form {
+    grid-template-columns: 1fr;
+  }
+  .ch-heading {
+    flex-wrap: wrap;
+  }
+  .ch-inline {
+    display: inline-block;
+    margin: 8px 0 0 8px;
+  }
+}
+
+.ch-page .sa-btn {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+}
+.ch-row {
+  flex-wrap: wrap;
+}

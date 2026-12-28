@@ -1,0 +1,181 @@
+.role-settings {
+  color: var(--ink);
+  max-width: 900px;
+  font-size: 14px;
+}
+.role-settings * {
+  box-sizing: border-box;
+}
+.role-settings h2,
+.role-settings h3,
+.role-settings p {
+  margin: 0;
+}
+.role-settings h2 {
+  font-size: 19px;
+}
+.role-settings h3 {
+  font-size: 16px;
+}
+.role-settings p {
+  line-height: 1.6;
+}
+.role-settings-intro {
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.role-settings-intro p,
+.role-settings-heading p,
+.role-settings-loading {
+  color: var(--muted);
+  margin-top: 6px;
+  font-size: 13px;
+}
+.role-settings-layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 30px;
+  padding-top: 24px;
+}
+.role-settings button,
+.role-settings input,
+.role-settings textarea {
+  font: inherit;
+}
+.role-settings button {
+  cursor: pointer;
+  border: 1px solid var(--dm-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  padding: 8px 12px;
+}
+.role-settings button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.role-settings button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.role-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.role-settings-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+  border-color: transparent;
+}
+.role-settings-list button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role-settings-list button.is-selected {
+  background: var(--soft);
+  border-color: var(--dm-edge);
+  color: var(--accent);
+  font-weight: 600;
+}
+.role-settings-list small {
+  color: var(--warn);
+  white-space: nowrap;
+  font-weight: 400;
+}
+.role-settings-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.role-settings-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+.role-settings input,
+.role-settings textarea {
+  width: 100%;
+  border: 1px solid var(--dm-edge);
+  border-radius: 6px;
+  padding: 10px 11px;
+  color: var(--ink);
+  background: #fff;
+  outline-color: var(--dm-focus);
+  font-weight: 400;
+}
+.role-settings textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+.role-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+.role-settings-actions span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.role-settings button.role-settings-primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.role-settings button.role-settings-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 83%, black);
+}
+.role-settings-error,
+.role-settings-conflict,
+.role-settings-confirm {
+  padding: 11px 13px;
+  border-radius: 6px;
+  background: #fbf3e7;
+  color: #805429;
+  margin: 16px 0;
+  font-size: 13px;
+}
+@container settings-panel (max-width: 735px) {
+  .role-settings-layout {
+    grid-template-columns: minmax(130px, 24%) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .role-settings-list button {
+    flex-wrap: wrap;
+    padding-inline: 9px;
+  }
+}
+@container settings-panel (max-width: 540px) {
+  .role-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .role-settings-list {
+    flex-flow: row wrap;
+  }
+}
+@media (max-height: 740px) {
+  .role-settings-intro {
+    padding-bottom: 13px;
+  }
+  .role-settings-layout {
+    padding-top: 16px;
+  }
+  .role-settings-heading {
+    margin-bottom: 15px;
+  }
+  .role-settings-editor label {
+    margin-bottom: 14px;
+  }
+}
+.role-settings-confirm button {
+  margin: 8px 8px 0 0;
+}

@@ -1,0 +1,28 @@
+.sa-review-draft-row {
+  border: 1px solid var(--sa-line, #d9dfe4);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 10px 0;
+}
+.sa-review-draft-row p {
+  margin: 8px 0;
+}
+.sa-review-draft-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.sa-review-fields {
+  display: contents;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.sa-review-draft-choice {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

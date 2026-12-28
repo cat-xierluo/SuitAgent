@@ -1,0 +1,11 @@
+[package]
+license-file.workspace = true
+name = "suitagent-calendar"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }

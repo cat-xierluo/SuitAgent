@@ -1,68 +1,129 @@
-# 开发环境文件
-.DS_Store
-.vscode/
-.idea/
-*.tmp
-*.swp
-*.swo
-*~
+# Dependencies and build outputs for local development
 
-# 开发工具生成的临时文件
-.specstory/
-.history/
+node_modules
+vendor/
+.venv/
+venv/
+env/
 
-# VSCode 工作区配置文件（本地开发配置）
-*.code-workspace
-SuitAgent.code-workspace
-
-# 日志文件
-*.log
-
-
-# VSCode Extension build artifacts
-vscode-extension/dist/
-vscode-extension/node_modules/
-vscode-extension/out/
-vscode-extension/.vscode-test/
-vscode-extension/*.vsix
-
-# 依赖包
-node_modules/
+# Build
+dist/
+build/
+target/
+*.egg-info/
 __pycache__/
 *.pyc
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+htmlcov/
+.pytest_cache/
+
+# Local tools and machine-specific permissions
+.codex/
+.claude/
+.agents/
+.orca/
+.worktrees/
+*.code-workspace
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+
+# Application data and private working material stay outside this project
+.local/
+.runtime/
+.private/
+data/
+private/
+workspace/
+workspaces/
+case-files/
+cases/
+案件材料/
+案卷/
+客户资料/
+cache/
+backups/
+exports/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+case.yaml
+*.zip
+*.7z
+*.doc
+*.docx
+*.pdf
+*.xls
+*.xlsx
+*.csv
+*.eml
+*.msg
+
+# Reviewed synthetic examples only
+!/examples/batch/01-盘点/交办清册.csv
+!/examples/batch/01-盘点/内部登记.csv
+!/examples/batch/01-盘点/经办记录.csv
+!/examples/batch/01-盘点/卷目录/卷18/费用/回单.pdf
+!/examples/batch/02-补件/卷17/费用/回单.pdf
+!/examples/J1/青禾送货回单-v1-虚构样例.pdf
+
+src-tauri/gen/
+src-tauri/icons/
+
+# Keep working files out of a public checkout
+.githooks/local-denylist
+.specstory/
+.history/
+*.tmp
+*~
 *.pyo
 *.pyd
-.Python
-.env
-.venv
-env/
-venv/
-
-# 项目文档（不纳入版本控制）
-docs/
-status/
-
-# 案件目录（格式：YYMM... 当事人 案由，必定包含中文，与其他纯英文目录区分）
+*.dylib
+*.dll
+*.app/
+*.dmg
+*.exe
+*.msi
+*.vsix
+*.tar
+*.tar.gz
+/input/
+/output/
 [0-9][0-9][0-9][0-9]*/
-
-# 输入输出目录（由 skill 运行时使用）
-input/
-output/
-
-# MCP 配置文件（包含 API 密钥）
-.claude/mcp.json
-.claude/mcp/*/config.json
-
-# 用户偏好文件（个人偏好信息）
-.claude/preferences/
-
-# 子目录中的 CLAUDE.md 文件（各组件本地配置），仅保留根目录的
+/research/
+/status/
+/docs/*
+!/docs/CLI.md
+!/docs/CONNECTIONS.md
+!/docs/EXTERNAL.md
 **/CLAUDE.md
-!CLAUDE.md
-
-# 模板文件（律所专用模板）
-.claude/skills/md2word/assets/templates/剑桥颐华律所模板.docx
-
-# MinerU OCR 归档文件
-.claude/skills/mineru-ocr/archive/
-
+*.otf
+*.ttf
+*.woff
+*.woff2

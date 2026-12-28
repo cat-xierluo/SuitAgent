@@ -1,0 +1,261 @@
+.cn-run {
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+.cn-run-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.cn-run-line > span {
+  flex: 1;
+}
+.cn-run .cn-run-line select {
+  min-width: 140px;
+  font: inherit;
+  flex: 1 1 170px;
+  padding: 5px;
+  max-width: 100%;
+  background-color: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.cn-run > p {
+  font-size: 12px;
+  margin: 6px 0 0;
+  color: #864723;
+  line-height: 1.7;
+}
+.cn-run > .cn-recommended {
+  color: var(--muted);
+}
+.cn-reported {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.cn-run-line button,
+dialog.cn-sheet footer button {
+  border-radius: 8px;
+  font-size: 12px;
+  padding: 7px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  background-color: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.cn-run .cn-link {
+  background: transparent;
+  color: var(--accent);
+  border-color: transparent;
+  padding: 6px;
+}
+.cn-run .cn-link:hover {
+  background: var(--line);
+}
+.cn-run-line .cn-action,
+dialog.cn-sheet footer button.cn-action {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cn-run-line .cn-action:hover:not(:disabled),
+dialog.cn-sheet footer button.cn-action:hover:not(:disabled) {
+  background: var(--accent);
+}
+.cn-run-line button:disabled,
+dialog.cn-sheet button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+dialog.cn-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border-radius: 18px;
+  max-width: min(700px, 93vw);
+  width: 100%;
+  max-height: min(770px, 91vh);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0;
+  text-align: left;
+  box-shadow: 0 28px 84px #101f1b40;
+  border: 1px solid var(--line);
+  font:
+    13px/1.65 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+dialog.cn-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.cn-sheet::backdrop {
+  background: rgb(16 37 31 / 36%);
+  backdrop-filter: blur(3px);
+}
+dialog.cn-sheet header,
+dialog.cn-sheet footer {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+}
+dialog.cn-sheet header h2 {
+  font-family: 'Songti SC', 'STSong', serif;
+  font-size: 21px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 6px 0 0;
+}
+dialog.cn-sheet header h2 span {
+  font-size: 16px;
+  color: var(--muted);
+}
+dialog.cn-sheet .cn-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--accent);
+}
+dialog.cn-sheet footer {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+dialog.cn-sheet footer small {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cn-payload {
+  padding: 18px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cn-payload .cn-destination,
+.cn-payload .cn-sources {
+  display: grid;
+  gap: 5px;
+  color: var(--accent);
+}
+.cn-payload .cn-destination {
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: var(--soft);
+}
+.cn-payload .cn-destination span,
+.cn-payload .cn-sources span {
+  font-size: 12px;
+}
+.cn-payload p.cn-risk,
+.cn-payload p.cn-caution {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #865729;
+  margin: 10px 0 14px;
+}
+.cn-payload p.cn-caution {
+  font-weight: 600;
+  background: #ffedd6;
+  padding: 10px;
+  border-radius: 8px;
+}
+.cn-payload h3,
+.cn-payload summary {
+  font-size: 13px;
+  margin: 14px 0 6px;
+}
+.cn-payload summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+dialog.cn-sheet pre {
+  white-space: pre-wrap;
+  overflow: visible;
+  max-height: none;
+  word-break: break-word;
+  font:
+    13px/1.75 system-ui,
+    sans-serif;
+  background: var(--hover);
+  padding: 11px 14px;
+  border-radius: 8px;
+  margin: 0;
+  color: var(--ink);
+  user-select: text;
+  unicode-bidi: plaintext;
+}
+dialog.cn-sheet.cn-notice {
+  max-width: min(440px, 92vw);
+}
+dialog.cn-notice p {
+  font-size: 13px;
+  margin: 0;
+  padding: 20px 24px;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.cn-sheet[open] {
+    animation: cn-appear 0.19s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes cn-appear {
+    from {
+      transform: translateY(8px) scale(0.99);
+      opacity: 0.2;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+.cn-run .cn-model-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 7px;
+  margin-top: 7px;
+  font-size: 12px;
+}
+.cn-run .cn-model-picker label {
+  display: grid;
+  min-width: 0;
+  align-content: end;
+  color: var(--ink);
+  gap: 3px;
+}
+.cn-run .cn-model-picker input,
+.cn-run .cn-model-picker select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.cn-run .cn-model-picker small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}

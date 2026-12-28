@@ -1,0 +1,352 @@
+{
+  "按案交给固定岗位，结果由你复核后登记。": [
+    "Assign work by case and review results before recording them.",
+    "案件ごとに役割へ依頼し、結果を確認して記録します。"
+  ],
+  "授权管理": ["Manage access", "権限管理"],
+  "关闭错误": ["Dismiss error", "エラーを閉じる"],
+  "刷新核对": ["Refresh", "更新して確認"],
+  "新建": ["New", "新規作成"],
+  "搜索结果": ["Search results", "検索結果"],
+  "没有符合条件的案件": ["No matching cases", "該当する案件はありません"],
+  "管理岗位": ["Manage roles", "役割を管理"],
+  "尚未设置偏好": ["No preferences set", "設定された条件はありません"],
+  "新交办": ["New assignment", "新しい依頼"],
+  "请先从左侧明确选择案件": ["First select a case on the left", "まず左側で案件を選択してください"],
+  "案件不可写或读取异常，不能交办。请先核对原案及授权。": [
+    "Cannot assign work: case is read-only or unavailable. Check the case and access.",
+    "案件が書き込み不可または読み取れないため依頼できません。案件と権限を確認してください。"
+  ],
+  "交办程序": ["Assignment proceeding", "依頼先の手続"],
+  "选择本案程序": ["Select a proceeding", "この案件の手続を選択"],
+  "（已完成）": [" (completed)", "（完了）"],
+  "选段核对 · 研究岗位": ["Passage review · Research role", "選択箇所の確認・調査担当"],
+  "交办岗位（可多选）": ["Roles (multiple allowed)", "依頼先の役割（複数可）"],
+  "快速交办": ["Quick assignment", "簡単依頼"],
+  "梳理进度": ["Review progress", "進捗整理"],
+  "准备提纲": ["Prepare outline", "構成案作成"],
+  "工作目标": ["Objective", "作業目標"],
+  "说明要解决的问题、预期结果和需要特别核对的事项": [
+    "Describe the issue, expected result and points to check",
+    "課題、期待する結果、特に確認すべき点を入力"
+  ],
+  "已选结果": ["Selected result", "選択した結果"],
+  "取消接力": ["Cancel handoff", "引き継ぎを取り消す"],
+  "移除选段": ["Remove passage", "選択箇所を削除"],
+  "移除材料": ["Remove material", "資料を削除"],
+  "请选择一份 PDF 依据并填写原页页码": [
+    "Select a PDF source and enter its page number",
+    "根拠となるPDFを選び、原本のページ番号を入力してください"
+  ],
+  "可附一份原件，或从阅卷页带入选文": [
+    "Attach an original or select text in the reader",
+    "原本を添付するか、閲覧画面から文章を選択できます"
+  ],
+  "收起材料": ["Close materials", "資料を閉じる"],
+  "依据页码（必填）": ["Source page (required)", "根拠のページ（必須）"],
+  "页码（可选）": ["Page (optional)", "ページ（任意）"],
+  "上一级": ["Parent folder", "上の階層"],
+  "正在读取目录…": ["Loading folder…", "フォルダを読み込み中…"],
+  "所选岗位各自交回结果。内置工具按规则整理。要用本机模型，请先排队，在任务里预览后单次授权。": [
+    "Each role returns its own result. Built-in tools use local rules. For a local model, queue the task, preview it and authorize one run.",
+    "選択した役割がそれぞれ結果を返します。内蔵ツールはルールに従って整理します。ローカルモデルは、待機後に入力を確認し、一回限り許可してください。"
+  ],
+  "仅排队": ["Queue only", "待機のみ"],
+  "交办并用本地工具执行": ["Assign and run locally", "依頼してローカルで実行"],
+  "任务与复核": ["Tasks and review", "タスクと確認"],
+  "各任务独立推进，切换案件后仍可查看。": [
+    "Tasks run independently and remain available when you switch cases.",
+    "タスクは個別に進行し、案件を切り替えても確認できます。"
+  ],
+  "任务范围": ["Task scope", "タスクの範囲"],
+  "当前案件": ["Current case", "現在の案件"],
+  "任务状态": ["Task status", "タスクの状態"],
+  "任务列表": ["Task list", "タスク一覧"],
+  "程序待核": ["Proceeding unconfirmed", "手続は未確認"],
+  "此范围暂无任务": ["No tasks in this scope", "この範囲にタスクはありません"],
+  "任务详情": ["Task details", "タスクの詳細"],
+  "尚未执行": ["Not yet run", "未実行"],
+  "本地规则工具": ["Local rules", "ローカルルール"],
+  "实际产出": ["Result", "実行結果"],
+  "已复制结果": ["Result copied", "結果をコピーしました"],
+  "复制结果": ["Copy result", "結果をコピー"],
+  "打开工作稿": ["Open working draft", "作業原稿を開く"],
+  "工作稿文件名": ["Working draft filename", "作業原稿のファイル名"],
+  "写入已采用的内容、交办目标和材料出处。生成一份内部 Word 工作稿，保留已有文件。": [
+    "Create an internal Word draft with accepted content, objective and sources. Existing files are retained.",
+    "採用内容、依頼目標、資料の出典を含む内部用Word作業原稿を作成します。既存ファイルは保持されます。"
+  ],
+  "确认新建": ["Create", "作成を確認"],
+  "另建 Word 工作稿": ["Create Word draft", "Word作業原稿を新規作成"],
+  "退回意见": ["Return comments", "差戻しのコメント"],
+  "上游岗位": ["Previous role", "前の役割"],
+  "工作稿已变化，请核对已保存的改稿。": [
+    "The draft has changed. Check the saved edit.",
+    "作業原稿が変更されました。保存済みの修正を確認してください。"
+  ],
+  "工作稿已换版，请从原案重新选段。": [
+    "The draft version changed. Select the passage again in the case.",
+    "作業原稿の版が変わりました。案件から箇所を選び直してください。"
+  ],
+  "定位改后选段": ["Locate revised passage", "修正後の箇所へ"],
+  "定位原稿选段": ["Locate original passage", "原稿の箇所へ"],
+  "实际来源": ["Sources used", "使用した出典"],
+  "本次未附原件": ["No original attached", "原本は添付されていません"],
+  "认可本段建议": ["Approve this suggestion", "この提案を承認"],
+  "确认采用": ["Confirm adoption", "採用を確認"],
+  "填写退回意见": ["Add return comments", "差戻しコメントを入力"],
+  "取消任务": ["Cancel task", "タスクをキャンセル"],
+  "接力交办": ["Hand off", "引き継いで依頼"],
+  "指出需要补充或重核的问题": [
+    "Describe what needs to be added or checked again",
+    "追加または再確認が必要な点を入力"
+  ],
+  "退回并保留结果": ["Return and keep result", "結果を残して差し戻す"],
+  "确认取消该任务？": ["Cancel this task?", "このタスクをキャンセルしますか？"],
+  "取消后不修改案卷。": [
+    "Canceling will not change the case file.",
+    "キャンセルしても案件ファイルは変更されません。"
+  ],
+  "确认取消": ["Confirm cancellation", "キャンセルを確定"],
+  "答复已交回，等待你复核。": [
+    "Response returned for your review.",
+    "回答が戻りました。内容を確認してください。"
+  ],
+  "可选本机模型": ["Optional local model", "ローカルモデル（任意）"],
+  "连接并查询本机模型": ["Connect and list local models", "ローカルモデルに接続して一覧を取得"],
+  "选择模型": ["Select model", "モデルを選択"],
+  "未发现可用的本地模型": ["No local models found", "利用可能なローカルモデルが見つかりません"],
+  "预览本次输入": ["Preview input", "今回の入力を確認"],
+  "本次仅发送以下文字": ["Only this text will be sent", "次のテキストのみを送信します"],
+  "模型执行完成，请复核": [
+    "Model run complete. Review the result.",
+    "モデルの実行が完了しました。結果を確認してください。"
+  ],
+  "确认单次执行": ["Confirm one run", "一回限りの実行を確認"],
+  "任务历史": ["Task history", "タスク履歴"],
+  "执行": ["Run", "実行"],
+  "采用": ["Adopt", "採用"],
+  "本人更换依据": ["Source changed by user", "本人が根拠を変更"],
+  "暂无事件": ["No events", "履歴はありません"],
+  "选择一项任务查看结果、来源和操作。": [
+    "Select a task to view its result, sources and actions.",
+    "タスクを選択すると結果、出典、操作を確認できます。"
+  ],
+  "本人确认更换依据": ["Confirm source change", "本人による根拠変更の確認"],
+  "输入本案 PDF 的相对路径与物理页。更换只影响本次选段，旧结果留在历史中。": [
+    "Enter the case PDF's relative path and physical page. This changes only this passage; prior results remain in history.",
+    "案件内PDFの相対パスと物理ページを入力してください。変更はこの選択箇所のみに適用され、以前の結果は履歴に残ります。"
+  ],
+  "更正依据路径": ["Correction source path", "修正根拠のパス"],
+  "更正依据页码": ["Correction source page", "修正根拠のページ"],
+  "请选择 PDF 原件的有效物理页": [
+    "Select a valid physical page in the original PDF",
+    "PDF原本の有効な物理ページを選択してください"
+  ],
+  "读取并核对版本": ["Read and check version", "読み込んで版を確認"],
+  "依据原页文字": ["Source page text", "根拠の原文"],
+  "已更换依据，请重新执行并复核": [
+    "Source changed. Run again and review.",
+    "根拠を変更しました。再実行して確認してください"
+  ],
+  "确认换依据": ["Confirm source change", "根拠変更を確認"],
+  "本段改稿核对": ["Review this edit", "この箇所の修正を確認"],
+  "本人已登记改稿": ["Edit recorded", "本人が修正を記録済み"],
+  "建议已认可 · 尚未登记改稿": [
+    "Suggestion approved · edit not yet recorded",
+    "提案を承認済み・修正は未記録"
+  ],
+  "原路径的文件标识已变化，另存或替换都可能造成这种变化。请核对案名和文稿身份。": [
+    "The file identity at the original path has changed. Saving a copy or replacing the file can cause this. Check the case and document.",
+    "元のパスのファイル識別情報が変わりました。別名保存や置換でも起こります。案件名と文書を確認してください。"
+  ],
+  "本次仅按原决定登记": ["Record only under the original decision", "元の判断に基づいてのみ記録"],
+  "认可建议后，原依据已换版或不可读": [
+    "The original source has changed or is unreadable since approval",
+    "提案の承認後、元の根拠の版が変わったか読み取れません"
+  ],
+  "无法读取": ["Unreadable", "読み取り不可"],
+  "我已核对原决定与旧版本，仅按原决定登记这次改稿": [
+    "I checked the original decision and version; record this edit under that decision only.",
+    "元の判断と旧版を確認し、その判断に基づいて今回の修正のみ記録します"
+  ],
+  "本人已核定这处改稿，前后文字和依据已登记到原案": [
+    "Edit confirmed. Before and after text and sources recorded in the case.",
+    "本人が修正を確認し、前後の文章と根拠を案件に記録しました"
+  ],
+  "按原回执补齐状态": ["Restore status from original receipt", "元の受領記録から状態を補完"],
+  "确认登记改稿": ["Confirm edit record", "修正の記録を確認"],
+  "定位原稿选段，在原文件中只修改这一处并保存。再回来核对两版文字，确认后记入原案。不会替你修改文书。": [
+    "Locate the passage, edit only that part in the original file and save. Return to compare both versions and confirm the record. The document is not edited for you.",
+    "原稿の箇所を開き、元ファイルの該当部分だけを修正して保存してください。戻って前後の文章を確認し、案件に記録します。文書は自動で変更しません。"
+  ],
+  "核对已保存的改稿": ["Review saved edit", "保存済みの修正を確認"],
+  "收起原件版本": ["Collapse original version", "原本の版を折りたたむ"],
+  "展开完整原件版本": ["Show full original version", "原本の版をすべて表示"],
+  "收起版本号": ["Collapse version", "版番号を折りたたむ"],
+  "没有可显示的摘录，请返回核对原件。": [
+    "No excerpt available. Go back and check the original.",
+    "表示できる抜粋がありません。戻って原本を確認してください。"
+  ],
+  "将本段建议登记到原案？": ["Record this suggestion in the case?", "この提案を案件に記録しますか？"],
+  "确认写入原案工作记录？": ["Write to the case work record?", "案件の作業記録に書き込みますか？"],
+  "正在登记": ["Recording", "記録中"],
+  "本人复核": ["Your review", "本人確認"],
+  "原稿选段": ["Draft passage", "原稿の選択箇所"],
+  "原页摘录": ["Original page excerpt", "原本ページの抜粋"],
+  "来源摘录": ["Source excerpt", "出典の抜粋"],
+  "只登记建议和依据，工作稿保持原样。本人改稿并保存后，再回这项任务核对改动。": [
+    "Only the suggestion and sources are recorded. The draft stays unchanged. Edit and save it, then return to review the changes.",
+    "提案と根拠のみを記録し、作業原稿は変更しません。本人が修正・保存した後、このタスクに戻って変更を確認してください。"
+  ],
+  "将结果和来源登记到此程序。案情或来源变化时，需要退回重跑。": [
+    "Record the result and sources in this proceeding. Return and rerun if the case or sources change.",
+    "結果と出典をこの手続に記録します。案件や出典が変わった場合は差し戻して再実行してください。"
+  ],
+  "查看本次助理结果": ["View assistant result", "今回の結果を表示"],
+  "正在写入…": ["Writing…", "書き込み中…"],
+  "确认登记建议": ["Confirm suggestion record", "提案の記録を確認"],
+  "确认写入": ["Confirm write", "書き込みを確認"],
+  "外部 Agent 授权": ["External agent access", "外部エージェントの権限"],
+  "为外部工具签发单案 CLI 凭证。内置岗位接受单次交办，无需凭证。": [
+    "Issue a single-case CLI credential to an external tool. Built-in roles do not need credentials for one-off assignments.",
+    "外部ツールに単一案件用CLI認証情報を発行します。内蔵の役割への依頼に認証情報は不要です。"
+  ],
+  "一份凭证仅对应一案。授权可读取案件台账和工作记录，不能浏览卷内文件或操作助理任务。同一系统账户下能直接读取磁盘的程序仍需单独隔离。": [
+    "Each credential covers one case. It permits reading the case register and work records, but not browsing case files or managing assistant tasks. Programs with direct disk access under the same system account must still be isolated.",
+    "認証情報は一案件に限ります。案件台帳と作業記録の読み取りを許可しますが、案件ファイルの閲覧やタスクの操作はできません。同一OSアカウントでディスクを直接読めるプログラムは別途分離してください。"
+  ],
+  "凭证仅在本次显示": ["Credential shown only once", "認証情報は今回のみ表示されます"],
+  "无法访问剪贴板，请显示后手动复制。": [
+    "Cannot access clipboard. Show and copy it manually.",
+    "クリップボードにアクセスできません。表示して手動でコピーしてください。"
+  ],
+  "剪贴板可能被其他应用读取或同步。转交后请及时替换剪贴板内容。": [
+    "Other apps may read or sync the clipboard. Replace its contents after sharing.",
+    "他のアプリがクリップボードを読み取り、または同期する場合があります。受け渡し後は速やかに内容を置き換えてください。"
+  ],
+  "收起并清除本页凭证": ["Hide and clear credential", "認証情報を閉じて消去"],
+  "授权案件": ["Authorized case", "権限を付与する案件"],
+  "选择一个可办理案件": ["Select an available case", "操作可能な案件を選択"],
+  "外部助理名称": ["External assistant name", "外部アシスタント名"],
+  "如 Orca 案管助手": ["e.g. Orca case assistant", "例：Orca案件管理アシスタント"],
+  "可做的事": ["Permissions", "許可する操作"],
+  "只读进度和记录": ["Read progress and records", "進捗と記録の読み取りのみ"],
+  "可读并登记受限工作记录": ["Read and add limited work records", "読み取りと限定的な作業記録の登録"],
+  "有效小时": ["Validity (hours)", "有効時間（時間）"],
+  "生成限时凭证": ["Create time-limited credential", "期限付き認証情報を発行"],
+  "尚无有效授权": ["No active grants", "有効な権限はありません"],
+  "读取及登记": ["Read and record", "読み取りと記録"],
+  "已撤销此项 CLI 授权": ["CLI access revoked", "CLI権限を取り消しました"],
+  "已采用": ["Adopted", "採用済み"],
+  "已取消": ["Canceled", "キャンセル済み"],
+  "已登记改稿": ["Edit recorded", "修正を記録済み"],
+  "已认可建议": ["Suggestion approved", "提案を承認済み"],
+  "待我复核 · {n}": ["Awaiting my review · {n}", "要確認 · {n}"],
+  "选择后交办": ["Select a case to assign work", "案件を選んで依頼"],
+  "下一步 · {value}": ["Next · {value}", "次の対応 · {value}"],
+  "卡点 · {value}": ["Blocker · {value}", "課題 · {value}"],
+  "接续 {role} 的「{prompt}」": ["Continue {role}’s “{prompt}”", "{role}の「{prompt}」を引き継ぐ"],
+  "工作稿选段 · {path}": ["Draft passage · {path}", "作業原稿の選択箇所 · {path}"],
+  "· 第 {page} 页": ["· Page {page}", "· {page}ページ"],
+  "第 {page} 页": ["Page {page}", "{page}ページ"],
+  "{n} 处来源": ["{n} sources", "出典 {n} 件"],
+  " · 版本": [" · Version", " · 版"],
+  " · 版本待核": [" · Version unconfirmed", " · 版は未確認"],
+  "所选文字 · {text}": ["Selected text · {text}", "選択した文章 · {text}"],
+  "原卷目录：{path}": ["Case folder: {path}", "案件フォルダ：{path}"],
+  "文件夹 · ": ["Folder · ", "フォルダ · "],
+  "材料 · ": ["Material · ", "資料 · "],
+  "执行方式 · ": ["Execution · ", "実行方法 · "],
+  "本机模型 {model}": ["Local model {model}", "ローカルモデル {model}"],
+  "保存到「{name}」": ["Save to “{name}”", "「{name}」に保存"],
+  "由 {role} 转交 · ": ["Handed off by {role} · ", "{role}からの引き継ぎ · "],
+  "版本": ["Version", "版"],
+  "本地执行": ["Run locally", "ローカル実行"],
+  " / 重跑": [" / Rerun", " / 再実行"],
+  "只连接 127.0.0.1 上的 Ollama。请确认该服务可信，并关闭云端功能。读取模型列表不会发送案卷。": [
+    "Connects only to Ollama at 127.0.0.1. Confirm that the service is trusted and cloud features are disabled. Listing models does not send case files.",
+    "127.0.0.1のOllamaのみに接続します。サービスの信頼性を確認し、クラウド機能を無効にしてください。モデル一覧の取得時に案件ファイルは送信されません。"
+  ],
+  "确认交给 {model} 处理一次？模型无权写入案卷或调用工具。": [
+    "Allow {model} to process this once? The model cannot write to the case or call tools.",
+    "{model}による一回限りの処理を許可しますか？モデルは案件への書き込みやツールの呼び出しはできません。"
+  ],
+  "第 {n} 次 · {engine} · 案卷版本 {version}": [
+    "Run {n} · {engine} · Case version {version}",
+    "第{n}回 · {engine} · 案件の版 {version}"
+  ],
+  "依据路径": ["Source path", "根拠のパス"],
+  "物理页": ["Physical page", "物理ページ"],
+  "拟采用 {path} · 第 {page} / {pages} 页": [
+    "Proposed source: {path} · Page {page} / {pages}",
+    "採用予定：{path} · {page} / {pages}ページ"
+  ],
+  "原依据为 {path} 第 {page} 页": ["Original source: {path}, page {page}", "元の根拠：{path} の{page}ページ"],
+  "核对时原路径的版本为": ["Version at the original path when checked:", "確認時の元のパスの版："],
+  "核对时原路径无法读取": ["Original path unreadable when checked", "確認時に元のパスを読み取れませんでした"],
+  "。本次不引用新版，不代表已复核新版。": [
+    ". This does not cite or confirm review of the new version.",
+    "。今回は新版を引用せず、新版を確認したことにはなりません。"
+  ],
+  "改后选段": ["Revised passage", "修正後の箇所"],
+  "记录编号 {id}": ["Record ID {id}", "記録番号 {id}"],
+  "服务返回的型号 · {model}": ["Model reported by service · {model}", "サービスが返したモデル · {model}"],
+  "有效至 {date}。仅向受托进程提供 SUITAGENT_GRANT，调用时加 --delegated。请勿把凭证写入命令历史或案卷。": [
+    "Valid until {date}. Give SUITAGENT_GRANT only to the delegated process and add --delegated when calling. Do not put the credential in command history or case files.",
+    "有効期限：{date}。SUITAGENT_GRANTは受託プロセスにのみ渡し、呼び出し時に--delegatedを付けてください。認証情報をコマンド履歴や案件ファイルに書き込まないでください。"
+  ],
+  "本案的有效授权": ["Active grants for this case", "この案件の有効な権限"],
+  "全部案件的有效授权": ["Active grants for all cases", "全案件の有効な権限"],
+  "{date} 到期": ["Expires {date}", "{date}に期限切れ"],
+  "读取任务失败：{error}": ["Could not load tasks: {error}", "タスクを読み込めません：{error}"],
+  "读取材料目录失败：{error}": ["Could not load materials: {error}", "資料一覧を読み込めません：{error}"],
+  "状态刷新失败，请核对本次操作后再重试。 {error}": [
+    "Refresh failed. Check this action before retrying. {error}",
+    "更新に失敗しました。今回の操作を確認してから再試行してください。 {error}"
+  ],
+  "请先选择可写且可读取的未归档案件": [
+    "Select an unarchived case with read and write access",
+    "読み書き可能な未保管の案件を選択してください"
+  ],
+  "请选择本案程序": ["Select a proceeding for this case", "この案件の手続を選択してください"],
+  "请填写工作目标并至少选择一个岗位": [
+    "Enter an objective and select at least one role",
+    "作業目標を入力し、役割を一つ以上選択してください"
+  ],
+  "选段复核须指定 PDF 原页，仅交研究岗位": [
+    "Passage review requires an original PDF page and the research role",
+    "選択箇所の確認にはPDF原本のページを指定し、調査担当を選択してください"
+  ],
+  "{role}已入队，执行失败。 {error}。请在任务详情重试。": [
+    "{role} was queued but failed to run. {error}. Retry in task details.",
+    "{role}は待機しましたが実行に失敗しました。 {error}。タスクの詳細から再試行してください。"
+  ],
+  "交办完成，请复核结果": [
+    "Assignment complete. Review the result.",
+    "依頼が完了しました。結果を確認してください"
+  ],
+  "任务已入队": ["Task queued", "タスクを待機に追加しました"],
+  "请填写退回意见": ["Enter return comments", "差戻しコメントを入力してください"],
+  "已记录本段建议，工作稿尚未修改": [
+    "Suggestion recorded; the working draft remains unchanged",
+    "提案を記録しました。作業原稿は変更されていません"
+  ],
+  "已写入原案工作记录": ["Written to the case work record", "案件の作業記録に書き込みました"],
+  "执行完成，请复核": ["Run complete. Review the result.", "実行が完了しました。結果を確認してください"],
+  "已退回，可重新执行": ["Returned; ready to rerun", "差し戻しました。再実行できます"],
+  "请填写工作稿的文件名。": [
+    "Enter a filename for the working draft.",
+    "作業原稿のファイル名を入力してください。"
+  ],
+  "已另建工作稿 · {path}": ["Working draft created · {path}", "作業原稿を作成しました · {path}"],
+  "选段更正请指定 PDF 原页": [
+    "Select an original PDF page for the correction",
+    "選択箇所の修正にはPDF原本のページを指定してください"
+  ],
+  "无法确认材料版本，请从阅卷页面选择来源": [
+    "Cannot verify the material version. Select a source in the reader.",
+    "資料の版を確認できません。閲覧画面から出典を選択してください"
+  ],
+  "复制失败：{error}": ["Copy failed: {error}", "コピーに失敗しました：{error}"]
+}

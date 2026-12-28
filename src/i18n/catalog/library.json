@@ -1,0 +1,396 @@
+{
+  " · 尚未查完": [" · More to scan", " · 未確認あり"],
+  "PDF 预览失败：{error}": ["PDF preview failed: {error}", "PDFプレビューに失敗しました：{error}"],
+  "{name} 在检索时发生变化，请刷新": [
+    "{name} changed during search. Refresh.",
+    "検索中に{name}が変更されました。更新してください"
+  ],
+  "{n} 份": ["{n} files", "{n}件"],
+  "{n} 份待核": ["{n} to review", "確認待ち {n}件"],
+  "{n} 份收件": ["{n} inbox files", "受信資料 {n}件"],
+  "{n} 份材料": ["{n} files", "資料 {n}件"],
+  "{n} 项 · 全选": ["{n} items · Select all", "{n}件 · すべて選択"],
+  "{n} 项提示": ["{n} notices", "お知らせ {n}件"],
+  "{n} 项未能列出": ["{n} items could not be listed", "{n}件を一覧表示できません"],
+  "{n} 项未能检索正文": ["{n} files could not be searched", "{n}件の本文を検索できません"],
+  "仅清除本次对 {path} 的输入。已保存的内容将保留。": [
+    "Only this input for {path} will be cleared. Saved content remains.",
+    "今回の {path} への入力のみ消去します。保存済みの内容は保持されます。"
+  ],
+  "仅看星标": ["Starred only", "スター付きのみ"],
+  "仅移动核对过的版本。已有标注随文件移动，历史引用保留。": [
+    "Only verified versions are moved. Annotations follow the file; historical references remain.",
+    "確認済みの版のみ移動します。注記はファイルと共に移動し、過去の引用は保持されます。"
+  ],
+  "从工作记录接着读": ["Continue from work log", "作業記録から続きを読む"],
+  "从左侧选择文件，查看原件和摘录。": [
+    "Select a file on the left to view the original and excerpts.",
+    "左からファイルを選び、原本と抜粋を確認します。"
+  ],
+  "位置与标注": ["Location and annotations", "場所と注記"],
+  "保存当前筛选": ["Save current filter", "現在のフィルターを保存"],
+  "保存标注": ["Save annotations", "注記を保存"],
+  "保存筛选": ["Save filter", "フィルターを保存"],
+  "修改组合条件": ["Edit combined filters", "詳細条件を変更"],
+  "先新建或连接案卷": ["Create or connect a case first", "先に案件を作成または接続してください"],
+  "全文 {n} 条": ["{n} text matches", "全文 {n} 件"],
+  "全部分组": ["All groups", "すべてのグループ"],
+  "全部文件": ["All files", "すべてのファイル"],
+  "全部标签": ["All tags", "すべてのタグ"],
+  "全部目录": ["All folders", "すべてのフォルダー"],
+  "全部资料": ["All materials", "すべての資料"],
+  "内容相同": ["Same content", "同一内容"],
+  "内容编号 {id}": ["Content ID {id}", "内容ID {id}"],
+  "再显示 {n} 份": ["Show {n} more", "さらに{n}件表示"],
+  "分组 {name}": ["Group {name}", "グループ {name}"],
+  "创建位置　{path}": ["Create in　{path}", "作成先　{path}"],
+  "创建目录": ["Create folder", "フォルダーを作成"],
+  "删除 {name}": ["Delete {name}", "{name} を削除"],
+  "删除“{name}”？保留所有材料与标注。": [
+    "Delete “{name}”? Materials and annotations will be kept.",
+    "「{name}」を削除しますか？資料と注記は保持されます。"
+  ],
+  "删除筛选": ["Delete filter", "フィルターを削除"],
+  "加入证据分组": ["Add to evidence group", "証拠グループに追加"],
+  "加分组": ["Add groups", "グループを追加"],
+  "加星标": ["Star", "スターを付ける"],
+  "加星标 {path}": ["Star {path}", "{path} にスターを付ける"],
+  "加标签": ["Add tags", "タグを追加"],
+  "单件不超过 300 MiB，合计不超过 1 GiB。核验仅用于整理标注和查重；预览仍限 24 MiB。本次离开页面前，刷新会继续深度核验。": [
+    "Up to 300 MiB per file and 1 GiB total. Verification is for annotations and duplicates; previews remain limited to 24 MiB. Rescans continue deep verification until you leave this page.",
+    "1件300 MiB、合計1 GiBまで。検証は注記の整理と重複確認用で、プレビューは引き続き24 MiBまでです。このページを離れるまで再スキャン時も詳細検証を続けます。"
+  ],
+  "单案范围": ["This case", "この案件"],
+  "卷宗阅读": ["Case reader", "案件の閲覧"],
+  "原件已换版": ["Original changed", "原本の版が変更"],
+  "原件或标注已变化，请保留本次输入，核对后重新编辑。": [
+    "The original or annotations changed. Keep your input and check before editing again.",
+    "原本または注記が変更されました。入力を保持し、確認後に編集し直してください。"
+  ],
+  "原件版本已变化，原摘录可能不再适用。请重新核对并选择当前版本的内容。": [
+    "The original has changed and the excerpt may no longer apply. Check and select text from the current version.",
+    "原本の版が変わり、元の抜粋が使えない可能性があります。現行版を確認して選び直してください。"
+  ],
+  "原件版本已变化，请从材料列表重新选择并核对。": [
+    "The original has changed. Select it again from the file list and check it.",
+    "原本の版が変わりました。資料一覧から選び直して確認してください。"
+  ],
+  "原件缺失": ["Original missing", "原本なし"],
+  "原位置　{path}": ["Original location　{path}", "元の場所　{path}"],
+  "原标注将跟随这个版本。工作记录中的历史引用保持原样。": [
+    "Annotations will follow this version. Historical references remain unchanged.",
+    "注記をこの版に関連付けます。作業記録の過去の引用は保持されます。"
+  ],
+  "双击文件或按回车进入原案": [
+    "Double-click a file or press Enter to open its case",
+    "ダブルクリックまたはEnterで元の案件を開く"
+  ],
+  "取消全选": ["Deselect all", "すべての選択を解除"],
+  "取消星标": ["Remove star", "スターを外す"],
+  "取消星标 {path}": ["Remove star from {path}", "{path} のスターを外す"],
+  "只能标注状态正常的文件；待核材料请先确认版本。": [
+    "Only verified files can be annotated. Check the version first.",
+    "正常なファイルのみ注記できます。先に版を確認してください。"
+  ],
+  "可加入多个分组": ["Add multiple groups", "複数のグループを追加できます"],
+  "可在案内打开 Word 工作稿。": ["Open the Word draft in the case.", "案件内でWord作業稿を開けます。"],
+  "同一版本": ["Same version", "同じ版"],
+  "同名文件不会被覆盖。确认预览后才会移动原件。": [
+    "Existing files will not be overwritten. Originals move only after confirmation.",
+    "同名ファイルは上書きされません。確認後に原本を移動します。"
+  ],
+  "名称、标注或正文": ["Name, annotation or text", "名前・注記・本文"],
+  "名称、路径或标注": ["Name, path or annotation", "名前・パス・注記"],
+  "命中数量达到上限，进案可继续检索": [
+    "Match limit reached. Open the case to continue searching.",
+    "検索結果が上限に達しました。案件を開いて検索を続けてください"
+  ],
+  "命中正文": ["Text matches", "本文の一致箇所"],
+  "图片": ["Images", "画像"],
+  "在列表中用 ↑ ↓ 逐份浏览，按空格专注阅读，按 Esc 返回列表。": [
+    "Use ↑ ↓ to browse, Space to focus on reading, and Esc to return.",
+    "↑ ↓で資料を移動し、スペースで閲覧に集中、Escで一覧に戻ります。"
+  ],
+  "在原文中选择文字，或直接关联文件": [
+    "Select text in the original or link the file.",
+    "原文から文字を選択するか、ファイルを直接関連付けます。"
+  ],
+  "在系统文件夹中显示": ["Show in system folder", "システムのフォルダーに表示"],
+  "复制失败，请检查剪贴板权限": [
+    "Copy failed. Check clipboard permissions.",
+    "コピーに失敗しました。クリップボードの権限を確認してください。"
+  ],
+  "复制失败，请检查系统剪贴板权限": [
+    "Copy failed. Check clipboard permissions.",
+    "コピーに失敗しました。クリップボードの権限を確認してください。"
+  ],
+  "复制摘录": ["Copy excerpt", "抜粋をコピー"],
+  "复制路径": ["Copy path", "パスをコピー"],
+  "大小": ["Size", "サイズ"],
+  "如 pdf": ["E.g. pdf", "例: pdf"],
+  "尚无分组": ["No groups yet", "グループはまだありません"],
+  "尚无标签": ["No tags yet", "タグはまだありません"],
+  "展开 {name}": ["Expand {name}", "{name} を展開"],
+  "工作记录中的引用 · {n}": ["Work log references · {n}", "作業記録の引用 · {n}"],
+  "已保存筛选": ["Saved filters", "保存済みフィルター"],
+  "已在系统中显示": ["Shown in system folder", "システムのフォルダーに表示しました"],
+  "已收藏": ["Starred", "スター付き"],
+  "已查正文": ["Text searched", "本文検索済み"],
+  "已查看 {done} / {total} 宗": ["{done} / {total} cases checked", "{done} / {total} 件を確認済み"],
+  "已确认关联，请重新核对": [
+    "Link confirmed. Please check again.",
+    "関連付けを確認しました。再確認してください。"
+  ],
+  "已移动到 {path}": ["Moved to {path}", "{path} に移動しました"],
+  "已选 {n} 份": ["{n} selected", "{n}件選択中"],
+  "已选 {n} 份材料。使用逗号分隔多项，保留原有标注。": [
+    "{n} files selected. Separate entries with commas; existing annotations are kept.",
+    "{n}件の資料を選択中。複数項目はカンマで区切ります。既存の注記は保持されます。"
+  ],
+  "已选择原文": ["Text selected", "原文を選択済み"],
+  "应用筛选": ["Apply filters", "フィルターを適用"],
+  "引用版本待核 · ": ["Referenced version needs review · ", "引用版は要確認 · "],
+  "当前原件与预览版本不同，请重新打开。": [
+    "The original differs from the preview. Reopen it.",
+    "原本とプレビューの版が異なります。開き直してください。"
+  ],
+  "当前文件的案卷相对路径": ["File path relative to case root", "案件ルートからの相対パス"],
+  "当前版本": ["Current version", "現在の版"],
+  "当前结果没有待核文件": ["No files need review in these results", "確認が必要なファイルはありません"],
+  "当前范围没发现相同内容": ["No matching content in this scope", "この範囲に同一内容はありません"],
+  "当前范围没有匹配的文件": ["No matching files in this scope", "一致するファイルはありません"],
+  "待整理收件": ["Inbox to organize", "整理待ちの受信資料"],
+  "所属事项": ["Matter", "所属案件"],
+  "所属案件": ["Case", "所属案件"],
+  "所引页码超出当前文件页数，已显示最后一页，请重新核对。": [
+    "The cited page is beyond this file. Showing the last page; please check.",
+    "引用ページが範囲外のため最終ページを表示しています。確認してください。"
+  ],
+  "所有材料": ["All materials", "すべての資料"],
+  "所选材料尚有未保存标注，请先保存或放弃修改。": [
+    "Selected files have unsaved annotations. Save or discard them first.",
+    "選択した資料に未保存の注記があります。先に保存または破棄してください。"
+  ],
+  "打开文件失败：{error}": ["Could not open file: {error}", "ファイルを開けません：{error}"],
+  "打开编辑": ["Open for editing", "編集を開く"],
+  "扩展名": ["Extension", "拡張子"],
+  "扩展名筛选": ["Filter by extension", "拡張子で絞り込み"],
+  "扫描不完整：跳过 {n} 项": ["Incomplete scan: {n} items skipped", "スキャン未完了：{n}件をスキップ"],
+  "扫描案卷失败：{error}": ["Case scan failed: {error}", "案件のスキャンに失敗しました：{error}"],
+  "批量加标签": ["Add tags in bulk", "タグを一括追加"],
+  "批量标注已保存": ["Bulk annotations saved", "一括注記を保存しました"],
+  "按以下条件同时匹配本案材料。可将结果保存为动态筛选。": [
+    "Match all conditions in this case. Save the result as a dynamic filter.",
+    "この案件で以下の条件をすべて満たす資料を絞り込みます。動的フィルターとして保存できます。"
+  ],
+  "按当前排列选择前 500 份可标注材料": [
+    "Select the first 500 annotatable files in this order",
+    "現在の順序で注記可能な先頭500件を選択"
+  ],
+  "排序": ["Sort", "並べ替え"],
+  "搜索正文": ["Search text", "本文検索"],
+  "摘录已复制": ["Excerpt copied", "抜粋をコピーしました"],
+  "摘录或复核": ["Excerpt or review", "抜粋または確認"],
+  "摘要已核": ["Digest verified", "ダイジェスト確認済み"],
+  "收件": ["Inbox", "受信資料"],
+  "收起 {name}": ["Collapse {name}", "{name} を閉じる"],
+  "收起标注": ["Hide annotations", "注記を閉じる"],
+  "放大": ["Zoom in", "拡大"],
+  "放弃未保存的标注": ["Discard unsaved annotations", "未保存の注記を破棄"],
+  "整批未执行。请检查目标位置、文件版本和已有引用。": [
+    "No files were moved. Check destination, versions and references.",
+    "一括処理は実行されませんでした。移動先、版、既存の引用を確認してください。"
+  ],
+  "整理信息": ["Organizing details", "整理情報"],
+  "整理标注": ["Organize annotations", "注記を整理"],
+  "文件": ["File", "ファイル"],
+  "文件信息": ["File details", "ファイル情報"],
+  "文件名": ["File name", "ファイル名"],
+  "文件名、案名、标签或批注，回车搜索正文": [
+    "File, case, tag or note; press Enter to search text",
+    "ファイル名・案件名・タグ・注記。Enterで本文検索"
+  ],
+  "文件名与正文": ["Name and text", "ファイル名と本文"],
+  "文件缺失 · 标注待核": ["File missing · annotations need review", "ファイルなし · 注記の確認が必要"],
+  "文件范围": ["File scope", "ファイルの範囲"],
+  "新入卷并符合这些条件的材料会自动出现在此视图。": [
+    "New case files matching these conditions appear here automatically.",
+    "新たに登録した資料が条件に一致すると自動的に表示されます。"
+  ],
+  "新建目录": ["New folder", "フォルダーを作成"],
+  "新目录名称": ["New folder name", "新しいフォルダー名"],
+  "无法显示 PDF 页面": ["Unable to display PDF page", "PDFページを表示できません"],
+  "无法核验目标版本：{error}": [
+    "Could not verify target version: {error}",
+    "移動先の版を検証できません：{error}"
+  ],
+  "无法移动": ["Cannot move", "移動できません"],
+  "无法预览移动：{error}": ["Could not preview move: {error}", "移動をプレビューできません：{error}"],
+  "星标": ["Starred", "スター付き"],
+  "星标材料": ["Starred materials", "スター付き資料"],
+  "显示资料栏": ["Show materials pane", "資料ペインを表示"],
+  "暂不支持预览此格式。": [
+    "Preview is unavailable for this format.",
+    "この形式のプレビューには対応していません。"
+  ],
+  "暂未找到原件。请恢复文件后刷新，或复制输入再放弃修改。": [
+    "Original not found. Restore it and refresh, or copy your input before discarding.",
+    "原本が見つかりません。復元して更新するか、入力をコピーしてから変更を破棄してください。"
+  ],
+  "更新": ["Updated", "更新"],
+  "更新已保存筛选": ["Update saved filter", "保存済みフィルターを更新"],
+  "更新筛选": ["Update filter", "フィルターを更新"],
+  "最近修改": ["Recently modified", "最近の更新"],
+  "有 {n} 项不在当前清点范围，需进案核对": [
+    "{n} items are outside this scan. Open the case to check.",
+    "{n}件はスキャン範囲外です。案件を開いて確認してください"
+  ],
+  "有材料尚未完整核验": ["Some materials have not been fully verified", "一部の資料は検証が完了していません"],
+  "未核验": ["Unverified", "未検証"],
+  "材料列表": ["Materials", "資料一覧"],
+  "查全文": ["Search text", "全文検索"],
+  "查看全部文件": ["View all files", "すべてのファイルを表示"],
+  "标注已保存": ["Annotations saved", "注記を保存しました"],
+  "标注已变化，请刷新后重试": [
+    "Annotations changed. Refresh and retry.",
+    "注記が変更されました。更新して再試行してください。"
+  ],
+  "标注未保存": ["Unsaved annotations", "未保存の注記"],
+  "标签": ["Tags", "タグ"],
+  "标签 {name}": ["Tag {name}", "タグ {name}"],
+  "核对版本": ["Check version", "版を確認"],
+  "案件快看": ["Case overview", "案件の概要"],
+  "案内引用 · {n}": ["Case references · {n}", "案件内の引用 · {n}"],
+  "案卷根目录": ["Case root", "案件ルート"],
+  "案卷概览": ["Case overview", "案件の概要"],
+  "案卷资料": ["Case materials", "案件資料"],
+  "案卷还没有可显示的材料。": [
+    "No materials are available in this case.",
+    "この案件に表示できる資料はありません。"
+  ],
+  "检索全案正文与文件名": ["Search file names and text in this case", "案件内のファイル名と本文を検索"],
+  "正在全案中检索“{query}”。结果不受目录和标签筛选限制。": [
+    "Searching this case for “{query}”. Folder and tag filters do not limit results.",
+    "案件全体で「{query}」を検索中。フォルダーとタグの絞り込みは適用されません。"
+  ],
+  "正在扫描案卷…": ["Scanning case files…", "案件ファイルをスキャン中…"],
+  "正在查找": ["Searching", "検索中"],
+  "正在清点案卷…": ["Scanning case files…", "案件ファイルを確認中…"],
+  "正文内未找到完整片段，请核对原件。": [
+    "Full excerpt not found. Check the original.",
+    "全文が見つかりません。原本を確認してください。"
+  ],
+  "正文检索失败：{error}": ["Text search failed: {error}", "本文検索に失敗しました：{error}"],
+  "正文预览 · 版式、批注和修订请在 Word 或 WPS 核对": [
+    "Text preview · Check layout, comments and revisions in Word or WPS",
+    "本文プレビュー · 書式・コメント・変更履歴はWordまたはWPSで確認"
+  ],
+  "此快捷视图不能保存为筛选": [
+    "This shortcut cannot be saved as a filter",
+    "このショートカットはフィルターとして保存できません"
+  ],
+  "此页没有可选文字层，可能是扫描件；暂不支持 OCR 摘录。": [
+    "No selectable text on this page. It may be scanned; OCR excerpts are not supported.",
+    "選択可能なテキストがありません。スキャン文書の可能性があります。OCR抜粋には未対応です。"
+  ],
+  "没有找到匹配内容。": ["No matches found.", "一致する内容がありません。"],
+  "没有符合条件的材料。": ["No materials match these filters.", "条件に一致する資料はありません。"],
+  "深度核验": ["Deep verification", "詳細検証"],
+  "深度核验模式已开启": ["Deep verification enabled", "詳細検証が有効です"],
+  "添加分组": ["Add groups", "グループを追加"],
+  "添加标签": ["Add tags", "タグを追加"],
+  "清点达到上限": ["Scan limit reached", "スキャンの上限に達しました"],
+  "清空文件搜索": ["Clear file search", "検索をクリア"],
+  "清空筛选": ["Clear filters", "フィルターをクリア"],
+  "片段多次出现，请核对上下文。": [
+    "Excerpt appears more than once. Check the context.",
+    "抜粋が複数箇所にあります。前後を確認してください。"
+  ],
+  "版本变化": ["Version changed", "版が変更"],
+  "版本变化 · 标注待核": ["Version changed · annotations need review", "版が変更 · 注記の確認が必要"],
+  "目录已创建": ["Folder created", "フォルダーを作成しました"],
+  "目录范围": ["Folder scope", "フォルダーの範囲"],
+  "目标目录": ["Destination folder", "移動先フォルダー"],
+  "相同内容的其他文件": ["Other files with the same content", "同一内容のほかのファイル"],
+  "知道了": ["OK", "了解"],
+  "确认关联": ["Confirm link", "関連付けを確認"],
+  "确认执行": ["Confirm", "実行を確認"],
+  "确认标注关联": ["Confirm annotation link", "注記の関連付けを確認"],
+  "确认移动原件": ["Confirm moving originals", "原本の移動を確認"],
+  "确认重定位 / 接受新版": ["Confirm location / accept new version", "場所を確認 / 新版を受け入れる"],
+  "移动 / 改名": ["Move / rename", "移動 / 名前変更"],
+  "移动 {n} 份材料": ["Move {n} files", "{n}件の資料を移動"],
+  "移动或改名": ["Move or rename", "移動または名前変更"],
+  "第 {page} 页 · ": ["Page {page} · ", "{page} ページ · "],
+  "筛选名称": ["Filter name", "フィルター名"],
+  "筛选已保存": ["Filter saved", "フィルターを保存しました"],
+  "筛选已删除": ["Filter deleted", "フィルターを削除しました"],
+  "筛选文件名、路径或标注": ["Filter by name, path or annotation", "名前・パス・注記で絞り込み"],
+  "系统定位": ["Show in system", "システムで表示"],
+  "组 · ": ["Group · ", "グループ · "],
+  "组合筛选": ["Combined filters", "詳細フィルター"],
+  "继续查看后 {n} 宗": ["Scan next {n} cases", "次の{n}件を確認"],
+  "缩小": ["Zoom out", "縮小"],
+  "缺失": ["Missing", "なし"],
+  "表格": ["Spreadsheets", "表計算"],
+  "要覆盖同名筛选“{name}”吗？": [
+    "Replace the existing filter “{name}”?",
+    "同名のフィルター「{name}」を上書きしますか？"
+  ],
+  "证据分组": ["Evidence groups", "証拠グループ"],
+  "说明": ["Note", "説明"],
+  "请从案卷目录打开 Word 文档，可在此处检索正文。": [
+    "Open the Word document from the case folder. You can search its text here.",
+    "案件フォルダーからWord文書を開いてください。ここで本文を検索できます。"
+  ],
+  "请先处理所选材料的未保存标注，再移动原件。": [
+    "Save or discard unsaved annotations before moving originals.",
+    "原本を移動する前に未保存の注記を処理してください。"
+  ],
+  "请检查整理结果。": ["Check the organizing results.", "整理結果を確認してください。"],
+  "请选择状态正常且未在编辑的文件；文件夹暂不支持移动。": [
+    "Select verified files that are not being edited. Folders cannot be moved yet.",
+    "正常で編集中でないファイルを選択してください。フォルダーの移動には未対応です。"
+  ],
+  "资料快捷入口": ["File shortcuts", "資料のショートカット"],
+  "跨案文件查找": ["Search files across cases", "案件横断ファイル検索"],
+  "跨案查找": ["Across cases", "案件横断検索"],
+  "跨案查找文件": ["Search files across cases", "案件横断ファイル検索"],
+  "路径已复制": ["Path copied", "パスをコピーしました"],
+  "返回列表": ["Back to list", "一覧に戻る"],
+  "这份文件还没有登记在案内工作记录中。": [
+    "This file has not been recorded in the case work log.",
+    "このファイルは案件の作業記録に登録されていません。"
+  ],
+  "这里收纳你标过星的材料": ["Starred files appear here", "スターを付けた資料がここに表示されます"],
+  "进入原案阅卷": ["Open case reader", "元の案件で閲覧"],
+  "进案核对位置": ["Open case to check location", "案件を開いて場所を確認"],
+  "适合宽度": ["Fit width", "幅に合わせる"],
+  "适宽": ["Fit width", "幅に合わせる"],
+  "选前 500": ["Select first 500", "先頭500件を選択"],
+  "选择 {name}": ["Select {name}", "{name} を選択"],
+  "选择文件查看原案和引用": [
+    "Select a file to view its case and references",
+    "ファイルを選択して案件と引用を表示"
+  ],
+  "逗号分隔": ["Separate with commas", "カンマ区切り"],
+  "部分文件可能未检索。跳过 {n} 项。": [
+    "Some files may not have been searched. {n} skipped.",
+    "一部のファイルは検索されていない可能性があります。{n}件をスキップしました。"
+  ],
+  "重复": ["Duplicates", "重複"],
+  "重复材料": ["Duplicate materials", "重複資料"],
+  "重新扫描": ["Rescan", "再スキャン"],
+  "重新扫描目录": ["Rescan folder", "フォルダーを再スキャン"],
+  "重连原件与标注": ["Reconnect original and annotations", "原本と注記を再関連付け"],
+  "限定文件类型": ["Limit file type", "ファイル形式を指定"],
+  "限定查找案件": ["Limit search to a case", "検索対象の案件"],
+  "隐藏资料栏": ["Hide materials pane", "資料ペインを隠す"],
+  "预览已过期，重新打开": ["Preview is stale; reopen", "プレビューが古いため開き直す"],
+  "预览版本有变化，请先重新打开。": [
+    "The preview version has changed. Reopen it first.",
+    "プレビューの版が変わりました。開き直してください。"
+  ],
+  "预览移动": ["Preview move", "移動をプレビュー"],
+  "，已达到上限": ["; limit reached", "、上限に達しました"]
+}

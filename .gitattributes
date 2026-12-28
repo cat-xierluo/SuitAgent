@@ -1,0 +1,9 @@
+* text=auto
+*.md text eol=lf
+*.html text eol=lf
+*.pdf binary
+# Original sample bytes are checked by the fixture manifest.
+examples/J1/** -text
+examples/batch/** -text
+examples/batch/**/*.csv whitespace=cr-at-eol
+examples/SHA256SUMS text eol=lf

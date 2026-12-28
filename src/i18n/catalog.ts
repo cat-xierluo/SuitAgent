@@ -1,0 +1,34 @@
+import agenda from './catalog/agenda.json' with { type: 'json' }
+import assist from './catalog/assist.json' with { type: 'json' }
+import base from './catalog/base.json' with { type: 'json' }
+import channels from './catalog/channels.json' with { type: 'json' }
+import cli from './catalog/cli.json' with { type: 'json' }
+import common from './catalog/common.json' with { type: 'json' }
+import connections from './catalog/connections.json' with { type: 'json' }
+import home from './catalog/home.json' with { type: 'json' }
+import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
+import library from './catalog/library.json' with { type: 'json' }
+import matters from './catalog/matters.json' with { type: 'json' }
+import preferences from './catalog/preferences.json' with { type: 'json' }
+import projsetup from './catalog/projsetup.json' with { type: 'json' }
+import projwork from './catalog/projwork.json' with { type: 'json' }
+import writing from './catalog/writing.json' with { type: 'json' }
+
+export const messages: Readonly<Record<string, readonly string[]>> = Object.assign(
+  Object.create(null),
+  agenda,
+  assist,
+  base,
+  channels,
+  cli,
+  common,
+  connections,
+  home,
+  interfaceText,
+  library,
+  matters,
+  preferences,
+  projsetup,
+  projwork,
+  writing,
+)

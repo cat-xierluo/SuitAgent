@@ -1,0 +1,45 @@
+.sa-bell {
+  position: relative;
+}
+.sa-bell.needs-check:after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #bd521c;
+  box-shadow: 0 0 0 1px white;
+}
+.sa-reminders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.sa-reminders .sa-between > strong {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sa-reminders p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  color: var(--muted);
+}
+.sa-reminders p.sa-alertline {
+  color: #a04612;
+}
+.sa-reminders b {
+  color: var(--accent);
+}
+.sa-reminders .sa-flex {
+  gap: 10px;
+}
+.sa-reminders .sa-btn {
+  font-size: 13px;
+}

@@ -1,0 +1,161 @@
+{
+  "无法显示此页面": ["Unable to display this page", "このページを表示できません"],
+  "已保存的案卷仍在本机。重新打开前请先核对未保存的内容。": [
+    "Saved case files are still on this device. Check for unsaved work before reloading.",
+    "保存した案件ファイルはこの端末に残っています。再読み込みの前に、未保存の内容を確認してください。"
+  ],
+  "重新加载": ["Reload", "再読み込み"],
+  "请从 SuitAgent 桌面端打开工作区": [
+    "Open the workspace in the SuitAgent desktop app",
+    "SuitAgent デスクトップアプリでワークスペースを開いてください"
+  ],
+  "此页面需要本机案卷服务。开发时请运行 npm run desktop。": [
+    "The local case service is required. For development, use npm run desktop.",
+    "このページにはローカルの案件サービスが必要です。開発時は npm run desktop を実行してください。"
+  ],
+  "当前工作已有变化，上次工作未覆盖当前标签。": [
+    "Your tabs have changed. The previous session was not restored.",
+    "タブの内容が変わったため、前回の作業は復元しませんでした。"
+  ],
+  "工作区暂时无法核对，请稍后重试。": [
+    "Can't check the workspace right now. Try again later.",
+    "ワークスペースを確認できません。しばらくしてから再試行してください。"
+  ],
+  "接入设置读取失败。仍可用内置工具，请到设置中的「模型与 Agent」检查。": [
+    "Connection settings could not be loaded. Built-in tools are available. Check Models & agents in Settings.",
+    "接続設定を読み込めませんでした。内蔵ツールは使用できます。設定の「モデルとエージェント」を確認してください。"
+  ],
+  "请先核对该案是否在办且可用": [
+    "Make sure the case is active and available.",
+    "この案件が進行中で利用できるか確認してください。"
+  ],
+  "案卷当前不可用，请刷新。": [
+    "Case file unavailable. Refresh and try again.",
+    "案件ファイルは現在利用できません。更新してください。"
+  ],
+  "未找到对应案卷": ["Case file not found", "該当する案件が見つかりません"],
+  "无法同步未保存状态，请先保存再退出": [
+    "Unable to check for pending changes. Save before quitting.",
+    "未保存の状態を同期できません。保存してから終了してください。"
+  ],
+  "正在等候助理答复，请稍后再切换工作区或退出。": [
+    "Wait for the assistant to reply before switching workspaces or quitting.",
+    "アシスタントの回答を待ってから、ワークスペースを切り替えるか終了してください。"
+  ],
+  "模型接入还有未完成的操作，请先保存或取消。": [
+    "Save or cancel the model connection changes first.",
+    "先にモデル接続の変更を保存するか、取り消してください。"
+  ],
+  "助理岗位尚未保存，请先保存或取消修改。": [
+    "Save or cancel the role changes first.",
+    "先にアシスタントの役割の変更を保存するか、取り消してください。"
+  ],
+  "专项正在编辑或保存，请先处理未保存的修改再退出。": [
+    "The project is being edited or saved. Finish pending changes before quitting.",
+    "プロジェクトを編集中または保存中です。未保存の変更を処理してから終了してください。"
+  ],
+  "个人关注尚未保存，请保存或明确放弃该程序的修改。": [
+    "Save or discard your follow-up changes for this proceeding.",
+    "この手続のフォロー設定を保存するか、変更を破棄してください。"
+  ],
+  "还有未保存的材料标注，请先保存或放弃本份修改。": [
+    "Save or discard the annotations on this document first.",
+    "先にこの資料の注釈を保存するか、変更を破棄してください。"
+  ],
+  "复核意见尚未保存，请先保存或明确舍弃。": [
+    "Save or discard your review first.",
+    "先にレビューを保存するか、破棄してください。"
+  ],
+  "文书还有未保存的修改，请先保存或明确放弃修改。": [
+    "Save or discard the document changes first.",
+    "文書の変更を保存するか、破棄してください。"
+  ],
+  "正在写入或核对工作进度，请完成后再退出。": [
+    "Work is being saved or checked. Wait before quitting.",
+    "進捗を保存または確認中です。完了してから終了してください。"
+  ],
+  "记录已保存，系统提醒待核。": [
+    "Record saved. Check system reminders. ",
+    "記録を保存しました。システムの通知を確認してください。"
+  ],
+  "工作区暂时无法读取": ["Workspace unavailable", "ワークスペースを読み込めません"],
+  "正在打开工作区": ["Opening workspace…", "ワークスペースを開いています…"],
+  "重试": ["Retry", "再試行"],
+  "切换至个人工作区": ["Switch to personal workspace", "個人用ワークスペースに切り替え"],
+  "切换至虚构示例": ["Switch to demo cases", "デモ案件に切り替え"],
+  "查案与快看": ["Find a case", "案件を検索"],
+  "尚未建立案卷": ["No case files yet", "案件ファイルがありません"],
+  "虚构样例": ["Sample data", "サンプルデータ"],
+  "展开侧栏": ["Show sidebar", "サイドバーを開く"],
+  "收起侧栏": ["Hide sidebar", "サイドバーを閉じる"],
+  "关闭{name}": ["Close {name}", "{name} を閉じる"],
+  "刷新案卷": ["Refresh cases", "案件を更新"],
+  "刷新失败。下方为上次读取的内容。": [
+    "Refresh failed. Showing the last available data. ",
+    "更新できませんでした。前回読み込んだ内容を表示しています。"
+  ],
+  "工作日历读取异常，当前只显示案内记录。": [
+    "Calendar unavailable. Only events saved in case files are shown. ",
+    "業務カレンダーを読み込めません。案件内の予定のみ表示しています。"
+  ],
+  "上次工作": ["Previous session", "前回の作業"],
+  "上次有 {n} 个案件标签未关闭": [
+    "Open case tabs from your last session · {n}",
+    "前回開いていた案件タブは {n} 件です"
+  ],
+  "继续上次工作": ["Resume work", "前回の作業を再開"],
+  "清除上次工作": ["Clear session", "前回の作業をクリア"],
+  "该案有未保存的文书。请先保存或放弃编辑，再打开新工作稿。": [
+    "Save or discard your edits before opening another draft in this case.",
+    "この案件に未保存の文書があります。編集内容を保存するか破棄してから、別の原稿を開いてください。"
+  ],
+  "程序当前无法读取，显示的是未保存修改时的快照": [
+    "Proceeding unavailable. Showing the snapshot from your unsaved edit.",
+    "手続を読み込めません。未保存の変更時点の内容を表示しています。"
+  ],
+  "案卷当前无法读取，显示的是未保存修改时的快照": [
+    "Case file unavailable. Showing the snapshot from your unsaved edit.",
+    "案件を読み込めません。未保存の変更時点の内容を表示しています。"
+  ],
+  "案名、客户、负责人或下一步": ["Case, client, assignee or next step", "案件名、依頼者、担当者、次の対応"],
+  "原卷只读": ["Read-only original", "原本は読み取り専用"],
+  "交办{name}": ["Assign {name}", "{name} を依頼"],
+  "打开{name}": ["Open {name}", "{name} を開く"],
+  "没有找到对应事项": ["No matching matters", "該当する案件はありません"],
+  "上次工作未能保存，可能已在其他窗口更改；当前办案不受影响。": [
+    "Session not saved. It may have changed in another window. Current work is unaffected.",
+    "前回の作業を保存できませんでした。別のウィンドウで変更された可能性があります。現在の作業への影響はありません。"
+  ],
+  "上次工作暂时无法读取，当前办案不受影响。": [
+    "Can't load the previous session. Current work is unaffected.",
+    "前回の作業を読み込めません。現在の作業への影響はありません。"
+  ],
+  "部分案卷或原件已不可用或换版，已安全退回，请重新核对。": [
+    "Some case files or originals are unavailable or have changed. Check them before continuing.",
+    "一部の案件や原本を開けないか、版が変わったため復元を見送りました。改めて確認してください。"
+  ],
+  "消息与 Claw": ["Messages & Claw", "受信と Claw"],
+  "来件待核 {n}": ["Inbox · {n}", "要確認 {n} 件"],
+  "来件读取失败": ["Inbox unavailable", "受信箱を読み込めません"],
+  "界面语言": ["Language", "表示言語"],
+  "跟随系统": ["System default", "システム設定"],
+  "语言选择仅在本次打开时有效。": [
+    "Language set for this session only.",
+    "言語は今回の起動中に限り有効です。"
+  ],
+  "{name}已确认受托，签约与付款状态不变": [
+    "Engagement confirmed for {name}. Contract and payment status are unchanged.",
+    "{name} の受任を確認しました。契約と支払いの状況は変わりません。"
+  ],
+  "岗位推荐已更改或失效，请重新选择。": [
+    "Role recommendation changed or unavailable. Select a service again.",
+    "役割の推奨設定が変更されたか無効です。接続先を選び直してください。"
+  ],
+  "选择服务或清除原推荐": ["Select a service or clear the old choice", "接続先を選ぶか元の推奨設定を解除"],
+  "清除推荐": ["Clear recommendation", "推奨設定を解除"],
+  "使用当前推荐": ["Use current recommendation", "現在の推奨設定を使用"],
+  "原推荐已失效。请选择可用服务，也可明确清除。": [
+    "This recommendation expired. Choose an available service or clear it.",
+    "以前の推奨設定は無効です。利用できる接続先を選ぶか、設定を解除してください。"
+  ]
+}

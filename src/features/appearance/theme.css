@@ -1,0 +1,1494 @@
+/* Shared materials and controls. Status colors and document surfaces remain independent. */
+:root[data-skin] {
+  --dm-panel-radius: calc(var(--dm-radius) + 5px);
+  --dm-card-raised: 0 5px 20px -12px color-mix(in srgb, var(--dm-blue) 27%, transparent);
+  --dm-stripe: radial-gradient(currentColor 1px, transparent 1.18px) center/4.5px 4.5px;
+  --dm-mark-ink: var(--dm-focus);
+  --dm-dust: radial-gradient(var(--dm-dot) 0.76px, transparent 0.95px) center/6px 6px;
+  --dm-grid: var(--dm-dust);
+  --dm-face: var(--dm-mono);
+  --dm-primary:
+    linear-gradient(100deg, var(--dm-blue) 32%, transparent 95%),
+    radial-gradient(#ffffff4c 0.8px, transparent 1.1px) 50% 50% / 4px 4px, var(--dm-blue);
+}
+:root[data-skin='ascii'],
+:root[data-skin='amber'] {
+  --dm-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='36'%3E%3Ctext x='0' y='9' font-family='monospace' font-size='8' fill='%233e526d' fill-opacity='.17'%3E.+ %3C /%3E%3C/text%3E%3Ctext x='17' y='26' font-family='monospace' font-size='8' fill='%236a551d' fill-opacity='.14'%3E:: %23 %2B .%3C/text%3E%3C/svg%3E")
+    0 0/64px 36px;
+  --dm-stripe: repeating-linear-gradient(0deg, currentColor 0 1.3px, transparent 1.3px 3.5px);
+  --dm-primary:
+    linear-gradient(92deg, var(--dm-blue) 62%, transparent),
+    repeating-linear-gradient(-45deg, transparent 0 3px, #ffffff3b 3px 4px), var(--dm-blue);
+}
+:root[data-skin='jade'] {
+  --dm-grid:
+    linear-gradient(#00867312 1px, transparent 1px) center/18px 18px,
+    linear-gradient(90deg, #00867312 1px, transparent 1px) center/18px 18px,
+    radial-gradient(#0076584f 1.1px, transparent 1.3px) 50% 50% / 36px 36px;
+  --dm-primary: linear-gradient(120deg, #006858, #007669);
+}
+:root[data-skin='seal'] {
+  --dm-grid:
+    radial-gradient(#9f281824 1px, transparent 1.3px) center/9px 9px,
+    linear-gradient(90deg, transparent 97%, #8e291213 97%) center/36px 100%;
+  --dm-primary: repeating-linear-gradient(115deg, #ffffff10 0 1px, transparent 1px 3px), var(--dm-blue);
+}
+:root[data-skin='nebula'] {
+  --dm-grid:
+    radial-gradient(#6e3cba4f 1px, transparent 1.4px) center/27px 23px,
+    radial-gradient(#5a41a825 0.8px, transparent 1px) 21% 47%/13px 16px;
+  --dm-primary: linear-gradient(103deg, #4c36a3, #7057cb);
+}
+.dm-echo {
+  pointer-events: none !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 2147483600;
+  width: 224px !important;
+  height: 224px !important;
+  max-width: none !important;
+  max-height: none !important;
+  border: 0 !important;
+  user-select: none;
+  will-change: transform;
+  contain: strict;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .dm-echo {
+    display: none !important;
+  }
+}
+:root[data-pointer='off'] .dm-echo {
+  display: none !important;
+}
+:root[data-skin] .sa-glyph {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -0.15em;
+  overflow: visible;
+  color: inherit;
+  pointer-events: none;
+}
+:root[data-skin] .sa-glyph[data-face='type'] {
+  shape-rendering: geometricPrecision;
+}
+:root[data-skin] .sa-glyph[data-face='blocks'] {
+  shape-rendering: crispEdges;
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-btn,
+    .sa-quiet,
+    .sa-icon,
+    .sa-choice,
+    .sa-searchbar,
+    .sa-opentab,
+    .sa-chip,
+    .ag-desk button,
+    .sa-cal-toolbar button,
+    .pf-button,
+    .pr-page button,
+    .sa-editor-bar button,
+    .sr-toolbar button,
+    .sr-menu button,
+    .ct-row button,
+    .sa-sectiontabs button,
+    .cn-root button,
+    .ah-root button,
+    .ah-select,
+    .sa-tabs button,
+    .sa-icon-btn,
+    .sa-actions button
+  ):not(.sb-node, .sb-logo, .sa-editor-engine *, .sa-editor-viewport *, .docx-editor *) {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin]
+  :is(.sa-shell, dialog.sa-modal, dialog.cn-sheet)
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+    select,
+    textarea
+  ):not(
+    .sa-editor-engine *,
+    .sa-editor-viewport *,
+    .ah-compose > textarea,
+    .ah-select select,
+    .docx-editor *
+  ) {
+  border-color: var(--dm-edge);
+  border-radius: var(--dm-radius);
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+:root[data-skin] :is(input[type='radio'], input[type='checkbox']) {
+  accent-color: var(--accent);
+}
+:root[data-skin]
+  :is(.sa-shell, dialog)
+  :is(input, select, textarea, button, summary):focus-visible:not(
+    .sa-editor-engine *,
+    .ah-compose > textarea,
+    .ah-select select,
+    [contenteditable]
+  ) {
+  outline: 2px solid var(--dm-focus);
+  outline-offset: 2px;
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-searchbar,
+    .sa-btn,
+    .pf-button,
+    .ah-select,
+    .ah-assign,
+    .ag-desk button,
+    .pr-page button,
+    .ct-row button,
+    .sa-cal-toolbar button,
+    .sa-profile,
+    .sa-icon,
+    .sa-quiet,
+    .sa-nav button,
+    .ah-ideas button,
+    .sa-opentab,
+    .dt-row,
+    .dt-card,
+    .cn-root button,
+    .dm-trigger
+  ) {
+  transition:
+    color 0.14s ease,
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    transform 0.14s ease;
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-btn,
+    .pf-button,
+    .ah-assign,
+    .ag-desk button,
+    .pr-page button,
+    .ct-row button,
+    .sr-toolbar button,
+    .sa-cal-toolbar button,
+    .sa-actions button,
+    .sa-quiet,
+    .sa-icon,
+    .cn-root button,
+    .sa-opentab
+  ):not(
+    :disabled,
+    .danger,
+    .cn-danger,
+    .sa-danger,
+    .destructive,
+    .primary,
+    .ag-primary,
+    .pf-primary,
+    .pr-primary,
+    .cn-action,
+    .cn-primary,
+    .sr-primary,
+    .sa-side *,
+    .sa-sheet-primary,
+    .sa-editor-engine *,
+    .sa-editor-viewport *,
+    .sb-node
+  ):hover {
+  background-color: var(--soft);
+  border-color: var(--dm-edge);
+  color: var(--accent);
+}
+:root[data-skin]
+  :is(.sa-shell, dialog.sa-modal)
+  :is(
+    .sa-btn.primary,
+    .sr-primary,
+    .pr-primary,
+    .sa-sheet-primary,
+    .sa-cal-primary,
+    .pf-primary,
+    .ag-primary,
+    .cn-primary,
+    .cn-action,
+    .ah-send
+  ):not(.danger, .sa-danger, :disabled) {
+  background: var(--dm-primary);
+  color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-btn.primary,
+    .sr-primary,
+    .pr-primary,
+    .sa-sheet-primary,
+    .sa-cal-primary,
+    .pf-primary,
+    .ag-primary,
+    .cn-primary,
+    .cn-action,
+    .ah-send
+  ):not(:disabled):hover {
+  filter: brightness(0.9);
+}
+:root[data-skin]
+  .sa-shell
+  :is(button, .ah-select):not(
+    :disabled,
+    .dt-handle,
+    .dt-corner,
+    .sb-node,
+    .sa-editor-engine *,
+    .sa-editor-viewport *
+  ):active {
+  transform: translateY(1px);
+}
+:root[data-motion='still'] .sa-shell button:active {
+  transform: none !important;
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-btn:disabled,
+    .pf-button:disabled,
+    .ag-desk button:disabled,
+    .pr-page button:disabled,
+    .ct-row button:disabled,
+    .sa-cal-toolbar button:disabled,
+    .cn-root button:disabled
+  ) {
+  opacity: 0.52;
+  cursor: default;
+  box-shadow: none;
+}
+:root[data-skin] .sa-shell .sa-side {
+  background:
+    linear-gradient(180deg, transparent 0%, var(--dm-sidebar) 28%), var(--dm-grid), var(--dm-sidebar);
+  border-color: var(--dm-navrule);
+  color: var(--dm-navtext);
+  --accent: var(--dm-signal);
+  --ink: var(--dm-navtext);
+  --muted: var(--dm-navlow);
+  --line: var(--dm-navrule);
+  --hover: var(--dm-selected);
+  --soft: var(--dm-selected);
+}
+:root[data-skin] .sa-shell .sa-side .sa-brand {
+  margin-bottom: 5px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-brand strong {
+  letter-spacing: -0.8px;
+  color: var(--dm-navtext);
+}
+:root[data-skin] .sa-shell .sa-side .dm-mark {
+  color: var(--dm-signal);
+}
+:root[data-skin]
+  .sa-shell
+  .sa-side
+  :is(
+    .sa-nav button,
+    .sa-recent button,
+    .sa-profile,
+    .sa-quiet,
+    .sa-searchbar,
+    .sa-profiletxt,
+    .sa-profiletxt b
+  ) {
+  color: var(--dm-navtext);
+}
+:root[data-skin] .sa-shell .sa-side :is(.sa-sidefoot, .sa-nav, .sa-recent, .sa-profile, .sa-recent > p) {
+  border-color: var(--dm-navrule);
+}
+:root[data-skin]
+  .sa-shell
+  .sa-side
+  :is(.sa-profiletxt small, .sa-recent > p, .sa-nav small, .sa-profile > svg, .sa-quiet, kbd) {
+  color: var(--dm-navlow);
+}
+:root[data-skin] .sa-shell .sa-side .sa-avatar {
+  background: var(--dm-selected);
+  color: var(--dm-signal);
+  border: 1px solid var(--dm-navrule);
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .sa-shell .sa-side .sa-searchbar {
+  background: color-mix(in srgb, var(--dm-sidebar) 94%, var(--dm-navtext));
+  border: 1px solid var(--dm-navrule);
+  box-shadow: none;
+  min-height: 34px;
+}
+:root[data-skin] .sa-shell .sa-side kbd {
+  border: 0;
+  background: none;
+  font-size: 11px;
+}
+:root[data-skin] .sa-shell .sa-side :is(.sa-nav, .sa-recent) button {
+  min-width: 0;
+  border-radius: var(--dm-radius);
+  position: relative;
+  border: 1px solid transparent;
+  gap: 9px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button {
+  padding-inline: 9px;
+  min-height: 36px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button small {
+  font: 11px var(--dm-mono);
+  margin-left: auto;
+  border: 1px solid var(--dm-navrule);
+  border-radius: 4px;
+  min-width: 18px;
+  line-height: 18px;
+  background: transparent;
+}
+:root[data-skin]
+  .sa-shell
+  .sa-side
+  :is(.sa-nav button, .sa-recent button, .sa-profile, .sa-quiet, .sa-searchbar):is(
+    .active,
+    :hover,
+    :focus-visible
+  ) {
+  background: var(--dm-selected);
+  color: var(--dm-signal);
+  box-shadow: none;
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button.active {
+  border-color: color-mix(in srgb, var(--dm-signal) 22%, transparent);
+  font-weight: 650;
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button.active small {
+  color: var(--dm-signal);
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button.active:before {
+  height: 18px;
+  left: -1px;
+  background: var(--dm-stripe);
+  color: var(--dm-signal);
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button .dm-nav-mark {
+  display: inline-flex;
+  flex: none;
+  color: inherit;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+:root[data-skin] .sa-shell.sa-thin .sa-nav button {
+  padding-inline: 0;
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav button:focus-visible {
+  outline-color: var(--dm-signal);
+}
+:root[data-skin] .sa-shell .sa-side .sa-recent > p {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-recent > p:after {
+  content: '';
+  display: inline-block;
+  width: 25px;
+  height: 6px;
+  background: var(--dm-stripe);
+  opacity: 0.45;
+}
+:root[data-skin] .sa-shell .sa-side .sa-recent button svg {
+  color: var(--dm-navlow);
+}
+:root[data-skin] .sa-shell .sa-side .sa-recent button:hover svg {
+  color: var(--dm-signal);
+}
+:root[data-skin] .sa-shell .sa-topbar {
+  background: var(--bg);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+:root[data-skin] .sa-shell .sa-topbar :is(.sa-crumb, .sa-icon, .sa-opentab) {
+  color: var(--muted);
+}
+:root[data-skin] .sa-shell .sa-topbar .dm-trigger,
+:root[data-skin] .sa-shell .sa-opentab.active {
+  color: var(--accent);
+  background: var(--soft);
+  border: 1px solid var(--dm-edge);
+}
+:root[data-skin] .sa-shell .sa-topbar .dm-trigger {
+  gap: 7px;
+  padding: 5px 9px;
+}
+:root[data-skin] .sa-shell .sa-topbar .sa-btn {
+  gap: 6px;
+}
+:root[data-skin] .sa-shell :is(.sa-nav, .sa-sidefoot, .sa-brand, .sa-profile, .sa-recent) button svg {
+  opacity: 1;
+}
+@media (max-height: 735px) {
+  :root[data-skin] .sa-shell .sa-side .sa-nav button {
+    min-height: 30px;
+    padding-block: 4px;
+  }
+}
+/* Composer, results and the secondary controls. */
+:root[data-skin] .ah-root {
+  --brass: var(--dm-focus);
+  --jade: var(--accent);
+  --edge: var(--line);
+  background: var(--bg);
+}
+:root[data-skin] .ah-root .ah-sun {
+  background: var(--dm-grid);
+  mask-image: radial-gradient(ellipse 75% 73% at 50% 0%, black 3%, #000a 55%, transparent 97%);
+}
+:root[data-skin] .sa-shell .ah-page {
+  padding: 18px clamp(16px, 2.4vw, 38px) 42px;
+}
+:root[data-skin] .sa-shell .ah-rail button {
+  color: var(--muted);
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  font-size: 12px;
+  padding: 6px 10px;
+}
+:root[data-skin] .sa-shell .ah-rail button.dt-arrange {
+  border-color: var(--dm-edge);
+  color: var(--accent);
+  background: white;
+}
+:root[data-skin] .sa-shell .ah-rail button:enabled:hover {
+  background: var(--soft);
+  color: var(--accent);
+  border-color: var(--dm-edge);
+}
+:root[data-skin] .sa-shell .ah-root .ah-center {
+  padding-top: clamp(2px, 1.5vh, 26px);
+  width: min(794px, 100%);
+}
+:root[data-skin] .sa-shell .ah-intro {
+  padding-bottom: 21px;
+}
+:root[data-skin] .sa-shell .ah-intro .dm-hemisphere {
+  height: clamp(96px, 17vh, 165px);
+}
+:root[data-skin] .sa-shell .ah-intro h1 {
+  font-size: clamp(26px, 2.16vw, 36px);
+  letter-spacing: 0.025em;
+}
+:root[data-skin='ascii'] .sa-shell .ah-intro h1:before,
+:root[data-skin='amber'] .sa-shell .ah-intro h1:before {
+  content: '> ';
+  font: 600 0.8em var(--dm-mono);
+  color: var(--dm-focus);
+}
+:root[data-skin='ascii'] .sa-shell .ah-intro h1:after,
+:root[data-skin='amber'] .sa-shell .ah-intro h1:after {
+  content: '_';
+  font: 700 0.93em var(--dm-mono);
+  color: var(--dm-focus);
+}
+:root[data-skin='seal'] .sa-shell .ah-intro h1 {
+  font-family: 'Songti SC', STSong, serif;
+  letter-spacing: 0.08em;
+}
+:root[data-skin] .sa-shell .ah-root .ah-compose {
+  background: white;
+  border-radius: var(--dm-panel-radius);
+  border: 1px solid var(--dm-edge);
+  padding: 15px 16px 12px;
+  box-shadow:
+    0 2px 0 var(--dm-tint),
+    0 9px 28px -17px color-mix(in srgb, var(--accent) 25%, transparent);
+  overflow: visible;
+}
+:root[data-skin] .sa-shell .ah-root .ah-compose:before {
+  display: block;
+  position: absolute;
+  inset: 13px 12px auto auto;
+  content: '';
+  width: 18px;
+  height: 10px;
+  mask: none;
+  pointer-events: none;
+  background: var(--dm-stripe);
+  color: var(--dm-edge);
+  border-radius: 0;
+  opacity: 0.86;
+  z-index: 1;
+}
+:root[data-skin] .sa-shell .ah-root .ah-compose:focus-within,
+:root[data-skin] .sa-shell .ah-root .ah-compose.is-over {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--soft),
+    0 7px 21px -14px var(--accent);
+}
+:root[data-skin] .sa-shell .ah-root .ah-compose > textarea {
+  border: 0;
+  background: none;
+  padding: 0 24px 0 2px;
+  outline: none;
+  color: var(--ink);
+  font-size: 15px;
+  min-height: 66px;
+}
+:root[data-skin] .sa-shell .ah-root .ah-compose > textarea::placeholder {
+  color: var(--muted);
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar {
+  margin-top: 8px;
+  gap: 7px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--line);
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar :is(.ah-attach, .ah-assign, .ah-select) {
+  color: var(--ink);
+  padding: 6px 10px;
+  min-height: 35px;
+  font-size: 12.5px;
+  gap: 8px;
+  border-radius: var(--dm-radius);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  background: var(--bg);
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar .ah-attach {
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  .ah-toolbar
+  :is(.ah-attach, .ah-select, .ah-assign)
+  > .sa-glyph:first-child {
+  color: var(--accent);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  .ah-toolbar
+  :is(.ah-select, .ah-assign)
+  > .sa-glyph[data-id='ChevronDown'] {
+  color: var(--muted);
+  width: 11px;
+  height: 11px;
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  .ah-toolbar
+  :is(
+    .ah-attach:hover,
+    .ah-assign:hover,
+    .ah-assign[aria-expanded='true'],
+    .ah-select:hover,
+    .ah-select:has(.dm-menu-open)
+  ) {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar .ah-send {
+  border-radius: var(--dm-radius);
+  min-width: 37px;
+  min-height: 37px;
+  box-shadow: none;
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar .ah-send:disabled {
+  color: var(--accent);
+  background: var(--soft);
+  border: 1px dotted var(--dm-edge);
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar .ah-send:enabled {
+  background: var(--dm-primary);
+  border: 1px solid var(--accent);
+}
+:root[data-skin] .sa-shell .ah-root .ah-toolbar .ah-method {
+  max-width: min(203px, 26vw);
+}
+:root[data-skin] .sa-shell .ah-ideas {
+  gap: 8px;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+:root[data-skin] .sa-shell .ah-ideas button {
+  position: relative;
+  gap: 10px;
+  justify-content: flex-start;
+  background: white;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--dm-radius);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 13px;
+  color: var(--ink);
+  box-shadow: none;
+  counter-increment: idea;
+}
+:root[data-skin] .sa-shell .ah-ideas {
+  counter-reset: idea;
+}
+:root[data-skin] .sa-shell .ah-ideas button:after {
+  content: '0' counter(idea);
+  margin-left: auto;
+  font: 10px var(--dm-mono);
+  color: var(--muted);
+}
+:root[data-skin] .sa-shell .ah-ideas button .sa-glyph {
+  color: var(--accent);
+  height: 17px;
+  width: 17px;
+}
+:root[data-skin] .sa-shell .ah-ideas button:hover {
+  background: var(--soft);
+  border-color: var(--dm-edge);
+  color: var(--accent);
+  box-shadow: none;
+}
+:root[data-skin] .sa-shell .ah-ideas button:hover:after {
+  content: '↗';
+  font: 14px var(--dm-mono);
+  color: var(--accent);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  :is(
+    .ah-welcome button,
+    .ah-choice,
+    .ah-files > div,
+    .ah-confirm,
+    .ah-response,
+    .ah-report,
+    .ah-pick,
+    .ah-continue,
+    .ah-new,
+    .ah-footnote,
+    .ah-drop,
+    .ah-tag,
+    .ah-target,
+    .ah-you,
+    .ah-answer
+  ) {
+  border-radius: var(--dm-radius);
+  border-color: var(--line);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  :is(
+    .ah-welcome button,
+    .ah-choices,
+    .ah-pick-head,
+    .ah-pick,
+    .ah-choice,
+    .ah-response,
+    .ah-report,
+    .ah-new,
+    .ah-answer
+  ) {
+  background: var(--paper);
+  color: var(--ink);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  :is(
+    .ah-tag,
+    .ah-you,
+    .ah-drop,
+    .ah-files > div,
+    .ah-continue,
+    .ah-choice button,
+    .ah-target button,
+    .ah-tag button
+  ) {
+  background: var(--soft);
+  color: var(--accent);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  :is(
+    .ah-choice button,
+    .ah-link,
+    .ah-links button,
+    .ah-pick-head button,
+    .ah-response-top button,
+    .ah-job button,
+    .ah-target button,
+    .ah-footnote button
+  ) {
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: var(--dm-radius);
+  padding: 5px 9px;
+  background: var(--bg);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-root
+  :is(
+    .ah-choice,
+    .ah-files,
+    .ah-pick,
+    .ah-response,
+    .ah-new,
+    .ah-report,
+    .ah-target,
+    .ah-tag,
+    .ah-footnote,
+    .ah-continue
+  )
+  button:enabled:hover {
+  background: var(--soft);
+  color: var(--accent);
+  border-color: var(--dm-edge);
+}
+:root[data-skin] .sa-shell .ah-root .ah-choice button:first-child {
+  border-color: transparent;
+  color: var(--ink);
+  background: var(--bg);
+}
+:root[data-skin] .sa-shell .ah-root .ah-choice button:first-child:hover {
+  border-color: var(--dm-edge);
+  background: var(--soft);
+}
+:root[data-skin] .sa-shell .ah-thread {
+  padding-top: 14px;
+}
+:root[data-skin] .sa-shell .ah-thread .ah-response-top {
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+:root[data-skin] .sa-shell .ah-thread .ah-you {
+  border: 1px solid var(--dm-edge);
+  border-radius: var(--dm-panel-radius) var(--dm-panel-radius) 2px var(--dm-panel-radius);
+}
+:root[data-skin] .sa-shell .ah-thread .ah-response {
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  box-shadow: var(--dm-card-raised);
+  border-radius: 2px var(--dm-panel-radius) var(--dm-panel-radius);
+}
+:root[data-skin]
+  .sa-shell
+  .ah-thread
+  :is(.ah-response-top, .ah-link, .ah-response svg, .ah-job, .ah-response-top b) {
+  color: var(--accent);
+}
+:root[data-skin] .sa-shell .ah-root .ah-bottom {
+  background: linear-gradient(transparent, var(--dm-paper) 26%);
+}
+:root[data-skin] .sa-shell .ah-root .ah-working {
+  color: var(--accent);
+}
+:root[data-skin] .sa-shell .ah-root .ah-spinner {
+  border-color: var(--accent) var(--dm-edge) var(--dm-edge);
+}
+:root[data-skin='amber'] .sa-shell .ah-root .ah-compose,
+:root[data-skin='ascii'] .sa-shell .ah-root .ah-compose {
+  box-shadow: 3px 3px var(--dm-edge);
+}
+:root[data-skin='amber'] .sa-shell .ah-root .ah-compose:before,
+:root[data-skin='ascii'] .sa-shell .ah-root .ah-compose:before {
+  content: '::';
+  background: none;
+  line-height: 12px;
+  font-family: var(--dm-mono);
+  color: var(--muted);
+}
+:root[data-skin='seal'] .sa-shell .ah-root .ah-compose {
+  border-top: 2px solid var(--accent);
+}
+:root[data-skin='jade'] .sa-shell .ah-root .ah-compose {
+  border-radius: 18px;
+}
+:root[data-skin='nebula'] .sa-shell .ah-root .ah-compose {
+  box-shadow: 0 7px 28px -13px #6343a54a;
+}
+@media (max-height: 775px) {
+  :root[data-skin] .sa-shell .ah-page {
+    padding-top: 10px;
+  }
+  :root[data-skin] .sa-shell .ah-intro .dm-hemisphere {
+    height: clamp(80px, 13.9vh, 109px);
+  }
+  :root[data-skin] .sa-shell .ah-intro {
+    padding-bottom: 13px;
+  }
+  :root[data-skin] .sa-shell .ah-intro h1 {
+    font-size: 26px;
+  }
+  :root[data-skin] .sa-shell .ah-root .ah-center {
+    padding-top: 0;
+  }
+  :root[data-skin] .sa-shell .ah-root .ah-compose > textarea {
+    min-height: 54px;
+    line-height: 1.55;
+  }
+  :root[data-skin] .sa-shell .ah-ideas {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 1110px) {
+  :root[data-skin] .sa-shell .ah-ideas button {
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 7px;
+  }
+  :root[data-skin] .sa-shell .ah-ideas button:after {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  :root[data-skin] .sa-shell .ah-ideas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  :root[data-skin] .sa-shell .ah-page {
+    padding-inline: 12px;
+  }
+  :root[data-skin] .sa-shell .ah-rail > span {
+    font-size: 10px;
+  }
+  .ah-rail {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+}
+
+/* Menus and dialogs share a paper surface, square index and explicit focus. */
+:root[data-skin] :is(.sa-modal, .cn-sheet, .sa-modal-body, .sa-dialog-inner, .sa-drawer-body) {
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-skin] :is(dialog.sa-modal, dialog.cn-sheet) {
+  background: var(--paper);
+  border-radius: var(--dm-panel-radius);
+  border: 1px solid var(--dm-edge);
+  box-shadow: 0 23px 68px -24px color-mix(in srgb, var(--ink) 50%, transparent);
+}
+:root[data-skin] :is(.sa-dialog-inner > header, .cn-sheet > header) {
+  background: linear-gradient(90deg, #fff 46%, transparent), var(--dm-grid), var(--bg);
+  border-color: var(--line);
+}
+:root[data-skin] :is(.sa-dialog-inner > header h2, .cn-sheet > header h2) {
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+:root[data-skin] .sa-dialog-inner > header h2:before {
+  display: inline-block;
+  content: '';
+  width: 10px;
+  height: 16px;
+  vertical-align: -1px;
+  margin-right: 9px;
+  color: var(--accent);
+  background: var(--dm-stripe);
+}
+:root[data-skin] .sa-dialog-inner > header .sa-icon {
+  border: 1px solid var(--line);
+  border-radius: var(--dm-radius);
+  color: var(--accent);
+  background: var(--paper);
+}
+:root[data-skin] :is(.sa-actions, .cn-dialog-foot, .cn-notice footer, .ag-actions, .sa-modal-tabs) {
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-skin] :is(.sa-dialog-inner > footer, .cn-sheet > footer, .cn-dialog-foot) {
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+:root[data-skin]
+  :is(.sa-dialog-inner, .cn-sheet, .ag-desk, .pr-page, .pf-root)
+  :is(.sa-btn, button.cn-action, .cn-dialog-foot button) {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .sa-dialog-inner .sa-btn:not(.primary, .danger, .sa-danger) {
+  border-color: var(--line);
+  color: var(--accent);
+  background: white;
+}
+:root[data-skin] .sa-dialog-inner .sa-btn:enabled:hover:not(.primary, .danger, .sa-danger) {
+  background: var(--soft);
+  border-color: var(--dm-edge);
+}
+:root[data-skin] .dm-done .dm-default {
+  margin-right: auto;
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+:root[data-skin] .dm-settings {
+  gap: 14px;
+  overflow: auto;
+  min-height: 0;
+}
+:root[data-skin] .dm-live {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  height: 90px;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent, var(--bg) 75%), var(--dm-grid), var(--bg);
+  overflow: hidden;
+  border-radius: var(--dm-radius);
+}
+.dm-live .dm-hemisphere {
+  width: min(66%, 340px);
+  height: 85px;
+}
+.dm-live span {
+  min-width: 95px;
+  display: grid;
+  gap: 7px;
+  text-align: right;
+}
+.dm-live span b {
+  font-size: 18px;
+  color: var(--accent);
+}
+.dm-live span small {
+  font-size: 12px;
+  color: var(--muted);
+}
+:root[data-skin] .dm-picks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:root[data-skin] .dm-picks button {
+  border-radius: var(--dm-radius);
+  padding: 10px;
+  gap: 10px;
+}
+.dm-picks b {
+  font-size: 13px;
+  padding-bottom: 3px;
+}
+.dm-picks i {
+  font: 10px var(--dm-mono);
+  color: var(--muted);
+}
+.dm-picks .dm-chip {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--dm-radius);
+  background: color-mix(in srgb, currentColor 9%, white);
+  border: 1px solid color-mix(in srgb, currentColor 18%, white);
+}
+.dm-picks .dm-chip .dm-mark {
+  color: inherit;
+}
+:root[data-skin] .dm-modes b {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 8px;
+}
+:root[data-skin] .dm-modes div {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .dm-modes button {
+  padding: 6px 11px;
+  white-space: nowrap;
+  border-radius: max(2px, calc(var(--dm-radius) - 2px));
+}
+:root[data-skin] .dm-modes button[aria-pressed='true'] {
+  background: var(--dm-primary);
+}
+:root[data-skin] .dm-demo-pad {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 8px;
+  min-height: 53px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--accent);
+  border: 1px dashed var(--dm-edge);
+  border-radius: var(--dm-radius);
+  background:
+    linear-gradient(90deg, transparent, white 18%, white 82%, transparent), var(--dm-grid), var(--bg);
+}
+:root[data-skin] dialog.sa-modal:has(.dm-settings) {
+  width: min(554px, 93vw);
+  max-height: min(93vh, 830px);
+}
+:root[data-skin] dialog.sa-modal:has(.dm-settings) .sa-dialog-inner {
+  max-height: calc(93vh - 2px);
+}
+@media (max-height: 755px) {
+  :root[data-skin] .dm-settings {
+    gap: 9px;
+    padding-block: 11px;
+  }
+  :root[data-skin] .dm-live {
+    height: 65px;
+  }
+  .dm-live .dm-hemisphere {
+    height: 66px;
+  }
+  :root[data-skin] .dm-picks button {
+    padding: 7px 10px;
+  }
+  :root[data-skin] .dm-demo-pad {
+    min-height: 35px;
+    padding: 8px;
+  }
+}
+:root[data-skin] .dm-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 100000;
+  padding: 5px;
+  margin: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--paper, #fff);
+  border: 1px solid var(--dm-edge);
+  border-radius: var(--dm-panel-radius);
+  box-shadow:
+    0 12px 38px -13px color-mix(in srgb, var(--ink) 32%, transparent),
+    0 1px 5px #182c4613;
+  color: var(--ink);
+  font:
+    13px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  outline: none;
+}
+:root[data-skin] .dm-menu:popover-open {
+  display: block;
+}
+:root[data-skin] .dm-menu-head,
+:root[data-skin] .dm-menu-group {
+  padding: 6px 9px 8px;
+  color: var(--muted);
+  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.dm-menu-head span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-skin] .dm-menu-head {
+  margin-bottom: 3px;
+  border-bottom: 1px dashed var(--line);
+  background: linear-gradient(90deg, white 44%, transparent), var(--dm-grid);
+}
+.dm-menu-head small,
+.dm-index {
+  font: 10px var(--dm-mono);
+  color: var(--muted);
+}
+:root[data-skin] .dm-menu [role='option'] {
+  min-height: 35px;
+  display: grid;
+  grid-template-columns: 21px 1fr 17px;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .dm-menu [aria-selected='true'] {
+  font-weight: 650;
+  color: var(--accent);
+  background: var(--bg);
+}
+:root[data-skin] .dm-menu [data-current='true'] {
+  color: var(--accent);
+  background: var(--soft);
+  box-shadow: inset 2px 0 var(--accent);
+}
+:root[data-skin] .dm-menu [aria-disabled='true'] {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+:root[data-skin] .dm-menu [aria-selected='true'] .dm-index {
+  color: var(--accent);
+}
+:root[data-skin] select.dm-menu-open {
+  outline: 2px solid var(--dm-focus);
+  outline-offset: 1px;
+}
+:root[data-skin]
+  :is(.cn-root, .sa-view, .sa-modal, .sa-side)
+  :is(.sa-pill, .sa-count, .ag-status, .pr-badge, .pf-chip, .ct-chip, .cn-badge, .sa-badge, .sa-tag) {
+  border-radius: min(var(--dm-radius), 6px);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-sector,
+    .sa-case-head,
+    .ag-detail,
+    .pr-panel,
+    .pr-card,
+    .pf-table-wrap,
+    .cn-section,
+    .sa-editor-panel,
+    .sr-panel,
+    .sa-cal-card,
+    .sa-hero-card
+  ) {
+  border-radius: var(--dm-panel-radius);
+  box-shadow: var(--dm-card-raised);
+  border-color: var(--line);
+}
+:root[data-skin]
+  .sa-shell
+  :is(
+    .sa-sectiontabs,
+    .pr-toolbar,
+    .sa-tabs,
+    .pr-head,
+    .ct-toolbar,
+    .sa-cal-toolbar,
+    .sa-editor-bar,
+    .ag-header,
+    .sr-toolbar,
+    .pf-toolbar,
+    .sr-sidebar,
+    .sa-sectiontabs,
+    .ag-sidebar,
+    .sa-case-head,
+    .sa-toolbar,
+    .cn-row,
+    .sa-form,
+    .sa-sector
+  ) {
+  --jade: var(--accent);
+  --brass: var(--dm-focus);
+  border-color: var(--line);
+}
+:root[data-skin]
+  .sa-shell
+  :is(.ag-sidebar, .sa-tabs, .sr-sidebar, .sr-toolbar, .sa-editor-bar, .sa-sectiontabs)
+  :is(.sa-glyph) {
+  color: currentColor;
+}
+:root[data-skin]
+  :is(.sa-view, .cn-root, .sa-modal, .sa-side)
+  button:is(
+    [aria-selected='true'],
+    [aria-pressed='true'],
+    .sa-active,
+    .ag-selected,
+    .pf-active,
+    .ct-active
+  ):not(.primary, .ag-primary, .dm-modes *, .sa-editor-engine *, .sa-editor-viewport *, .sb-node) {
+  color: var(--accent);
+  border-color: var(--dm-edge);
+  background: var(--soft);
+}
+:root[data-skin] .sa-shell :is(.sa-sectiontabs, .sa-tabs, .pf-tabs, .pr-tabs, .ct-tabs) button.active {
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--accent);
+}
+:root[data-skin] .sa-shell .dm-adoption .dm-context {
+  border-color: var(--dm-edge);
+}
+:root[data-skin]
+  :is(.sa-modal, .sa-shell)
+  :is(
+    .sa-icon,
+    .sa-actions .sa-btn,
+    .cn-actions button,
+    .sr-btn,
+    .sa-btn,
+    .sr-toolbar button,
+    .pr-tool,
+    .pr-button,
+    .ag-actions button,
+    .pr-primary,
+    .pf-button,
+    .pr-actions button
+  ) {
+  font-weight: 530;
+  letter-spacing: 0.005em;
+}
+:root[data-skin]
+  :is(.sa-modal, .sa-shell)
+  :is(
+    .sa-icon,
+    .sa-btn,
+    .sa-quiet,
+    .cn-root button,
+    .pr-page button,
+    .sa-view .sa-actions button,
+    .ag-actions button,
+    .sr-toolbar button,
+    .pr-primary
+  )
+  > .sa-glyph {
+  margin-right: 1px;
+}
+:root[data-skin] .sb-night {
+  background-color: color-mix(in srgb, var(--accent) 40%, #071b38);
+}
+:root[data-motion='still'] :is(.dm-menu, .sa-modal, .sa-shell) * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='still']) .dm-menu:popover-open {
+    animation: dm-menu-in 0.14s ease-out both;
+  }
+}
+@keyframes dm-menu-in {
+  from {
+    opacity: 0.3;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+@keyframes dm-punch {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.88);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Each motif is carried by the interaction as well as the palette. */
+:root[data-skin] .sa-shell .ah-condensed .ah-intro {
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  padding-block: 10px 16px;
+}
+:root[data-skin] .sa-shell .ah-condensed .ah-intro h1 {
+  font-size: clamp(20px, 2vw, 25px);
+  white-space: nowrap;
+}
+:root[data-skin] .sa-shell .ah-condensed .ah-intro .dm-sky {
+  margin: 0;
+  width: min(225px, 36%);
+  flex: none;
+}
+:root[data-skin] .sa-shell .ah-condensed .ah-intro .dm-hemisphere {
+  height: 80px;
+}
+:root[data-skin] .sa-shell .dt-compact .ah-condensed .ah-intro {
+  justify-content: flex-start;
+}
+:root[data-skin] .sa-shell .sa-nav button .dm-nav-mark {
+  width: 22px;
+  height: 22px;
+}
+:root[data-skin] .sa-shell .sa-nav button .sa-glyph {
+  width: 20px;
+  height: 20px;
+}
+:root[data-skin] .dm-favorite {
+  color: var(--dm-focus);
+  margin-left: 3px;
+  display: inline-flex;
+  vertical-align: middle;
+}
+:root[data-skin] .dm-live > span {
+  min-width: 126px;
+}
+.dm-live .dm-toolset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  color: var(--accent);
+  height: 22px;
+}
+@media (max-height: 735px) {
+  .dm-live .dm-toolset {
+    height: 16px;
+  }
+  .dm-live .dm-toolset .sa-glyph {
+    width: 16px;
+    height: 16px;
+  }
+  .dm-live > span {
+    gap: 4px;
+  }
+}
+@media (max-width: 720px) {
+  :root[data-skin] .sa-shell .ah-condensed .ah-intro .dm-sky {
+    display: none;
+  }
+}
+:root[data-skin='matrix'] {
+  --dm-act: dm-punch 0.31s ease-out;
+  --dm-mark-ink: var(--accent);
+}
+:root[data-skin='ascii'] {
+  --dm-act: dm-print 0.3s steps(5, end);
+}
+:root[data-skin='jade'] {
+  --dm-act: dm-grid-rise 0.32s cubic-bezier(0.28, 1, 0.36, 1);
+}
+:root[data-skin='seal'] {
+  --dm-act: dm-imprint 0.3s ease-out;
+}
+:root[data-skin='amber'] {
+  --dm-act: dm-scan 0.3s steps(6, end);
+}
+:root[data-skin='nebula'] {
+  --dm-act: dm-orbit 0.42s ease-out;
+}
+:root[data-skin='nebula'] .sa-glyph path {
+  stroke-width: 1.55;
+}
+:root[data-skin='amber'] .sa-glyph path {
+  stroke-width: 1.3;
+}
+:root[data-skin='amber'] .sa-glyph {
+  shape-rendering: geometricPrecision;
+}
+:root[data-skin='amber'] .sa-glyph path {
+  stroke-linecap: square;
+}
+:root[data-skin='matrix'] .sa-glyph path {
+  stroke-width: 1.49;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin]:not([data-motion='still'])
+    :is(
+      .sa-nav,
+      .sa-recent,
+      .sa-topbar,
+      .sa-actions,
+      .ah-ideas,
+      .ah-toolbar,
+      .dt-actions,
+      .dt-catalog,
+      .dt-presets,
+      .sr-toolbar,
+      .ag-actions,
+      .pr-actions,
+      .dt-shortcuts,
+      .dm-picks,
+      .ah-links
+    )
+    :is(button:enabled, .ah-select):is(:hover, :focus-visible)
+    .sa-glyph:not([data-id='ChevronDown']),
+  :root[data-skin]:not([data-motion='still']) .dm-toolset .sa-glyph,
+  :root[data-skin]:not([data-motion='still']) .dm-menu [role='option'][data-current='true'] .sa-glyph {
+    transform-origin: center;
+    animation: var(--dm-act);
+  }
+  :root[data-skin]:not([data-motion='still']) .dm-toolset .sa-glyph:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  :root[data-skin]:not([data-motion='still']) .dm-toolset .sa-glyph:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  :root[data-skin]:not([data-motion='still']) .dm-toolset .sa-glyph:nth-child(4) {
+    animation-delay: 135ms;
+  }
+  :root[data-skin]:not([data-motion='still']) .dm-toolset .sa-glyph:nth-child(5) {
+    animation-delay: 180ms;
+  }
+}
+@keyframes dm-print {
+  0% {
+    clip-path: inset(0 73% 0 0);
+    opacity: 0.6;
+  }
+  100% {
+    clip-path: inset(-4px);
+    opacity: 1;
+  }
+}
+@keyframes dm-grid-rise {
+  0% {
+    translate: 0 2px;
+    opacity: 0.64;
+  }
+  55% {
+    translate: 0 -2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes dm-imprint {
+  0% {
+    transform: scale(1.12) rotate(-6deg);
+  }
+  55% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dm-scan {
+  0% {
+    clip-path: inset(0 0 74%);
+    translate: -1px 0;
+  }
+  80% {
+    translate: 1px 0;
+  }
+  100% {
+    clip-path: inset(-3px);
+    translate: 0 0;
+  }
+}
+@keyframes dm-orbit {
+  0% {
+    transform: rotate(-10deg) scale(0.9);
+  }
+  45% {
+    transform: rotate(5deg) scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}

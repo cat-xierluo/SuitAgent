@@ -1,0 +1,334 @@
+{
+  "已读取新版。请比较内容后选择如何处理。": [
+    "Latest version loaded. Compare and choose how to proceed.",
+    "最新版を読み込みました。内容を比較して対応を選んでください。"
+  ],
+  "请输入 1 至 3650 天，或留空关闭。": [
+    "Enter 1 to 3650 days, or leave blank to turn off.",
+    "1～3650日を入力するか、空欄で無効にしてください。"
+  ],
+  "个人关注已保存": ["Personal watch saved", "個人の注目事項を保存しました"],
+  "没有有效工作记录或日期无法确认": [
+    "No valid work record or date unavailable",
+    "有効な作業記録がないか日付を確認できません"
+  ],
+  "没有工作记录": ["No work records", "作業記録なし"],
+  "个人关注读取失败，请稍后重试。": [
+    "Could not load personal watch items. Try again later.",
+    "個人の注目事項を読み込めません。後でもう一度お試しください。"
+  ],
+  "案卷或程序已结束，个人关注暂不可修改。": [
+    "The case or proceeding is closed; personal watch items cannot be changed.",
+    "案件または手続が終了しているため、個人の注目事項は変更できません。"
+  ],
+  "填写需要本人决定的内容": ["Describe what you need to decide", "本人が判断する内容を入力"],
+  "关注内容已变化或保存未完成。当前输入保留在上方，查看新版后再决定。": [
+    "Watch items changed or were not saved. Your input is preserved above; review the latest version before deciding.",
+    "注目事項が変更されたか、保存が完了していません。入力内容は上に残っています。最新版を確認してから判断してください。"
+  ],
+  "已保留本地内容，请核对后再保存。": [
+    "Your local edits are preserved. Check them before saving.",
+    "ローカルの変更を保持しました。確認してから保存してください。"
+  ],
+  "以新版为基础保留我的内容": ["Keep my edits on the latest version", "最新版を基に自分の内容を保持"],
+  "已放弃本地修改，显示新版。": [
+    "Local edits discarded; showing latest version.",
+    "ローカルの変更を破棄し、最新版を表示しています。"
+  ],
+  "放弃本地修改并使用新版": ["Discard my edits and use latest", "自分の変更を破棄して最新版を使用"],
+  "保存个人关注": ["Save personal watch", "個人の注目事項を保存"],
+  "标记决定已处理": ["Mark decision handled", "判断を処理済みにする"],
+  "尚未保存；收起或切页会保留本次输入。": [
+    "Unsaved; your input is kept when you collapse or switch pages.",
+    "未保存です。折りたたみや画面切替後も入力内容は保持されます。"
+  ],
+  "返回来源": ["Back", "戻る"],
+  "接管原卷": ["Take over case", "案件を引き継ぐ"],
+  "已受托": ["Engaged", "受任済み"],
+  "当前程序": ["Current proceeding", "現在の手続"],
+  "全部程序": ["All proceedings", "すべての手続"],
+  "程序与进展": ["Proceedings and progress", "手続と進捗"],
+  "新增程序": ["Add proceeding", "手続を追加"],
+  "接管后可以登记程序、进度和回看日": [
+    "Take over to record proceedings, progress and review dates",
+    "引き継ぎ後に手続、進捗、確認日を登録できます"
+  ],
+  "全部记录": ["All records", "すべての記録"],
+  "委托管理": ["Engagement", "受任管理"],
+  "委托状态": ["Engagement status", "受任状況"],
+  "确认受托": ["Confirm engagement", "受任を確認"],
+  "签约": ["Agreement", "契約"],
+  "付款": ["Payment", "支払"],
+  "律所立案": ["Firm intake", "事務所の受任登録"],
+  "案内日程": ["Case schedule", "案件の予定"],
+  "尚未安排庭期或独立日程": ["No hearings or events scheduled", "期日や予定はまだありません"],
+  "本案投入": ["Case effort", "案件の作業量"],
+  "已记工时": ["Time logged", "記録した作業時間"],
+  "台账修订": ["Record revision", "記録の版"],
+  "查看复核条目": ["View review", "確認項目を見る"],
+  "正在打开阅卷工具…": ["Opening review tool…", "閲覧ツールを開いています…"],
+  "正在打开文书编辑器…": ["Opening document editor…", "文書エディターを開いています…"],
+  "原案日程": ["Case event", "案件の予定"],
+  "登记庭期或期限": ["Add hearing or deadline", "期日・期限を登録"],
+  "庭审、递交答复…": ["Hearing, file a response…", "審理、答弁書の提出…"],
+  "开始时间": ["Start", "開始日時"],
+  "结束时间": ["End", "終了日時"],
+  "备注及日期依据": ["Notes and basis for date", "備考・日付の根拠"],
+  "提醒时间（可选）": ["Reminder (optional)", "リマインダー日時（任意）"],
+  "正式日期随本案保存，工作日历同步显示。": [
+    "Official dates are saved with the case and shown in the work calendar.",
+    "正式な日付は案件に保存され、業務カレンダーにも表示されます。"
+  ],
+  "设置时间后请查看系统提醒状态。": [
+    "Check the system reminder status after setting a time.",
+    "時刻を設定後、システムのリマインダー状態を確認してください。"
+  ],
+  "移除日程": ["Remove event", "予定を削除"],
+  "保存到原卷": ["Save to case", "案件に保存"],
+  "选择移位后的原案卷目录": ["Choose the relocated case folder", "移動後の案件フォルダーを選択"],
+  "案卷位置或修订已变化，请刷新后重新选择。": [
+    "The case location or revision changed. Refresh and choose again.",
+    "案件の場所または版が変更されました。更新して選び直してください。"
+  ],
+  "已重新连接原案卷，原台账和历史记录保留。": [
+    "Case reconnected. Original records and history are preserved.",
+    "案件を再接続しました。元の記録と履歴は保持されています。"
+  ],
+  "重新定位案卷": ["Locate case folder", "案件フォルダーを再指定"],
+  "重新连接原案卷": ["Reconnect case", "案件を再接続"],
+  "原位置": ["Previous location", "元の場所"],
+  "准备连接": ["Connecting to", "接続先"],
+  "案件标识、修订与台账内容一致": ["Case ID, revision and records match", "案件ID、版、記録が一致しています"],
+  "目录身份已核对。本次只更新工作区的位置记录，案卷内的文件保持原样。": [
+    "Folder identity verified. Only the workspace location is updated; case files remain unchanged.",
+    "フォルダーの識別情報を確認しました。ワークスペースの場所のみ更新し、案件ファイルは変更しません。"
+  ],
+  "没有足够的目录身份信息。同一份台账也可能来自备份，需自行确认这是原案今后唯一的工作目录。": [
+    "Not enough folder identity information. The records may be a backup; confirm this is the sole working folder for the original case.",
+    "フォルダーの識別情報が不足しています。記録はバックアップの可能性もあります。元の案件の唯一の作業フォルダーであることを確認してください。"
+  ],
+  "我已核对原件，确认选择此目录继续办理": [
+    "I checked the original and confirm this folder for continued work",
+    "原本を確認し、このフォルダーで作業を続けます"
+  ],
+  "确认重新连接": ["Confirm reconnection", "再接続を確認"],
+  "交办跟进与异常": ["Assignments and issues", "依頼のフォローと異常"],
+  "补充下一步": ["Add next step", "次の対応を入力"],
+  "另看待复核稿": ["View draft for review", "確認待ちの草稿を見る"],
+  "当前没有需要回看的交办或异常": [
+    "No assignments or issues to review",
+    "確認が必要な依頼や異常はありません"
+  ],
+  "今天暂无待办工作": ["No work due today", "今日の作業予定はありません"],
+  "个人关注暂时无法读取，请核对本机工作区。": [
+    "Cannot read personal watch items. Check the local workspace.",
+    "個人の注目事項を読み込めません。ローカルのワークスペースを確認してください。"
+  ],
+  "日历回传暂时无法核对，请检查工作日历。": [
+    "Cannot check calendar updates. Check the work calendar.",
+    "カレンダーの更新を確認できません。業務カレンダーを確認してください。"
+  ],
+  "助理待复核清单当前不可用，请到 Agent 助理核对。": [
+    "Assistant review list unavailable. Check Assistant tasks.",
+    "アシスタントの確認待ち一覧を利用できません。アシスタントのタスクを確認してください。"
+  ],
+  "采用后才写入案卷": ["Saved to the case only after adoption", "採用後に案件へ保存されます"],
+  "近期工作记录": ["Recent work", "最近の作業記録"],
+  "记录工作后可在这里接续": ["Log work to continue here", "作業を記録すると、ここから続けられます"],
+  "日历": ["Calendar", "カレンダー"],
+  "这一天暂无安排": ["No events on this day", "この日の予定はありません"],
+  "全天": ["All day", "終日"],
+  "接下来": ["Upcoming", "今後の予定"],
+  "没有已安排的回看或期限": ["No upcoming reviews or deadlines", "予定された確認日や期限はありません"],
+  "程序或工作线": ["Proceeding or workstream", "手続・作業ライン"],
+  "一审、保全、谈判…": ["First instance, preservation, negotiations…", "第一審、保全、交渉…"],
+  "留空待分派": ["Leave blank to assign later", "未割当の場合は空欄"],
+  "当前进度": ["Current progress", "現在の進捗"],
+  "如 对方已回复，待核对条款": ["e.g. Reply received; terms to review", "例：相手方から回答済み、条項を確認"],
+  "接下来要办什么": ["What needs to be done next", "次に行うこと"],
+  "无卡点可留空": ["Leave blank if none", "なければ空欄"],
+  "约定期限": ["Agreed deadline", "約定期限"],
+  "本条工作已结束，保留同案其他程序": [
+    "This work is complete; keep other proceedings in the case",
+    "この作業を終了し、同じ案件の他の手続は残す"
+  ],
+  "只选日期": ["Date only", "日付のみ"],
+  "指定时刻": ["Set time", "時刻を指定"],
+  "请选择归属程序": ["Choose a proceeding", "対象手続を選択"],
+  "用时（分钟）": ["Time spent (minutes)", "作業時間（分）"],
+  "工作内容": ["Work performed", "作業内容"],
+  "记录来电、沟通结果或已完成的工作…": [
+    "Record calls, communications or completed work…",
+    "電話、やり取りの結果、完了した作業を記録…"
+  ],
+  "同步调整下一步和回看日": ["Also update the next step and review date", "次の対応と確認日も更新"],
+  "交给谁": ["Assign to", "担当者"],
+  "例如 青禾设备采购争议": ["e.g. equipment purchase dispute", "例：設備購入に関する紛争"],
+  "客户名称": ["Client name", "依頼者名"],
+  "可稍后补充": ["Add later", "後で入力可"],
+  "首条程序或工作线": ["First proceeding or workstream", "最初の手続・作業ライン"],
+  "保存位置": ["Save location", "保存先"],
+  "更换目录": ["Change folder", "フォルダーを変更"],
+  "归档后保留原卷和工作记录，恢复为办理中即可续办。修改名称不会移动文件夹。": [
+    "Archiving keeps the case files and work records. Reopen to continue. Renaming does not move the folder.",
+    "アーカイブ後も案件ファイルと作業記録は保持されます。処理中に戻すと再開できます。名称変更でフォルダーは移動しません。"
+  ],
+  "选择一宗案件的文件夹": ["Choose a case folder", "案件フォルダーを選択"],
+  "正在保存…": ["Saving…", "保存中…"],
+  "待跟进": ["Follow-up pending", "要フォロー"],
+  "待补充下一步": ["Next step not set", "次の対応は未入力"],
+  "改进度": ["Update progress", "進捗を更新"],
+  "进展与下一步": ["Progress and next steps", "進捗と次の対応"],
+  "最近记录": ["Recent records", "最近の記録"],
+  "从第一份案卷开始": ["Start with your first case", "最初の案件から始める"],
+  "文件留在本机。每宗案卷可以独立打开，案件进展在这里汇总。": [
+    "Files stay on this device. Open each case separately and view progress here.",
+    "ファイルはこの端末に保存されます。案件ごとに開き、進捗をここで確認できます。"
+  ],
+  "选一个案件文件夹，先看材料和已有台账。": [
+    "Choose a case folder to view its files and records.",
+    "案件フォルダーを選び、資料と既存の記録を確認します。"
+  ],
+  "从一次接谈开始": ["Start with an intake", "相談から始める"],
+  "为诉讼或非诉事项新建目录，受托状态单独确认。": [
+    "Create a folder for a litigation or non-litigation matter. Confirm engagement separately.",
+    "訴訟または非訟案件のフォルダーを作成します。受任状況は別途確認します。"
+  ],
+  "试办四宗事项，和个人工作区分开保存。": [
+    "Try four sample matters, stored separately from your workspace.",
+    "4件の架空案件を試します。個人ワークスペースとは別に保存されます。"
+  ],
+  "事项与委托": ["Matter and engagement", "案件と受任"],
+  "更新进度": ["Update progress", "進捗を更新"],
+  "建立案卷": ["Create case", "案件を作成"],
+  "在原卷建台账": ["Create records in case", "元の案件に記録を作成"],
+  "保存变更": ["Save changes", "変更を保存"],
+  "连接并查看": ["Connect and view", "接続して確認"],
+  "保存进度": ["Save progress", "進捗を保存"],
+  "保存记录": ["Save record", "記録を保存"],
+  "选择新案卷的上级目录": ["Choose a parent folder for the new case", "新規案件の親フォルダーを選択"],
+  "选择一个案件文件夹": ["Choose a case folder", "案件フォルダーを選択"],
+  "请先选一个已有案卷目录": [
+    "Choose an existing case folder first",
+    "既存の案件フォルダーを選択してください"
+  ],
+  "已连接原案卷": ["Original case connected", "元の案件を接続しました"],
+  "请填写案件或事项名称": ["Enter a case or matter name", "案件名・事項名を入力してください"],
+  "请填写第一条程序或工作线": [
+    "Enter the first proceeding or workstream",
+    "最初の手続・作業ラインを入力してください"
+  ],
+  "已在原卷建立台账": ["Records created in original case", "元の案件に記録を作成しました"],
+  "已建档，受托状态可在案内确认": [
+    "Case created; confirm engagement in the case",
+    "案件を作成しました。受任状況は案件内で確認できます"
+  ],
+  "已更新事项与委托": ["Matter and engagement updated", "案件と受任情報を更新しました"],
+  "请输入程序名称": ["Enter a proceeding name", "手続名を入力してください"],
+  "已更新进度": ["Progress updated", "進捗を更新しました"],
+  "已新增程序": ["Proceeding added", "手続を追加しました"],
+  "请填写工作内容": ["Enter work performed", "作業内容を入力してください"],
+  "已记入{name} · {branch}": ["Recorded in {name} · {branch}", "{name} · {branch} に記録しました"],
+  "当前工作区 / 案卷": ["Current workspace / Cases", "現在のワークスペース / 案件"],
+  "在原文件夹添加一份案卷台账。已有材料保持原位。": [
+    "Add case records to the original folder. Existing files stay in place.",
+    "元のフォルダーに案件記録を追加します。既存の資料は移動しません。"
+  ],
+  "以事项名创建一个独立文件夹。只建档，签约、收费和受托分别记录。": [
+    "Create a separate folder named for the matter. Agreements, payment and engagement are recorded separately.",
+    "案件名の独立したフォルダーを作成します。契約、支払、受任は別途記録します。"
+  ],
+  "不移动原文件。找到有效的 SuitAgent 台账会接续原进展，没有台账的目录先只读连接，稍后可自行接管。": [
+    "Original files stay in place. A valid SuitAgent record continues existing progress; folders without records connect read-only until you take them over.",
+    "元のファイルは移動しません。有効なSuitAgent記録があれば進捗を引き継ぎます。記録がない場合は読み取り専用で接続し、後から引き継げます。"
+  ],
+  "从本案及工作日历中移除「{title}」？": [
+    "Remove “{title}” from this case and the work calendar?",
+    "「{title}」をこの案件と業務カレンダーから削除しますか？"
+  ],
+  " · 台账第 {n} 版": [" · Record revision {n}", " · 記録 第{n}版"],
+  "{n} 分钟": ["{n} min", "{n}分"],
+  "卡点 · {text}": ["Blocker · {text}", "支障 · {text}"],
+  "回看 {date}": ["Review {date}", "確認 {date}"],
+  " 期限 {date}": [" Deadline {date}", " 期限 {date}"],
+  "全案概览": ["Case overview", "案件概要"],
+  "来件与条款": ["Incoming files and terms", "受領資料と条項"],
+  "文书写作": ["Drafting", "文書作成"],
+  "成果与复核": ["Deliverables and review", "成果物と確認"],
+  "更新于 {date}": ["Updated {date}", "更新 {date}"],
+  "下方只展示上次成功读取的进展。": [
+    "Showing the last successfully loaded progress below.",
+    "以下は前回正常に読み込んだ進捗です。"
+  ],
+  "原件保持不动。": ["The original files remain unchanged.", "原本は変更されません。"],
+  "近期工作": ["Recent work", "最近の作業"],
+  "第 {n} 版": ["Revision {n}", "第{n}版"],
+  "上次复核：{subject}": ["Last review: {subject}", "前回の確認：{subject}"],
+  "只看{name}": ["Only {name}", "{name}のみ"],
+  "请先保存正在编辑的文书，再打开另一份。": [
+    "Save the document being edited before opening another.",
+    "編集中の文書を保存してから別の文書を開いてください。"
+  ],
+  "卷宗只读，请先接管或核对原件": [
+    "Case is read-only. Take it over or check the original first.",
+    "案件は読み取り専用です。先に引き継ぐか原本を確認してください。"
+  ],
+  "复制材料到本案的 00 收件": ["Copy files to this case's 00 Inbox", "資料をこの案件の「00 受領」にコピー"],
+  "读取新版失败：{error}": ["Could not load latest: {error}", "最新版を読み込めません：{error}"],
+  "保存未完成：{error}。本地内容已保留，请先读取新版。": [
+    "Save incomplete: {error}. Local edits are preserved; load the latest version first.",
+    "保存が完了していません：{error}。ローカルの内容は保持されています。先に最新版を読み込んでください。"
+  ],
+  " · 待我决定": [" · My decision needed", " · 本人の判断待ち"],
+  " · 已设置": [" · Set", " · 設定済み"],
+  " · 未保存": [" · Unsaved", " · 未保存"],
+  "上次有效动作：{date}": ["Last valid action: {date}", "前回の有効な作業：{date}"],
+  "原卷读取异常：{error}，请先核对原卷。": [
+    "Error reading original case: {error}. Check the original first.",
+    "元の案件の読み込みエラー：{error}。先に原本を確認してください。"
+  ],
+  "久未跟进天数（留空关闭）": ["Days without follow-up (blank to disable)", "未フォロー日数（空欄で無効）"],
+  "新版（版本 {revision}）：久未跟进 {days}；待我决定：{decision}": [
+    "Latest (revision {revision}): no follow-up for {days}; my decision: {decision}",
+    "最新版（第{revision}版）：未フォロー {days}；本人の判断：{decision}"
+  ],
+  "{n} 天": ["{n} days", "{n}日"],
+  "上次有效动作：": ["Last valid action: ", "前回の有効な作業："],
+  "待我决定：{decision}": ["My decision: {decision}", "本人の判断：{decision}"],
+  "查看{name}待复核稿": ["View {name} draft for review", "{name}の確認待ち草稿を見る"],
+  "快看{name}": ["Quick view: {name}", "{name}をクイック表示"],
+  "记录{name}": ["Log work for {name}", "{name}の作業を記録"],
+  "{active} 件办理中 · {progress} 条进行中": [
+    "{active} active cases · {progress} ongoing proceedings",
+    "処理中の案件 {active} 件 · 進行中の手続 {progress} 件"
+  ],
+  "日历回传 · {n} 项待核变化": [
+    "Calendar updates · {n} changes to review",
+    "カレンダー更新 · 確認待ち {n} 件"
+  ],
+  "待我办理": ["Assigned to me", "自分の担当"],
+  " · {n} 分钟": [" · {n} min", " · {n}分"],
+  " · 提醒异常": [" · Reminder issue", " · リマインダー異常"],
+  "原卷异常，日期待核 · ": ["Case error; date needs review · ", "案件に異常、日付を要確認 · "],
+  "回看": ["Review", "確認"],
+  "原卷待核": ["Original case needs review", "元の案件を要確認"],
+  "待接管": ["Takeover pending", "引継ぎ待ち"],
+  "有效动作日期待核": ["Action date needs verification", "作業日を要確認"],
+  "已添加 {added} 件": ["Added {added} files", "{added}件を追加しました"],
+  "，重复 {n} 件": [", {n} duplicates", "、重複 {n} 件"],
+  "，{n} 件未复制。{name} · {reason}": [
+    ", {n} not copied. {name} · {reason}",
+    "、{n}件をコピーできませんでした。{name} · {reason}"
+  ],
+  "已移除原案日程": ["Case event removed", "案件の予定を削除しました"],
+  "正式日程已记入原卷": ["Official event saved to case", "正式な予定を案件に保存しました"],
+  "未完成": ["Incomplete", "未完了"],
+  "不适用": ["Not applicable", "該当なし"],
+  "有效动作超过{n}天": ["No valid action for over {n} days", "有効な作業なし {n} 日超"],
+  "已放弃本次修改，显示上次读取的内容；请刷新核对。": [
+    "Changes discarded; showing last loaded content. Refresh to check.",
+    "今回の変更を破棄し、前回読み込んだ内容を表示しています。更新して確認してください。"
+  ],
+  "已放弃本次修改。": ["Changes discarded.", "今回の変更を破棄しました。"],
+  "久未跟进": ["Follow-up overdue", "フォロー遅延"]
+}
