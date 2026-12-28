@@ -165,17 +165,17 @@ void (async () => {
     await click('.sa-settings-link')
     await find('.st-space')
     checked(
-      all('.st-tabs button .sa-glyph[data-face=dots]').length === 8 &&
+      all('.st-tabs button .sa-glyph[data-face=dots]').length === 9 &&
         !!all('.sa-settings-link .sa-glyph[data-id=Settings]')[0] &&
         !!all('.sn-trigger .sa-glyph[data-id=Ellipsis]')[0],
-      '八个设置分类、侧栏设置入口和更多均使用主题图形',
+      '九个设置分类、侧栏设置入口和更多均使用主题图形',
     )
     const categories = all('.st-tabs [role="tab"]')
     const navBounds = (await find('.st-tabs[aria-orientation="vertical"]')).getBoundingClientRect()
     const panelBounds = (await find('.st-panel')).getBoundingClientRect()
     checked(
       navBounds.right <= panelBounds.left + 1 &&
-        categories.length === 8 &&
+        categories.length === 9 &&
         categories.every(
           (button, i) =>
             (!i ||
@@ -183,7 +183,7 @@ void (async () => {
             document.getElementById(button.getAttribute('aria-controls')),
         ) &&
         categories.filter((b) => b.tabIndex === 0).length === 1,
-      '设置分类在内容左侧纵向排列，八项都有独立面板与统一键盘入口',
+      '设置分类在内容左侧纵向排列，九项都有独立面板与统一键盘入口',
     )
     async function moveSetting(key, id) {
       const activeTab = await find('.st-tabs button[aria-selected="true"]')
@@ -231,6 +231,184 @@ void (async () => {
     }
     await click('.st-author-link', 'github.com/cat-xierluo')
     const restartedSettings = (await api('settings.sidebar.get')).hidden.includes('calendar')
+    const languageControl = '[data-testid="language"]'
+    const setUi = async (lang) => {
+      await input(languageControl, lang)
+      await wait(() => document.documentElement.lang === lang, '界面切换 ' + lang)
+    }
+    const skillId = 'demo-intake-check'
+    const skillRow = '[data-extension-id="demo-intake-check"]'
+    const skillState = async () => (await api('extensions.list')).items.find((e) => e.id === skillId)
+    async function extAction(action, version) {
+      await click('[data-ext-action="' + action + '"]')
+      const plan = await find('.ext-plan', version)
+      checked(/SHA-256: [0-9a-f]{64}/.test(plan.innerText), '技能预览核对 ' + action + ' ' + version)
+      if (action === 'update')
+        checked(
+          plan.innerText.includes('0.1.0 → 0.1.1') && plan.innerText.includes('草稿'),
+          '升级预览展示新旧版本和变化',
+        )
+      checked(
+        plan.getBoundingClientRect().width > 200 && plan.scrollWidth <= plan.clientWidth + 1,
+        '预览和摘要未横向溢出',
+      )
+      if (action === 'update' || action === 'rollback') {
+        for (const [lang, first, next] of [
+          ['en-US', 'Initial exercise', 'List drafts separately'],
+          ['ja-JP', '練習の初版', '下書きを別に記載'],
+        ]) {
+          await setUi(lang)
+          const notes = (await find('.ext-plan', first)).innerText
+          checked(
+            notes.includes(next) &&
+              !notes.includes('补充草稿区分') &&
+              !notes.includes('初版练习') &&
+              notes.indexOf(first) < notes.indexOf(next) === (action === 'update'),
+            lang + ' 新旧版本说明与实际变更方向一致',
+          )
+        }
+        await setUi('zh-CN')
+      }
+      await click('[data-ext-action="confirm"]')
+      await wait(() => !all('.ext-plan').length && !!all('.ext[aria-busy=false]')[0], '等待技能状态落盘')
+      checked(!all('.ext-error').length, '技能操作完成 ' + action)
+    }
+    await click('#st-tab-extensions')
+    await find(skillRow)
+    checked(all('.ext-row').length === 3 && !!(await find('.ext-demo', '暂无正式条目')), '仅展示三个内置示例')
+    const extSource = (await find('.ext-source', 'SuitAgent Demo')).innerText
+    checked(/[a-f0-9]{64}/.test(extSource), '演示目录展示完整来源摘要')
+    const extPanel = await find('[data-testid="extensions"]')
+    checked(extPanel.scrollWidth <= extPanel.clientWidth + 1, '扩展中心没有横向溢出')
+    await click('[data-extension-id="demo-inbox"]')
+    checked(
+      (await find('.ext-detail', 'demo_inbox_preview')) && !all('[data-ext-action]').length,
+      '连接器只展示工具',
+    )
+    await click('[data-extension-id="demo-intake-kit"]')
+    checked((await find('.ext-detail', skillId)) && !all('[data-ext-action]').length, '套件只展示固定成员')
+    await input('.ext-filters select', 'skill')
+    checked(all('.ext-row').length === 1 && !!all(skillRow)[0], '按类型筛选并清除套件详情')
+    await input('.ext-filters select', 'all')
+    await input('.ext-filters input', '不存在的名称')
+    checked(!all('.ext-row').length && !!all('.ext-list .ext-empty').length, '社区搜索空态')
+    await input('.ext-filters input', '材料清点')
+    checked(all('.ext-row').length === 1, '本地检索技能')
+    await click(skillRow)
+    if (!restartedSettings) {
+      await click('[data-ext-action="install"]')
+      await find('.ext-plan', '0.1.0')
+      await click('.ext-plan button', '取消')
+      checked(!(await skillState()).installed, '取消预览不安装')
+      await extAction('install', '0.1.0')
+      checked(
+        !(await skillState()).enabled && (await find('[data-ext-action="use"]')).disabled,
+        '安装默认停用',
+      )
+      await extAction('enable', '0.1.0')
+      await click('[data-ext-action="use"]')
+      checked(!(await find('.ext-document', '按清单逐项比对')).innerText.includes('草稿另列'), '旧版正文')
+      const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+      const copies = []
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (text) => copies.push(text) },
+      })
+      try {
+        await click('.ext-document button', '复制正文')
+        await find('.ext [role=status]', '正文已复制')
+        checked(
+          copies.length === 1 && copies[0] === (await api('extensions.use', { id: skillId })).content,
+          '核对成功后只复制原文',
+        )
+        const external = await api('extensions.plan', { id: skillId, action: 'disable' })
+        await api('extensions.apply', { token: external.token })
+        await click('.ext-document button', '复制正文')
+        await find('.ext-error', '技能已停用')
+        checked(copies.length === 1 && !all('.ext-document').length, '另一个入口停用后清除预览且拒绝复制')
+        const resume = await api('extensions.plan', { id: skillId, action: 'enable' })
+        await api('extensions.apply', { token: resume.token })
+      } finally {
+        if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+        else delete navigator.clipboard
+      }
+      await click('.ext-header button', '刷新本机目录')
+      await click('.ext-tabs button', '可更新')
+      await click(skillRow)
+      checked(
+        (await skillState()).installed === '0.1.0' && (await skillState()).canUpdate,
+        '刷新发现新版且保留旧版',
+      )
+      const invalidBundle = new DataTransfer()
+      invalidBundle.items.add(new File(['{}'], 'invalid.json', { type: 'application/json' }))
+      const fileInput = document.querySelector('.ext-import input')
+      fileInput.files = invalidBundle.files
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }))
+      await find('.ext-error', '操作未完成')
+      checked(
+        (await api('extensions.use', { id: skillId })).version === '0.1.0' && (await skillState()).canUpdate,
+        '拒绝损坏目录且旧版仍可用',
+      )
+      await extAction('update', '0.1.1')
+      checked(
+        !(await skillState()).enabled && !!all('.ext-list .ext-empty').length,
+        '升级后需重新启用，清空可更新列表',
+      )
+      await click('.ext-tabs button', '已安装')
+      await click(skillRow)
+      await extAction('enable', '0.1.1')
+      const installed = await skillState()
+      checked(installed.enabled && installed.installed === '0.1.1', '升级后明确启用新版本')
+      await click('.st-back')
+      await click('[data-skill-toggle]')
+      await click('[data-skill-item="demo-intake-check"]')
+      await find('[data-skill-preview]', '草稿另列')
+      await click('[data-skill-insert]')
+      const composed = (await find('.ah-compose textarea')).value
+      const selectedSkill = await api('extensions.use', { id: skillId })
+      checked(
+        composed.includes('SHA-256: ' + selectedSkill.sha256) && /^[a-f0-9]{64}$/.test(selectedSkill.sha256),
+        '带入正文对应已选版本的完整摘要',
+      )
+      checked(
+        composed.startsWith('青禾案进度怎么样了？') &&
+          composed.includes('0.1.1') &&
+          composed.includes('草稿另列'),
+        '新版技能经确认带入原草稿且未发送',
+      )
+      await input('.ah-compose textarea', '青禾案进度怎么样了？')
+    } else {
+      const saved = await skillState()
+      checked(
+        saved.installed === '0.1.1' && saved.enabled && saved.previous === '0.1.0',
+        '重启恢复安装、启用和上一版',
+      )
+      await extAction('rollback', '0.1.0')
+      await extAction('enable', '0.1.0')
+      await click('[data-ext-action="use"]')
+      checked(
+        !(await find('.ext-document', '按清单逐项比对')).innerText.includes('草稿另列'),
+        '回退恢复旧正文',
+      )
+      const rolled = await api('extensions.use', { id: skillId })
+      checked(
+        rolled.sha256 !== (await api('extensions.list')).commit && rolled.version === '0.1.0',
+        '回退后的正文摘要与目录摘要分开',
+      )
+      await extAction('disable', '0.1.0')
+      await extAction('uninstall', '0.1.0')
+      await click('.ext-tabs button', '已安装')
+      checked(!(await skillState()).installed && !!all('.ext-list .ext-empty').length, '卸载后已安装为空')
+      await click('.st-back')
+      await click('[data-skill-toggle]')
+      checked(
+        !!(await find('[data-skill-empty]')) && !all('[data-skill-item]').length,
+        '卸载后首页无可用技能',
+      )
+      await click('[data-skill-toggle]')
+    }
+    await click('.sa-settings-link')
+    await click('#st-tab-about')
     await click('.st-about-check', '检查更新')
     const state = restartedSettings ? 'invalid' : 'available'
     const updateResult = await find('.st-about-result[data-state="' + state + '"]')
@@ -248,11 +426,6 @@ void (async () => {
         ),
       '收纳图钉有独立热区且不占用标题列',
     )
-    const languageControl = '[data-testid="language"]'
-    const setUi = async (lang) => {
-      await input(languageControl, lang)
-      await wait(() => document.documentElement.lang === lang, '界面切换 ' + lang)
-    }
     await setUi('en-US')
     checked(
       (await find('.st-licenses strong')).innerText === 'Personal Use License' &&

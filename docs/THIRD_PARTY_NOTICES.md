@@ -20,6 +20,7 @@ The [Personal Use License](../LICENSE) (version 1.1) covers the project's own ma
 | Word 阅读与编辑 | @docx-editor.dev/core、i18n、react 2.46.0 | Apache-2.0，另有上游第三方通告 |
 | 文书生成和压缩 | docx 9.7.1、fflate 0.8.2 | MIT |
 | PDF 渲染与检索 | pdfjs-dist 6.5.438、pdf-extract 0.7.12、lopdf 0.34.0 | PDF.js 为 Apache-2.0，两项 Rust 库为 MIT |
+| 演示目录验签与版本比较 | minisign-verify 0.2.5、semver 1.0.28 | minisign-verify 为 MIT，semver 为 MIT 或 Apache-2.0 |
 | 本机数据库 | rusqlite 0.32.1、libsqlite3-sys 0.30.1 | Rust 接口为 MIT，内置 SQLite 另见 [SQLite 的说明](https://sqlite.org/copyright.html) |
 
 ## 取得分发授权后需核对的事项 / Redistribution

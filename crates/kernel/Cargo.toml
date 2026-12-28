@@ -25,6 +25,8 @@ dirs = "6"
 uuid = { version = "1", features = ["v4"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 sha2 = "0.10"
+minisign-verify = "0.2.5"
+semver = "1"
 dunce = "1"
 tempfile = "3"
 zeroize = "1.8"

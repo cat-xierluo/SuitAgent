@@ -143,6 +143,10 @@ async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) 
             | "calendar.exchange.decide"
             | "project.batch.preview"
             | "project.batch.apply"
+            | "extensions.plan"
+            | "extensions.apply"
+            | "extensions.import"
+            | "extensions.refresh"
             | "connector.bind"
             | "channel.bind"
             | "channel.revoke"
@@ -166,6 +170,9 @@ async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) 
     tauri::async_runtime::spawn_blocking(move || {
         let _pending = pending;
         let ws = Workspace::from_env(demo, None)?;
+        if let Some(action) = op.strip_prefix("extensions.") {
+            return ws.desktop_extensions(action, params);
+        }
         if let Some(action) = op.strip_prefix("reminders.") {
             if action != "status" {
                 return ws.desktop_reminders(action);

@@ -1,0 +1,122 @@
+{
+  "扩展中心": ["Extensions", "拡張機能"],
+  "发现文档技能，核对权限后在当前工作区使用。": [
+    "Discover document skills and review permissions before using them in this workspace.",
+    "文書スキルを探し、権限を確認して現在のワークスペースで使用します。"
+  ],
+  "刷新本机目录": ["Refresh local catalog", "ローカルカタログを更新"],
+  "导入签名目录": ["Import signed catalog", "署名済みカタログをインポート"],
+  "刷新核对本机快照或内置目录，不会联网。导入失败不会替换旧目录。": [
+    "Refresh checks a local snapshot or bundled catalog without network access. A failed import leaves the previous catalog intact.",
+    "更新はローカルスナップショットまたは内蔵カタログを確認し、通信しません。インポート失敗時は以前のカタログを保持します。"
+  ],
+  "序号": ["Serial", "シリアル番号"],
+  "内置目录": ["Bundled catalog", "内蔵カタログ"],
+  "本机缓存": ["Local cache", "ローカルキャッシュ"],
+  "目录已过期": ["Catalog expired", "カタログの有効期限切れ"],
+  "正在处理…": ["Working…", "処理中…"],
+  "操作未完成": ["Operation failed", "操作を完了できませんでした"],
+  "已核对本机目录。": ["Local catalog checked.", "ローカルカタログを確認しました。"],
+  "本机签名目录已导入。": [
+    "Signed local catalog imported.",
+    "署名済みローカルカタログをインポートしました。"
+  ],
+  "文件超过 1 MiB，未导入。": [
+    "File exceeds 1 MiB and was not imported.",
+    "ファイルが1 MiBを超えたためインポートしませんでした。"
+  ],
+  "操作已完成。": ["Operation completed.", "操作が完了しました。"],
+  "正文已复制。": ["Content copied.", "本文をコピーしました。"],
+  "复制失败，请手动选择正文。": [
+    "Copy failed. Please select the content manually.",
+    "コピーできませんでした。本文を手動で選択してください。"
+  ],
+  "扩展视图": ["Extension views", "拡張機能ビュー"],
+  "发现": ["Discover", "見つける"],
+  "已安装": ["Installed", "インストール済み"],
+  "可更新": ["Updates available", "更新可能"],
+  "搜索名称或场景": ["Search names or use cases", "名前や利用場面を検索"],
+  "扩展列表": ["Extension list", "拡張機能一覧"],
+  "没有符合条件的扩展。": ["No extensions match your filters.", "条件に一致する拡張機能はありません。"],
+  "示例": ["Example", "サンプル"],
+  "正式": ["Production", "正式"],
+  "已停用": ["Disabled", "無効"],
+  "未安装": ["Not installed", "未インストール"],
+  "维护者": ["Maintainer", "管理者"],
+  "许可": ["License", "ライセンス"],
+  "最新版本": ["Latest version", "最新バージョン"],
+  "已安装版本": ["Installed version", "インストール済みバージョン"],
+  "权限": ["Permissions", "権限"],
+  "版本说明": ["Release notes", "バージョン情報"],
+  "服务": ["Service", "サービス"],
+  "工具": ["Tools", "ツール"],
+  "成员": ["Members", "メンバー"],
+  "此类型仅供查看，暂不可操作。": [
+    "This type is view-only and cannot be operated yet.",
+    "この種類は表示のみで、現在操作できません。"
+  ],
+  "示例仅可在演示工作区安装。": [
+    "Examples can only be installed in a demo workspace.",
+    "サンプルはデモワークスペースにのみインストールできます。"
+  ],
+  "选择安装版本": ["Choose version to install", "インストールするバージョンを選択"],
+  "安装": ["Install", "インストール"],
+  "停用": ["Disable", "無効化"],
+  "回退": ["Roll back", "ロールバック"],
+  "卸载": ["Uninstall", "アンインストール"],
+  "打开技能正文": ["Open skill content", "スキル本文を開く"],
+  "操作预览": ["Review operation", "操作のプレビュー"],
+  "正文可复制到任务中。": ["You can copy this content into a task.", "本文をタスクにコピーできます。"],
+  "复制正文": ["Copy content", "本文をコピー"],
+  "选择扩展查看详情。": ["Select an extension to see its details.", "拡張機能を選択して詳細を表示します。"],
+  "版本已保存，请手动启用。": [
+    "Version saved. Enable it to start using it.",
+    "保存しました。使用するには有効化してください。"
+  ],
+  "已启用，可在首页的「技能指引」中使用。": [
+    "Enabled. Open Skill guide on the home page to use it.",
+    "有効になりました。ホームのスキルガイドから利用できます。"
+  ],
+  "暂无正式条目。示例仅在演示工作区可安装。": [
+    "No published entries yet. Only the demo workspace can install examples.",
+    "正式な項目はまだありません。サンプルはデモ環境でのみインストールできます。"
+  ],
+  "最低客户端版本": ["Minimum client version", "必要なクライアントバージョン"],
+  "当前版本说明": ["Current release notes", "現在のバージョンの説明"],
+  "仅移除当前工作区的技能和回退版本，保留案卷与历史结果。": [
+    "Remove this skill and its previous version in this workspace only. Files and past results are kept.",
+    "現在のワークスペースのスキルと前のバージョンのみを削除します。記録と過去の結果は保持します。"
+  ],
+  "目录已过期，请更新": [
+    "Catalog expired. Refresh it to continue.",
+    "カタログの有効期限が切れました。更新してください。"
+  ],
+  "需要更高版本的客户端": ["A newer client is required.", "新しいクライアントが必要です。"],
+  "暂不支持申请额外权限的技能": [
+    "Skills requesting extra permissions are unavailable.",
+    "追加の権限が必要なスキルは利用できません。"
+  ],
+  "暂无可安装的纯文档版本": ["No document-only version is available.", "文書のみのバージョンはありません。"],
+  "已下架，仅保留本机安装": [
+    "Removed from the catalog. The local copy is kept.",
+    "掲載終了。ローカルのインストールは保持されています。"
+  ],
+  "来源摘要": ["Source digest", "提供元のダイジェスト"],
+  "初版练习": ["Initial exercise", "練習の初版"],
+  "补充草稿区分": ["List drafts separately", "下書きを別に記載"],
+  "材料清点练习": ["Materials checklist practice", "資料確認の練習"],
+  "来件接口示例": ["Incoming items interface example", "受信インターフェースのサンプル"],
+  "清点组合示例": ["Checklist bundle example", "資料確認セットのサンプル"],
+  "本地文档示例，用于练习材料清点。": [
+    "Local document example for practicing a materials checklist.",
+    "資料確認を練習するためのローカル文書サンプルです。"
+  ],
+  "模拟来件接口，仅供查看，不连接服务。": [
+    "Simulated incoming-items interface, view only; no service connection.",
+    "模擬受信インターフェースです。表示のみでサービスには接続しません。"
+  ],
+  "模拟清点组合，仅供查看，不运行插件。": [
+    "Simulated checklist bundle, view only; no plugin runs.",
+    "模擬資料確認セットです。表示のみでプラグインは実行しません。"
+  ]
+}
