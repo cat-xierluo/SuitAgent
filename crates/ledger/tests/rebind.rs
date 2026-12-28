@@ -341,11 +341,44 @@ fn unknown_preview_cannot_be_confirmed_after_target_replaced() {
         .contains("预览"));
 }
 
+// Probe the filesystem independently. A missing identity in our database on
+// a local APFS volume must still fail the test, even if capture has regressed.
+#[cfg(target_os = "macos")]
+fn local_apfs_fixture() -> Option<W> {
+    use std::os::fd::AsRawFd;
+
+    let w = W::new();
+    let directory = fs::File::open(&w.0).unwrap();
+    let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
+    // SAFETY: the directory stays open and fstatfs initializes the output on success.
+    let result = unsafe { libc::fstatfs(directory.as_raw_fd(), info.as_mut_ptr()) };
+    assert_eq!(result, 0, "{}", std::io::Error::last_os_error());
+    // SAFETY: the call above succeeded.
+    let info = unsafe { info.assume_init() };
+    let name: Vec<_> = info
+        .f_fstypename
+        .iter()
+        .copied()
+        .take_while(|&x| x != 0)
+        .map(|c| c as u8)
+        .collect();
+    if name != b"apfs"
+        || info.f_flags & libc::MNT_LOCAL as u32 == 0
+        || info.f_flags & (libc::MNT_RDONLY | libc::MNT_SNAPSHOT) as u32 != 0
+    {
+        eprintln!("SKIP: original-location recovery requires writable local APFS");
+        return None;
+    }
+    Some(w)
+}
+
 // A synthetic prior mount changes only the workspace binding, never the case.
 #[cfg(target_os = "macos")]
 #[test]
 fn apfs_original_location_requires_confirmation_and_revalidates() {
-    let w = W::new();
+    let Some(w) = local_apfs_fixture() else {
+        return;
+    };
     let m = w.create("原位恢复虚构案");
     let id = m["id"].as_str().unwrap();
     let path = PathBuf::from(m["path"].as_str().unwrap());
@@ -426,7 +459,9 @@ fn apfs_original_location_requires_confirmation_and_revalidates() {
 #[cfg(target_os = "macos")]
 #[test]
 fn apfs_legacy_manual_recovery_and_conflicts() {
-    let w = W::new();
+    let Some(w) = local_apfs_fixture() else {
+        return;
+    };
     let m = w.create("旧身份虚构案");
     let other = w.create("另一虚构案");
     let id = m["id"].as_str().unwrap();
@@ -530,7 +565,9 @@ fn apfs_legacy_manual_recovery_and_conflicts() {
 #[cfg(target_os = "macos")]
 #[test]
 fn stable_backfill_only_for_verified_bound_case_and_conflicts_block_reads_and_moves() {
-    let w = W::new();
+    let Some(w) = local_apfs_fixture() else {
+        return;
+    };
     let m = w.create("稳定身份虚构案");
     let id = m["id"].as_str().unwrap();
     let path = PathBuf::from(m["path"].as_str().unwrap());
