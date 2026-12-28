@@ -9,7 +9,7 @@ use std::{
     path::Path,
 };
 
-const RECEIPT: &[u8] = include_bytes!("../../../examples/J1/青禾送货回单-v1-虚构样例.pdf");
+const RECEIPT: &[u8] = include_bytes!("../../../docs/examples/J1/青禾送货回单-v1-虚构样例.pdf");
 pub(crate) const EVIDENCE: &str = "01 证据/青禾送货回单-v1.pdf";
 fn put(path: &Path, data: &[u8]) -> Result<(), String> {
     if path.is_file() && fs::read(path).map_err(error)? == data {

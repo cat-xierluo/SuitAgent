@@ -81,7 +81,7 @@ prior written permission.
 份暗示合作、背书或授权。许可人不因本许可证取得你的资料、案件信息或独立形成的工作成果
 的权利。
 
-5.3 第三方内容适用各自条款，详见 THIRD_PARTY_NOTICES.md 及相关文件。本许可证不限制法
+5.3 第三方内容适用各自条款，详见 docs/THIRD_PARTY_NOTICES.md 及相关文件。本许可证不限制法
 定权利、适用的法定例外，或未使用本项目受保护表达的独立开发。
 
 5.4 在托管平台条款允许的范围内，可以查看、派生仓库并向原项目提交修改供审阅。平台另行
@@ -216,7 +216,7 @@ gives the licensor no rights to your data, case information or independently
 created work product.
 
 5.3 Third-party materials remain subject to their own terms. See
-THIRD_PARTY_NOTICES.md and the referenced files. This license does not
+docs/THIRD_PARTY_NOTICES.md and the referenced files. This license does not
 restrict statutory rights, applicable legal exceptions or independent
 development that does not use protected expression from this project.
 

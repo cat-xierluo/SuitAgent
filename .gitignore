@@ -85,16 +85,8 @@ case.yaml
 *.eml
 *.msg
 
-# Reviewed synthetic examples only
-!/examples/batch/01-盘点/交办清册.csv
-!/examples/batch/01-盘点/内部登记.csv
-!/examples/batch/01-盘点/经办记录.csv
-!/examples/batch/01-盘点/卷目录/卷18/费用/回单.pdf
-!/examples/batch/02-补件/卷17/费用/回单.pdf
-!/examples/J1/青禾送货回单-v1-虚构样例.pdf
-
-src-tauri/gen/
-src-tauri/icons/
+desktop/src-tauri/gen/
+desktop/src-tauri/icons/
 
 # Keep working files out of a public checkout
 .githooks/local-denylist
@@ -122,8 +114,41 @@ src-tauri/icons/
 !/docs/CLI.md
 !/docs/CONNECTIONS.md
 !/docs/EXTERNAL.md
+!/docs/CHANGELOG.md
+!/docs/THIRD_PARTY_NOTICES.md
+!/docs/licenses/
+/docs/licenses/*
+!/docs/licenses/Lucide-Feather.txt
+!/docs/licenses/NotoSansSC-OFL.txt
+!/docs/licenses/personal-use.svg
+!/docs/examples/
+/docs/examples/**
 **/CLAUDE.md
 *.otf
 *.ttf
 *.woff
 *.woff2
+
+# Only the original reviewed example paths may be added.
+!/docs/examples/**/
+!/docs/examples/J1/时间线-读题卡.md
+!/docs/examples/J1/证据索引-读题卡.md
+!/docs/examples/J1/青禾送货回单-v1-虚构样例.pdf
+!/docs/examples/README.md
+!/docs/examples/SHA256SUMS
+!/docs/examples/batch/01-盘点/交办清册.csv
+!/docs/examples/batch/01-盘点/内部登记.csv
+!/docs/examples/batch/01-盘点/卷目录/卷17/保全/实施记录.txt
+!/docs/examples/batch/01-盘点/卷目录/卷17/保全/寄件记录.txt
+!/docs/examples/batch/01-盘点/卷目录/卷17/费用/通知.txt
+!/docs/examples/batch/01-盘点/卷目录/卷18/费用/回单.pdf
+!/docs/examples/batch/01-盘点/卷目录/卷18/费用/通知.txt
+!/docs/examples/batch/01-盘点/卷目录/卷20/交接记录.txt
+!/docs/examples/batch/01-盘点/经办记录.csv
+!/docs/examples/batch/02-补件/卷17/费用/回单.pdf
+!/docs/examples/batch/02-补件/收件说明.txt
+!/docs/examples/batch/先读我.md
+!/docs/examples/mcp/README.md
+!/docs/examples/mcp/inspect.mjs
+!/docs/examples/mcp/oa-demo.mjs
+!/docs/examples/render_samples.py

@@ -10,6 +10,11 @@ const json = (file) => JSON.parse(read(file))
 
 test('桌面、npm 与各 Rust 包均指向同一份项目许可', () => {
   const terms = read('LICENSE')
+  const notices = 'docs/THIRD_PARTY_NOTICES.md'
+  const sections = terms.split(/\n\[(?:简体中文|English)\]\r?\n/).slice(1)
+  assert.equal(sections.length, 2)
+  for (const section of sections) assert.ok(section.includes(notices))
+  assert.ok(read(notices).includes('Lucide'))
   assert.deepEqual(terms.split(/\r?\n/).slice(0, 4), [
     'Personal Use License',
     '个人使用许可证',
@@ -19,7 +24,7 @@ test('桌面、npm 与各 Rust 包均指向同一份项目许可', () => {
   assert.equal(json('package.json').license, 'SEE LICENSE IN LICENSE')
   assert.equal(json('package-lock.json').packages[''].license, json('package.json').license)
   assert.equal(
-    resolve(root, 'src-tauri', json('src-tauri/tauri.conf.json').bundle.licenseFile),
+    resolve(root, 'desktop/src-tauri', json('desktop/src-tauri/tauri.conf.json').bundle.licenseFile),
     resolve(root, 'LICENSE'),
   )
   const workspace = read('Cargo.toml')
@@ -69,16 +74,16 @@ test('中英文全文各有六节，条款编号、顺序和许可场景对应',
 
 test('许可名称、双语说明和徽章均指向同一修订', () => {
   const readme = read('README.md')
-  assert.ok(readme.includes('[![Personal Use License](licenses/personal-use.svg)](LICENSE)'))
-  const badge = read('licenses/personal-use.svg')
+  assert.ok(readme.includes('[![Personal Use License](docs/licenses/personal-use.svg)](LICENSE)'))
+  const badge = read('docs/licenses/personal-use.svg')
   assert.match(badge, /Personal Use License · v1\.1/)
   assert.doesNotMatch(badge, /<script|<image|href=|onload=/i)
-  for (const file of ['README.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md']) {
+  for (const file of ['README.md', 'docs/CHANGELOG.md', 'docs/THIRD_PARTY_NOTICES.md']) {
     const text = read(file)
     assert.match(text, /Personal Use License/)
     assert.match(text, /个人使用许可证/)
     assert.match(text, /1\.1/)
-    assert.ok(text.includes('](LICENSE)'))
+    assert.ok(text.includes(file === 'README.md' ? '](LICENSE)' : '](../LICENSE)'))
   }
   assert.match(readme, /多租户须事先取得机构书面许可/)
   assert.match(readme, /公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可/)
@@ -87,8 +92,8 @@ test('许可名称、双语说明和徽章均指向同一修订', () => {
 })
 
 test('关于页保留中英全文、三语许可说明和第三方原文', () => {
-  const about = read('src/features/settings/About.tsx')
-  const catalog = json('src/i18n/catalog/preferences.json')
+  const about = read('desktop/src/features/settings/About.tsx')
+  const catalog = json('desktop/src/i18n/catalog/preferences.json')
   assert.deepEqual(catalog['个人使用许可证'], ['Personal Use License', '個人利用ライセンス'])
   assert.ok(about.includes("t('个人使用许可证')") && about.includes('LICENSE?raw'))
   const key = Object.keys(catalog).find((text) => text.includes('律师个人可免费用于收费办案'))
@@ -97,8 +102,8 @@ test('关于页保留中英全文、三语许可说明和第三方原文', () =>
   assert.match(catalog[key][0], /paid legal work.*prior written organizational.*prior written commercial/)
   assert.match(catalog[key][1], /有償案件にも無料.*事前に組織利用の書面許諾.*事前に商用利用の書面許諾/)
   for (const [file, mark] of [
-    ['licenses/Lucide-Feather.txt', 'Cole Bemis'],
-    ['licenses/NotoSansSC-OFL.txt', 'SIL OPEN FONT LICENSE'],
+    ['docs/licenses/Lucide-Feather.txt', 'Cole Bemis'],
+    ['docs/licenses/NotoSansSC-OFL.txt', 'SIL OPEN FONT LICENSE'],
   ]) {
     assert.ok(about.includes(file) && read(file).includes(mark))
   }

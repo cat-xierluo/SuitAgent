@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ledger", "crates/kernel", "crates/calendar", "crates/reader", "crates/editor", "crates/reminders", "src-tauri"]
+members = ["crates/ledger", "crates/kernel", "crates/calendar", "crates/reader", "crates/editor", "crates/reminders", "desktop/src-tauri"]
 
 [workspace.package]
 license-file = "LICENSE"

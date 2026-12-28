@@ -4,7 +4,7 @@ import { existsSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { client, cli } from './support.mjs'
 import { SuitAgent } from '../sdk/suitagent.mjs'
-import { branchMatches, caseMatchesQuery } from '../src/features/portfolio/matching.ts'
+import { branchMatches, caseMatchesQuery } from '../desktop/src/features/portfolio/matching.ts'
 
 const get = 'settings.portfolio.get'
 const update = 'settings.portfolio.update'

@@ -12,8 +12,8 @@ import {
   removeTile,
   shiftTile,
   resize,
-} from '../src/features/agent-home/layout.ts'
-import { preference, initial, skins } from '../src/features/appearance/design.ts'
+} from '../desktop/src/features/agent-home/layout.ts'
+import { preference, initial, skins } from '../desktop/src/features/appearance/design.ts'
 test('桌面布局只存已知模块和尺寸，个人与演示隔离', () => {
   assert.notEqual(storageKey(true), storageKey(false))
   for (const bad of ['{', 'null', '[]', '[{"id":"fake"}]', '[{"id":"review"}]'])

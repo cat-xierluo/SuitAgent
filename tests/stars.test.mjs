@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { charts, choices, advance } from '../src/features/appearance/stars.ts'
+import { charts, choices, advance } from '../desktop/src/features/appearance/stars.ts'
 
 for (const chart of charts) {
   test('小猫摘星 · ' + chart.title + ' 有解，不越线、不重复，退一步能恢复可选项', () => {

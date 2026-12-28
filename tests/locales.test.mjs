@@ -4,15 +4,15 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { locale, resolveLocale, setLanguage, t } from '../src/i18n/index.ts'
-import { messages } from '../src/i18n/catalog.ts'
+import { locale, resolveLocale, setLanguage, t } from '../desktop/src/i18n/index.ts'
+import { messages } from '../desktop/src/i18n/catalog.ts'
 
-const root = fileURLToPath(new URL('../src/', import.meta.url))
+const root = fileURLToPath(new URL('../desktop/src/', import.meta.url))
 const catalogRoot = join(root, 'i18n', 'catalog')
 const placeholders = (text) => (text.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g) || []).sort()
 
 test('只读意图与交办目标跨语言分流，不能把进度询问落入交办', async () => {
-  const { readIntent, defaultJob, isLookup } = await import('../src/features/agent-home/intent.ts')
+  const { readIntent, defaultJob, isLookup } = await import('../desktop/src/features/agent-home/intent.ts')
   for (const q of [
     'What is the status of this case?',
     'Check case progress',
@@ -49,8 +49,8 @@ test('只读意图与交办目标跨语言分流，不能把进度询问落入�
   }
 })
 test('本人别名在总表筛选中一致，负责人原值不改', async () => {
-  const { isSelfOwner } = await import('../src/assignee.ts')
-  const { branchMatches } = await import('../src/features/portfolio/matching.ts')
+  const { isSelfOwner } = await import('../desktop/src/assignee.ts')
+  const { branchMatches } = await import('../desktop/src/features/portfolio/matching.ts')
   for (const name of ['我', ' 本人 ', 'Me', 'ME', 'myself', '私', '自分', 'Mei', 'Team', '私の同僚', '']) {
     const b = { owner: name }
     const expected = !['Mei', 'Team', '私の同僚', ''].includes(name)
@@ -63,7 +63,7 @@ test('本人别名在总表筛选中一致，负责人原值不改', async () =>
   }
 })
 test('清册格式错误保留参数，可切语言重新显示，原始表头与业务字段不变', async () => {
-  const { SheetError, parseSheet } = await import('../src/features/projects/sheet-parser.ts')
+  const { SheetError, parseSheet } = await import('../desktop/src/features/projects/sheet-parser.ts')
   const raw = '编号,标题\nA-01,查看案件进度'
   try {
     setLanguage('en-US')

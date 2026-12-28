@@ -5,14 +5,14 @@ import { join } from 'node:path'
 import ts from 'typescript'
 import { client } from './support.mjs'
 
-const source = readFileSync(new URL('../src/model.ts', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../desktop/src/model.ts', import.meta.url), 'utf8')
 const compiled = ts
   .transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   })
   .outputText.replace("import { invoke } from '@tauri-apps/api/core';", 'const invoke = () => {};')
-  .replace("'./assignee.ts'", JSON.stringify(new URL('../src/assignee.ts', import.meta.url).href))
-  .replace("'./i18n'", JSON.stringify(new URL('../src/i18n/index.ts', import.meta.url).href))
+  .replace("'./assignee.ts'", JSON.stringify(new URL('../desktop/src/assignee.ts', import.meta.url).href))
+  .replace("'./i18n'", JSON.stringify(new URL('../desktop/src/i18n/index.ts', import.meta.url).href))
 const { actions, branchAction, lastEffectiveAction } = await import(
   'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64')
 )
@@ -131,7 +131,7 @@ test('个人关注独立存储、CAS、身份与案程序绑定', async (t) => {
   assert.equal(req('attention.list')[0].decision, '')
 })
 
-const draftSource = readFileSync(new URL('../src/attentionDraft.ts', import.meta.url), 'utf8')
+const draftSource = readFileSync(new URL('../desktop/src/attentionDraft.ts', import.meta.url), 'utf8')
 const draftJs = ts.transpileModule(draftSource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText

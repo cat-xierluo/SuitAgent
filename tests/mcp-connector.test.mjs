@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
-import { bind, inspectDemo } from '../examples/mcp/inspect.mjs'
+import { bind, inspectDemo } from '../docs/examples/mcp/inspect.mjs'
 
-const server = resolve('examples/mcp/oa-demo.mjs')
+const server = resolve('docs/examples/mcp/oa-demo.mjs')
 const init = {
   jsonrpc: '2.0',
   id: 1,

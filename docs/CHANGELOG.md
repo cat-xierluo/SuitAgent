@@ -2,9 +2,9 @@
 
 ## 0.8.1 · 许可修订版 P2 / License revision P2 · 2026-12-28
 
-[个人使用许可证](LICENSE) 1.1 提供中英文完整条款。律师本人收费办案继续免费。律所统一部署、团队共享、多租户须事先取得机构书面许可。公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可。两类用途可由同一份书面授权明确覆盖。README 和「关于」同步显示许可名称与适用范围。
+[个人使用许可证](../LICENSE) 1.1 提供中英文完整条款。律师本人收费办案继续免费。律所统一部署、团队共享、多租户须事先取得机构书面许可。公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可。两类用途可由同一份书面授权明确覆盖。README 和「关于」同步显示许可名称与适用范围。
 
-The [Personal Use License](LICENSE) (version 1.1) includes full Chinese and English terms. Individual lawyers may still use SuitAgent for paid matters free of charge. Firm-wide deployment, team sharing and multi-tenancy require prior written organizational permission. Product integration, white-label sales and commercial SaaS require prior written commercial permission. One written agreement may expressly cover both. The README and About page show the license name and scope.
+The [Personal Use License](../LICENSE) (version 1.1) includes full Chinese and English terms. Individual lawyers may still use SuitAgent for paid matters free of charge. Firm-wide deployment, team sharing and multi-tenancy require prior written organizational permission. Product integration, white-label sales and commercial SaaS require prior written commercial permission. One written agreement may expressly cover both. The README and About page show the license name and scope.
 
 ## 0.8.1 · 许可修订版 P1 / License revision P1 · 2026-12-28
 
