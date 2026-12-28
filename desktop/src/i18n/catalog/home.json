@@ -497,5 +497,36 @@
   "{name} 同名内容不同，请更名后重试": [
     "{name} has the same name but different content. Rename it and retry.",
     "{name}は同名ですが内容が異なります。名前を変更して再試行してください。"
-  ]
+  ],
+  "技能指引": ["Skill instructions", "スキル指示"],
+  "已启用的技能": ["Enabled skills", "有効なスキル"],
+  "无法读取技能列表：{error}": ["Could not read skills: {error}", "スキル一覧を読み込めません：{error}"],
+  "技能已停用或版本已变化，请重新选择。": [
+    "The skill was disabled or changed. Select it again.",
+    "スキルが無効化されたか変更されました。選び直してください。"
+  ],
+  "无法读取技能：{error}": ["Could not read skill: {error}", "スキルを読み込めません：{error}"],
+  "带入后超过 2000 字，请复制完整指引另行使用。": [
+    "The result exceeds 2,000 characters. Copy the full instructions for use elsewhere.",
+    "入力後に2,000文字を超えます。指示全文をコピーして別途ご利用ください。"
+  ],
+  "已带入输入框，原有输入已保留；请自行核对。": [
+    "Added to the input, preserving your text. Please review it.",
+    "入力欄に追加し、元の入力を保持しました。ご確認ください。"
+  ],
+  "无法访问剪贴板，请手动选择正文复制。": [
+    "Clipboard unavailable. Select and copy the text manually.",
+    "クリップボードにアクセスできません。本文を選択してコピーしてください。"
+  ],
+  "已复制完整指引及来源。": ["Copied the full instructions and source.", "指示全文と出典をコピーしました。"],
+  "未带入或复制：{error}": ["Not added or copied: {error}", "追加・コピーできませんでした：{error}"],
+  "仅供本人阅读、带入或复制；不会自动运行或发送。": [
+    "Read, add or copy manually; nothing runs or is sent automatically.",
+    "本人が読んで追加・コピーできます。自動実行や送信はされません。"
+  ],
+  "正在核对技能…": ["Checking skills…", "スキルを確認中…"],
+  "目录已过期，请核对": ["Catalog expired; please check", "カタログの有効期限切れ。ご確認ください"],
+  "当前没有已启用的技能。": ["No skills are currently enabled.", "現在、有効なスキルはありません。"],
+  "带入输入框": ["Add to input", "入力欄に追加"],
+  "复制完整指引": ["Copy full instructions", "指示全文をコピー"]
 }

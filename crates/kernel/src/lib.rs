@@ -9,6 +9,7 @@ mod calendar_exchange;
 mod channel;
 mod channel_mcp;
 mod connections;
+mod extensions;
 mod filing;
 pub use filing::{connector::serve_oa, handoff::serve_assistant};
 mod ollama;

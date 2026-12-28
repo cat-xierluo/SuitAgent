@@ -9,6 +9,7 @@ import {
   Cable,
   ChevronRight,
   FolderOpen,
+  Grid3X3,
   KeyRound,
   Inbox,
   Info,
@@ -24,6 +25,7 @@ import ConnectionsPage, { type Profile } from '../connections'
 import { SidebarSettings, type useSidebar } from './navigation'
 import RoleSettings from './RoleSettings'
 import About from './About'
+import Extensions from './Extensions'
 import './settings.css'
 
 import { ConnectorSettings } from '../filing/Connector'
@@ -35,6 +37,7 @@ export const sections = [
   { id: 'roles', label: '助理岗位', icon: Bot },
   { id: 'channels', label: '消息与 Claw', icon: Inbox },
   { id: 'office', label: '外部办理', icon: FolderOpen },
+  { id: 'extensions', label: '扩展中心', icon: Grid3X3 },
   { id: 'cli', label: '高级 · CLI', icon: Terminal },
   { id: 'about', label: '关于', icon: Info },
 ] as const
@@ -298,6 +301,9 @@ export default function SettingsView(props: Props) {
                   active={sectionActive(id)}
                   {...location}
                 />
+              )}
+              {id === 'extensions' && sectionActive(id) && (
+                <Extensions key={data.workspace} execute={props.execute} demo={data.demo} />
               )}
               {id === 'roles' && (
                 <RoleSettings

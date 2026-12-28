@@ -3,6 +3,7 @@ import { t as tr, locale } from '../../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DotMark, HomeArt } from '../appearance'
 import Desktop from './Desktop'
+import SkillPicker from './SkillPicker'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open as pick } from '@tauri-apps/plugin-dialog'
 import {
@@ -121,6 +122,8 @@ export default function AgentHome(props: Props) {
   }, [active])
   const matters = data.matters
   const [prompt, setPrompt] = useState('')
+  const promptRef = useRef(prompt)
+  promptRef.current = prompt
   const [id, setId] = useState('')
   const [branch, setBranch] = useState('')
   const [draft, setDraft] = useState(newInfo)
@@ -905,6 +908,22 @@ export default function AgentHome(props: Props) {
           </button>
         </div>
       )}
+      <SkillPicker
+        demo={data.demo}
+        execute={execute}
+        active={active}
+        disabled={disabled}
+        prompt={prompt}
+        append={(text) => {
+          const current = promptRef.current
+          const next = current + (current ? '\n\n' : '') + text
+          if (next.trim().length > 2000 || busy.current) return false
+          promptRef.current = next
+          setPrompt(next)
+          enter()
+          return true
+        }}
+      />
       <div className="ah-toolbar">
         <button
           className="ah-attach"
