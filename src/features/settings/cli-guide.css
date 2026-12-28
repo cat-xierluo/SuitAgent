@@ -1,0 +1,441 @@
+.cli-guide {
+  color: var(--ink);
+  padding: 10px 0 44px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cli-guide * {
+  box-sizing: border-box;
+}
+.cli-guide button,
+.cli-guide input {
+  font: inherit;
+}
+.cli-guide button {
+  cursor: pointer;
+}
+.cli-guide button:focus-visible,
+.cli-guide input:focus-visible,
+.cli-guide code:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cli-guide p,
+.cli-guide h2,
+.cli-guide h3,
+.cli-guide h4 {
+  margin: 0;
+}
+.cli-guide code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.cli-guide-intro {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 30px;
+}
+.cli-guide .cli-guide-jump {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  align-self: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.cli-guide-jump:hover {
+  background: var(--soft);
+}
+.cli-guide-intro-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--soft);
+  flex: none;
+}
+.cli-guide-eyebrow,
+.cli-guide-kicker {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.cli-guide-eyebrow span {
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-left: 6px;
+}
+.cli-guide-intro p {
+  margin-top: 3px;
+}
+.cli-guide-muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cli-guide-start,
+.cli-guide-reference {
+  border-top: 1px solid var(--line);
+  padding-top: 23px;
+  margin-top: 24px;
+}
+.cli-guide-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.cli-guide-heading h2 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin-top: 4px;
+  letter-spacing: -0.02em;
+}
+.cli-guide-heading p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.cli-guide-badge,
+.cli-guide-count {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cli-guide-badge {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.cli-guide-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 8px 0 22px;
+}
+.cli-guide-steps > div {
+  display: flex;
+  gap: 9px;
+  min-width: 0;
+}
+.cli-guide-steps > div > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-top: 2px;
+}
+.cli-guide-steps p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.cli-guide-steps strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.cli-guide-notice {
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px !important;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.cli-guide-examples {
+  display: grid;
+  gap: 11px;
+}
+.cli-guide-examples > div > span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.cli-guide-code {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 10px 10px 13px;
+  min-width: 0;
+}
+.cli-guide-code > code {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.7;
+  user-select: text;
+}
+.cli-guide-code button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.cli-guide-code button:hover {
+  background: var(--soft);
+}
+.cli-guide-copy-status {
+  color: var(--warn);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.cli-guide-copy-status:not(:empty) {
+  flex-basis: 100%;
+}
+.cli-guide-code:has(.cli-guide-copy-status:not(:empty)) {
+  flex-wrap: wrap;
+}
+.cli-guide-portable {
+  margin-top: 12px !important;
+}
+.cli-guide-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+.cli-guide-search:focus-within {
+  border-color: var(--accent);
+}
+.cli-guide-search input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.cli-guide-search input:focus-visible {
+  outline: none;
+}
+.cli-guide-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+.cli-guide-groups button {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.cli-guide-groups button:hover {
+  background: var(--hover);
+}
+.cli-guide-groups button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+  font-weight: 700;
+}
+.cli-guide-browser {
+  display: grid;
+  grid-template-columns: minmax(170px, 36%) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.cli-guide-list {
+  max-height: 530px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  padding: 9px;
+}
+.cli-guide-list-count {
+  padding: 5px 9px 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.cli-guide-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  text-align: left;
+  padding: 9px;
+  background: transparent;
+  color: var(--ink);
+}
+.cli-guide-list button:hover {
+  background: var(--hover);
+}
+.cli-guide-list button.is-active {
+  background: var(--soft);
+  color: var(--accent);
+}
+.cli-guide-list button span {
+  min-width: 0;
+}
+.cli-guide-list button strong,
+.cli-guide-list button small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.cli-guide-list button strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+.cli-guide-list button small {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.cli-guide-list button svg {
+  flex: none;
+}
+.cli-guide-detail {
+  min-width: 0;
+  padding: 22px;
+}
+.cli-guide-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.cli-guide-effect {
+  color: var(--accent);
+  background: var(--soft);
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.cli-guide-detail h3 {
+  margin-top: 13px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.cli-guide-command-name {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.cli-guide-detail-block {
+  border-top: 1px solid var(--line);
+  margin-top: 19px;
+  padding-top: 16px;
+}
+.cli-guide-detail-block h4 {
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.cli-guide-detail-block p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.cli-guide-fields {
+  display: grid;
+  grid-template-columns: minmax(42px, max-content) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.cli-guide-fields > span {
+  color: var(--muted);
+  padding-top: 3px;
+}
+.cli-guide-fields > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cli-guide-fields code {
+  background: var(--bg);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.cli-guide-fields em {
+  font-style: normal;
+  color: var(--muted);
+  padding-top: 3px;
+}
+.cli-guide-empty {
+  color: var(--muted);
+  padding: 10px;
+  font-size: 12px;
+}
+.cli-guide-footer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  padding-top: 22px;
+}
+.cli-guide-footer h3 {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.cli-guide-footer p {
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.cli-guide-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@container settings-panel (max-width: 605px) {
+  .cli-guide-steps,
+  .cli-guide-footer {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .cli-guide-browser {
+    grid-template-columns: minmax(150px, 38%) minmax(0, 1fr);
+  }
+  .cli-guide-detail {
+    padding: 16px;
+  }
+}

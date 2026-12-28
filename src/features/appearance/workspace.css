@@ -1,0 +1,480 @@
+/* Keep tables and evidence flat. The stipple sits only at landmarks, never under text. */
+:root[data-skin]
+  .sa-shell
+  :is(.sa-page-heading, .ag-header, .pr-head, .ct-title, .pf-header, .cn-header, .sa-cal-header)
+  h1,
+:root[data-skin] .sa-shell h1:is(.sa-page-heading, .ct-title, .pr-headline, .pf-header, .sa-cal-header) {
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  font-weight: 660;
+}
+:root[data-skin]
+  :is(
+    .sa-page-heading,
+    .ag-header,
+    .pr-head,
+    .ct-title,
+    .pf-header,
+    .cn-header,
+    .sa-cal-header,
+    .sa-case-head
+  )
+  h1:before,
+:root[data-skin] h1:is(.sa-page-heading, .ct-title, .pr-headline, .pf-header, .sa-cal-header):before {
+  content: '';
+  width: 0.6em;
+  height: 0.92em;
+  display: inline-block;
+  margin-right: 0.4em;
+  vertical-align: -0.045em;
+  background: radial-gradient(circle, currentColor 1.3px, transparent 1.59px) center/4.4px 4.4px;
+  color: var(--dm-focus);
+}
+:root[data-skin]
+  :is(
+    .sa-sector,
+    .sa-case-head,
+    .pr-card,
+    .pr-panel,
+    .ag-detail,
+    .ag-compose,
+    .ag-sidebar,
+    .pf-table-wrap,
+    .sa-cal-day,
+    .sa-editor-panel
+  ) {
+  border-color: var(--line);
+  box-shadow: none;
+}
+:root[data-skin] .sa-case-head {
+  background:
+    linear-gradient(90deg, #fff 54%, transparent), linear-gradient(0deg, #fff 8%, transparent),
+    var(--dm-grid), #fff;
+}
+:root[data-skin] .sa-sectiontabs button.active,
+:root[data-skin] .sa-sectiontabs [aria-selected='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+:root[data-skin] .sa-sectiontabs button:hover {
+  color: var(--accent);
+}
+:root[data-skin] .sa-meta,
+:root[data-skin] .sa-crumb,
+:root[data-skin] .sa-row-body .sa-muted {
+  color: var(--muted);
+}
+:root[data-skin]
+  :is(
+    .sa-count,
+    .sa-meta time,
+    .ag-task-head time,
+    .sa-cal-day-head time,
+    .ct-row time,
+    .sr-file-row time,
+    .sa-editor-meta,
+    .sa-editor-path,
+    .pr-pager,
+    .ag-detail-label,
+    .sa-path,
+    .pf-table time
+  ) {
+  font-family: var(--dm-mono);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-skin]
+  :is(
+    .sa-count,
+    .sa-cal-switch button[aria-pressed='true'],
+    .pf-tab-active,
+    .sa-shell .ag-desk .ag-case-active,
+    .sa-shell .ag-desk .ag-task-selected,
+    .sr-tree-row.sr-active,
+    .sr-file-row.sr-active
+  ) {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--dm-edge);
+}
+:root[data-skin]
+  :is(
+    .sa-shell .pf-button,
+    .ag-desk button,
+    .pr-page button,
+    .sa-editor-bar button,
+    .sr-toolbar button,
+    .sa-cal-toolbar button,
+    .ct-row button
+  ) {
+  border-radius: 6px;
+}
+:root[data-skin]
+  .sa-shell
+  :is(.sr-primary, .ag-primary, .sa-cal-primary, .pr-primary, .sa-sheet-primary, .pf-primary):not(.danger) {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+:root[data-skin] .sa-shell :is(.ag-primary, .sr-primary, .sa-cal-primary, .pr-primary):hover:enabled {
+  filter: brightness(0.91);
+}
+:root[data-skin]
+  :is(.ag-header, .ag-desk, .pf-root, .pr-page, .sr-sidebar, .sa-editor-workspace, .sa-cal-header) {
+  color: var(--ink);
+}
+:root[data-skin]
+  :is(.ag-header p, .pr-head p, .ct-title p, .ag-muted, .ag-detail-label, .ag-section-title p, .pf-header p) {
+  color: var(--muted);
+}
+:root[data-skin]
+  :is(.pf-table th, .pr-table th, .sa-sheet-table th, .ct-head, .sr-library-heading, .sa-editor-panel-head) {
+  background-color: var(--dm-side);
+  color: var(--dm-muted);
+}
+:root[data-skin] :is(.sa-editor-bar, .sr-toolbar, .sa-cal-toolbar, .ag-toolbar, .pf-toolbar, .pr-toolbar) {
+  border-color: var(--line);
+}
+:root[data-skin] :is(.sa-editor-empty, .sr-empty, .pf-empty, .pr-empty, .ct-empty) {
+  color: var(--muted);
+}
+:root[data-skin] :is(.sa-editor-empty, .sr-empty, .pf-empty, .pr-empty, .ct-empty) > svg {
+  color: var(--dm-focus);
+}
+:root[data-skin] .sa-editor-viewport {
+  background-color: var(--dm-side);
+}
+:root[data-skin] :is(.ag-detail, .ag-compose, .ag-sidebar, .pr-card, .pr-panel, .pf-table-wrap) {
+  border-radius: 11px;
+}
+:root[data-skin] .ag-desk .ag-sources button {
+  color: var(--accent);
+}
+.dm-decision {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+  font: 12px var(--dm-mono);
+  margin-bottom: 10px;
+}
+.dm-decision span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  white-space: nowrap;
+}
+.dm-decision span:last-child:before {
+  content: '';
+  height: 16px;
+  flex: 1;
+  background: radial-gradient(currentColor 1px, transparent 1.3px) 0 0/5px 5px;
+  mask-image: linear-gradient(to right, transparent, #0008);
+}
+@media (forced-colors: active) {
+  .dm-hemisphere {
+    visibility: hidden;
+  }
+  .dm-sky,
+  .dm-preview,
+  .dm-sample {
+    display: none;
+  }
+  :root[data-skin] [aria-current='page'],
+  :root[data-skin] [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}
+.sa-shell .ag-desk .ag-confirm.dm-adoption {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: var(--ink);
+}
+.dm-adoption .dm-hemisphere {
+  height: min(125px, 20vh);
+  margin: 0 auto 6px;
+}
+.dm-proof {
+  padding: 0 24px 18px;
+  min-height: 0;
+  overflow: auto;
+}
+.dm-proof dl {
+  background: var(--dm-side);
+  padding: 2px 14px;
+  border-radius: 9px;
+  margin: 10px 0 14px;
+}
+.dm-proof dl > div {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  padding: 11px 0;
+}
+.dm-proof dl > div + div {
+  border-top: 1px solid var(--line);
+}
+.dm-proof dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.dm-proof dt,
+.dm-proof dd small,
+.dm-proof p {
+  color: var(--muted);
+  font-weight: 400;
+}
+.dm-proof dd small {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+dialog.sa-modal.wide:has(.dm-passages) {
+  max-width: min(94vw, 750px);
+}
+.dm-proof:has(.dm-passages) .dm-hemisphere {
+  height: min(100px, 14vh);
+}
+.dm-proof:has(.dm-passages) dl {
+  display: flex;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+}
+.dm-proof:has(.dm-passages) dl > div {
+  border: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+}
+.dm-passages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-block: 12px;
+}
+.dm-passage {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.dm-passage h4 {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+.dm-passage small {
+  display: block;
+  color: var(--muted);
+  margin: 3px 0;
+  font-size: 12px;
+}
+.dm-passage .ag-quote {
+  margin: 8px 0 0;
+  max-height: 128px;
+}
+.dm-passage:first-child .ag-quote {
+  border-color: var(--muted);
+}
+.dm-proof details {
+  margin-block: 10px;
+}
+.dm-proof summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.dm-proof details .ag-quote {
+  margin: 8px 0 0;
+}
+.dm-adoption .dm-proof-error {
+  color: var(--danger);
+  padding: 8px 24px;
+  max-height: 18vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .dm-passages {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sa-shell .ag-desk .dm-adoption footer button {
+  margin: 0;
+  min-height: 35px;
+  padding: 6px 20px;
+}
+.sa-shell .ag-desk .dm-adoption footer .ag-primary {
+  min-width: 130px;
+  background-image:
+    linear-gradient(90deg, var(--accent) 38%, transparent), radial-gradient(#ffffff63 0.8px, transparent 1px);
+  background-size:
+    auto,
+    4px 4px;
+}
+.sa-shell .ag-desk .dm-adoption[aria-busy='true'] .ag-primary {
+  background-color: var(--ink);
+  opacity: 1;
+}
+@media (max-height: 610px) {
+  .dm-adoption .dm-hemisphere {
+    display: none;
+  }
+  .dm-proof {
+    padding-top: 14px;
+  }
+}
+
+/* Style the native control and keep it for platforms without the themed popup. The home toolbar already
+   has a dedicated visible label on top of the select, and Word owns its ribbon. */
+:root[data-skin]
+  .sa-shell
+  select:not([multiple], [size], .ah-select select, .sa-editor-engine select, .sa-editor-viewport select) {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 100%;
+  border: 1px solid var(--dm-edge);
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, transparent 52%, var(--dm-muted) 52%),
+    linear-gradient(135deg, var(--dm-muted) 50%, transparent 50%);
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-position:
+    right 13px center,
+    right 8px center;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  padding-right: 26px;
+  border-radius: 6px;
+  text-overflow: ellipsis;
+}
+:root[data-skin] .sa-shell :is(select:focus-visible, .ah-select:focus-within) {
+  outline: 2px solid var(--dm-focus);
+  outline-offset: 2px;
+}
+:root[data-skin] .cn-root {
+  background: linear-gradient(180deg, transparent, var(--bg) 156px), var(--dm-grid), var(--bg);
+  color: var(--ink);
+}
+:root[data-skin] .cn-root :is(.cn-eyebrow, .cn-kind) {
+  color: var(--accent);
+}
+:root[data-skin] .cn-root button:not(.cn-danger) {
+  border-color: var(--line);
+  color: var(--accent);
+  border-radius: 7px;
+  background: var(--paper);
+}
+:root[data-skin] .cn-root button:is(.cn-primary, .cn-action) {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+:root[data-skin] .cn-root button:is(.cn-primary, .cn-action):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, black);
+}
+:root[data-skin] .cn-root :is(.cn-section, .cn-row, .cn-note) {
+  border-color: var(--line);
+}
+@media (forced-colors: active) {
+  :root[data-skin]
+    .sa-shell
+    select:not([multiple], [size], .ah-select select, .sa-editor-engine select, .sa-editor-viewport select) {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-right: 4px;
+  }
+}
+
+:root[data-skin] .sa-shell .cn-header h1 {
+  font:
+    660 22px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+}
+:root[data-skin='seal'] .sa-shell .cn-header h1 {
+  font-family: 'Songti SC', STSong, serif;
+}
+:root[data-skin] .sa-shell .cn-note {
+  background: var(--dm-sub);
+  border-color: var(--dm-line);
+  color: var(--muted);
+}
+:root[data-skin]
+  .sa-shell
+  :is(.pr-back, .ag-note, .ag-output, .ag-case, .cn-note, .ag-picker, .cn-row, .ag-word form, .sa-callout) {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .sa-shell .pr-head .pr-back,
+:root[data-skin] .dm-adoption .sa-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+:root[data-skin] .sa-shell .pr-head .pr-back {
+  color: var(--accent);
+  padding: 6px 9px;
+  background: var(--soft);
+  border: 1px solid var(--dm-edge);
+}
+:root[data-skin] .sa-shell .pr-head .pr-back:hover {
+  border-color: var(--accent);
+}
+:root[data-skin] .sa-shell :is(.ag-task-selected, .ag-case-active, .ag-picker, .ag-note) {
+  border-color: var(--dm-edge);
+}
+:root[data-skin] .sa-shell :is(.ag-desk, .cn-root, .pr-page, .ct-page) input::placeholder,
+:root[data-skin] .sa-shell :is(.ag-desk, .pr-page, .ct-page) textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+:root[data-skin]
+  .sa-shell
+  :is(.ag-case, .pr-head, .sa-table, .ag-section-title)
+  :is(.ag-case-name, .sa-link):enabled:hover {
+  color: var(--accent);
+}
+:root[data-skin] .sa-shell .ag-role-options label:has(input:checked) {
+  color: var(--accent);
+}
+:root[data-skin] .sa-shell .ag-role-options input {
+  accent-color: var(--accent);
+}
+
+/* 0.7 report and filing surfaces use the same appearance as the rest of the desktop. */
+:root[data-skin] .pr-reports p[role='status'],
+:root[data-skin] .pr-report-changes summary {
+  color: var(--dm-blue);
+}
+:root[data-skin] .pr-reports .pr-report-changes,
+:root[data-skin] .pr-report-list [aria-pressed='true'] {
+  color: var(--dm-navy);
+  background: var(--dm-tint);
+  border-color: var(--dm-edge);
+}
+:root[data-skin] .pr-report-scroll {
+  background: var(--dm-paper);
+  border-color: var(--dm-line);
+}
+:root[data-skin] .pr-report-scroll :is(th, td) {
+  border-color: var(--dm-line);
+}
+:root[data-skin] .pr-report-scroll th {
+  background: var(--dm-sub);
+}
+:root[data-skin] .fi-lines button[aria-pressed='true'] {
+  border-color: var(--dm-edge);
+}

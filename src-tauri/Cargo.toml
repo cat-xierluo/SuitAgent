@@ -1,0 +1,23 @@
+[package]
+license.workspace = true
+name = "suitagent-desktop"
+version.workspace = true
+edition.workspace = true
+default-run = "suitagent-desktop"
+description = "SuitAgent desktop workspace"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+fixture-qa = []
+
+[build-dependencies]
+tauri-build = { version = "2.6", features = [] }
+
+[dependencies]
+tauri = { version = "2.11", features = [] }
+tauri-plugin-dialog = "2.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+suitagent-kernel = { path = "../crates/kernel" }
+open = "5"

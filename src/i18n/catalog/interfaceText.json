@@ -1,0 +1,132 @@
+{
+  "查看案件进度": ["Check case progress", "案件の進捗を確認"],
+  "整理收到的材料，列出事实和待补事项。": [
+    "Organize the incoming documents and list the facts and what is still missing.",
+    "受領資料を整理し、事実と不足事項を一覧にしてください。"
+  ],
+  "准备一份文书提纲，标出需要补证的事实。": [
+    "Draft an outline and flag facts that need further evidence.",
+    "文書の構成案を作成し、補足証拠が必要な事実を明示してください。"
+  ],
+  "请整理这批材料，列出事实和需要核对的事项。": [
+    "Organize these materials and list the facts and points to verify.",
+    "資料を整理し、事実と確認事項を列挙してください。"
+  ],
+  "请列出当前进度、最近期限、卡点和需要我确认的下一步。": [
+    "List current progress, upcoming deadlines, blockers and next steps that need my approval.",
+    "現在の進捗、直近の期限、支障事項、私の確認が必要な次の対応を一覧にしてください。"
+  ],
+  "核对材料中的关键事实和出处，整理争点、证据缺口和待核问题。": [
+    "Check key facts and their sources, then list the issues, evidence gaps and open questions.",
+    "資料の重要な事実と出典を確認し、争点、不足証拠、未確認事項を整理してください。"
+  ],
+  "请按事实、依据和待补证据整理一份可复核的文书提纲。": [
+    "Draft an outline for review, organized by facts, supporting grounds and missing evidence.",
+    "事実、根拠、追加が必要な証拠に分け、レビュー用の文書構成案を作成してください。"
+  ],
+  "请选择要查询的案件，或直接说明要交办的工作。尚未收件或派工。": [
+    "Select a case to look up, or describe an assignment. No files or tasks have been added.",
+    "確認する案件を選ぶか、依頼内容を具体的に入力してください。資料の取込やタスクの作成は行っていません。"
+  ],
+  "案管助理": ["Case manager", "案件管理担当"],
+  "文书助理": ["Drafter", "起案担当"],
+  "梳理待办、缺口和日期": ["Track tasks, missing items and dates", "タスク、不足事項、日程を整理"],
+  "提取材料并列出争议与待核问题": [
+    "Extract facts and list issues and open questions",
+    "資料を整理し、争点と確認事項を抽出"
+  ],
+  "依据材料拟定工作提纲": ["Draft an outline from the case materials", "資料に基づき構成案を起案"],
+  "一审 · 待核对": ["First instance · Check", "第一審 · 要確認"],
+  "一审 · 补件中": ["First instance · Awaiting documents", "第一審 · 追加資料待ち"],
+  "缺卷": ["Missing file", "案件未登録"],
+  "已关联": ["Linked", "関連付け済み"],
+  "已核对": ["Checked", "確認済み"],
+  "不可用": ["Unavailable", "利用不可"],
+  "授权名称最多 50 个字符。": [
+    "Access names can have up to 50 characters.",
+    "権限名は 50 文字以内で入力してください。"
+  ],
+  "私聊标识最多 200 个字符，不能包含空白。": [
+    "Chat IDs must be 200 characters or fewer with no whitespace.",
+    "各識別子は空白を含めず 200 文字以内で入力してください。"
+  ],
+  "交办内容最多 2,000 个字符。": [
+    "Instructions can have up to 2,000 characters.",
+    "依頼内容は 2,000 文字以内で入力してください。"
+  ],
+  "凭证只显示一次。离开或关闭后，如未保存，请核对下方的授权编号，撤销后重新创建。": [
+    "Credentials appear once. If you leave without saving one, check the access ID below, revoke it and create a new one.",
+    "認証情報は一度だけ表示されます。保存せずに閉じた場合は、下の権限 ID を確認して取り消し、再作成してください。"
+  ],
+  "授权编号": ["Access ID", "権限 ID"],
+  "请先保存并关闭当前凭证，再创建新的授权。": [
+    "Save and close this credential before creating another grant.",
+    "次の権限を作成する前に、現在の認証情報を保存して閉じてください。"
+  ],
+  "已创建授权，但已离开此页。请按编号撤销并重新创建。": [
+    "Access was created while you were away. Revoke that access ID and create a new one.",
+    "画面を離れた後に権限が作成されました。該当する ID を確認し、取り消して再作成してください。"
+  ],
+  "刚才的授权结果待核。请刷新下方列表，撤销未保存凭证的授权后再创建。": [
+    "Check the grant list below. Refresh and revoke any grant whose credential was not saved before creating a new one.",
+    "下の一覧を更新し、認証情報を保存できなかった権限があれば取り消してから、再作成してください。"
+  ],
+  "本人负责": ["Assign to me", "自分が担当"],
+  "临时连接": ["Temporary connection", "一時接続"],
+  "演示律所 · 业务收案": ["Demo firm · Intake", "デモ法律事務所 · 受任受付"],
+  "模拟律所 A · 收案": ["Demo firm A · Intake", "デモ事務所 A · 受付"],
+  "模拟律所 B · 业务登记": ["Demo firm B · Registration", "デモ事務所 B · 登録"],
+  "阿里云百炼": ["Alibaba Cloud Model Studio", "Alibaba Cloud Model Studio"],
+  "智谱 GLM": ["Zhipu GLM", "Zhipu GLM"],
+  "使用自己的网关端口与访问凭据。可填 group/组名，实际服务方由网关决定。": [
+    "Use your gateway port and credentials. For groups, enter group/<name>. The gateway selects the provider.",
+    "ご自身のゲートウェイのポートと認証情報を使用します。group/グループ名 を指定できます。提供元はゲートウェイが決めます。"
+  ],
+  "优先使用 Responses，也可选择 Chat Completions。": [
+    "Responses is preferred. Chat Completions is also available.",
+    "Responses を推奨します。Chat Completions も選択できます。"
+  ],
+  "Claude Messages 接口。": ["Claude Messages API.", "Claude Messages API を使用します。"],
+  "使用 Google AI Studio 的 Gemini API。": [
+    "Uses the Gemini API from Google AI Studio.",
+    "Google AI Studio の Gemini API を使用します。"
+  ],
+  "兼容 Chat Completions。": ["Chat Completions compatible.", "Chat Completions 互換。"],
+  "北京地域通用入口。按业务空间与地域调整。": [
+    "Default Beijing endpoint. Adjust for your workspace and region.",
+    "北京リージョンの標準エンドポイントです。ワークスペースと地域に合わせて変更してください。"
+  ],
+  "月之暗面中国区的兼容接口。": [
+    "Moonshot AI compatible endpoint for China.",
+    "Moonshot AI の中国向け互換エンドポイント。"
+  ],
+  "智谱通用接口。编码套餐请核对应地址。": [
+    "General Zhipu endpoint. Check your endpoint if using a coding plan.",
+    "Zhipu の標準エンドポイントです。コーディングプランの場合は専用アドレスを確認してください。"
+  ],
+  "本机兼容接口。只在确认模型在本机运行后交办敏感内容。": [
+    "Local compatible endpoint. Confirm the model runs locally before sharing sensitive material.",
+    "ローカル互換エンドポイントです。機密情報を扱う前に端末内での実行を確認してください。"
+  ],
+  "可粘贴基础地址或完整调用地址。支持 HTTPS 或本机回环地址。": [
+    "Paste a base URL or full endpoint. Use HTTPS or a loopback address.",
+    "ベース URL または URL 全体を貼り付けてください。HTTPS とループバックアドレスに対応します。"
+  ],
+  "仅发现：尚无固定启动器": ["Detected only. No supported launcher yet.", "検出のみ。起動方法が未対応です。"],
+  "仅发现：不是可直接执行的文件或缺少执行权限。Windows 的 .cmd/.bat 不支持执行": [
+    "Detected only. Not executable or missing permission. Windows .cmd and .bat scripts are unsupported.",
+    "検出のみ。実行形式または実行権限を確認してください。Windows の .cmd と .bat は実行できません。"
+  ],
+  "仅发现：此目录未获准启动。Windows 的 .cmd/.bat 不支持执行。请安装到受支持的可信目录。": [
+    "Detected only. Install in a supported trusted directory. Windows .cmd and .bat scripts are unsupported.",
+    "検出のみ。この場所からは起動できません。許可された信頼できる場所にインストールしてください。Windows の .cmd と .bat は実行できません。"
+  ],
+  "外部程序有独立权限，可能联网。仅启用可信路径并逐次确认。Codex 忽略用户配置，不继承自定义 CODEX_HOME 或环境凭据，使用默认位置的认证，模型和服务来源可能不同于平时。脚本依赖的解释器及其他外部依赖不在程序指纹内，PATH 受限，可能无法启动。旧版本不支持参数时直接失败。": [
+    "External programs have their own permissions and may go online. Choose only trusted paths and confirm every run. Codex ignores user settings, custom CODEX_HOME and credentials from the environment. It uses the default sign-in location, so the model or provider may differ. The program fingerprint excludes interpreters and other dependencies. Restricted PATH may prevent startup. Older versions that lack the required flags will fail.",
+    "外部プログラムは独自の権限を持ち、通信することがあります。信頼できる場所のみを選び、実行のたびに確認してください。Codex はユーザー設定、カスタム CODEX_HOME、環境変数の認証情報を引き継ぎません。既定の場所の認証情報を使用するため、モデルや提供元が通常と異なる場合があります。実行ファイルの識別情報にはインタープリターや外部依存関係を含みません。PATH の制限で起動できない場合があります。必要な引数に未対応の旧版では失敗します。"
+  ],
+  "外部程序有独立权限，可能联网。仅启用可信路径并逐次确认。Claude 使用其默认登录来源，不继承环境凭据。用户、项目和本地设置及自定义扩展受到限制，但组织的受管策略及受管插件钩子仍可能生效。脚本依赖的解释器及其他外部依赖不在程序指纹内，PATH 受限，可能无法启动。旧版本不支持参数时直接失败。": [
+    "External programs have their own permissions and may go online. Choose only trusted paths and confirm every run. Claude uses its default sign-in source and ignores environment credentials. User, project and local settings and custom extensions are restricted. Managed policies and managed plugin hooks may still apply. The program fingerprint excludes interpreters and other dependencies. Restricted PATH may prevent startup. Older versions that lack the required flags will fail.",
+    "外部プログラムは独自の権限を持ち、通信することがあります。信頼できる場所のみを選び、実行のたびに確認してください。Claude は既定のログイン元を使用し、環境変数の認証情報を引き継ぎません。ユーザー、プロジェクト、ローカルの設定と独自の拡張は制限されます。組織の管理ポリシーとプラグインフックは適用される場合があります。実行ファイルの識別情報にはインタープリターや外部依存関係を含みません。PATH の制限で起動できない場合があります。必要な引数に未対応の旧版では失敗します。"
+  ]
+}

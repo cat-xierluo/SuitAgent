@@ -1,0 +1,289 @@
+{
+  "请填写专项名称。": ["Enter a project name.", "プロジェクト名を入力してください。"],
+  "字段名称不能为空。": ["Field names cannot be empty.", "項目名を入力してください。"],
+  "选项字段须填写不重复的选项。": [
+    "Enter unique options for each choice field.",
+    "選択項目には重複しない選択肢を入力してください。"
+  ],
+  "字段名重复，请给不同字段起不同的名称。": ["Field names must be unique.", "項目名が重複しています。"],
+  "每行都需要填写编号和标题。": [
+    "Each row needs a number and title.",
+    "各行に番号と件名を入力してください。"
+  ],
+  "专项已保存": ["Project saved", "プロジェクトを保存しました"],
+  "专项已创建": ["Project created", "プロジェクトを作成しました"],
+  "请先打开专项": ["Open a project first", "先にプロジェクトを開いてください"],
+  "请先保存专项中的修改，再导入。": [
+    "Save project changes before importing.",
+    "インポート前に変更を保存してください。"
+  ],
+  "正在保存，请稍后重试。": [
+    "Saving. Try again shortly.",
+    "保存中です。しばらくしてから再試行してください。"
+  ],
+  "清册已加入专项": ["List added to project", "一覧をプロジェクトに追加しました"],
+  "专项已变化，请保存并重新预览。": [
+    "The project changed. Save and preview again.",
+    "プロジェクトが変更されました。保存して再度プレビューしてください。"
+  ],
+  "批量更新已保存": ["Batch update saved", "一括更新を保存しました"],
+  "放弃未保存的专项修改？": ["Discard unsaved project changes?", "未保存の変更を破棄しますか？"],
+  "当前页有未保存的内容。取消后可以先保存或继续编辑。": [
+    "This page has unsaved changes. Cancel to save or continue editing.",
+    "未保存の変更があります。キャンセルして保存または編集を続けられます。"
+  ],
+  "另存专项清册": ["Save project list as", "プロジェクト一覧を別名で保存"],
+  "搜索案件或客户": ["Search cases or clients", "案件または依頼者を検索"],
+  "客户筛选": ["Filter by client", "依頼者で絞り込み"],
+  "全部客户": ["All clients", "すべての依頼者"],
+  "案件类型筛选": ["Filter by case type", "案件種別で絞り込み"],
+  "全选筛选结果": ["Select all filtered results", "絞り込み結果をすべて選択"],
+  "取消本次筛选": ["Deselect filtered results", "絞り込み結果の選択を解除"],
+  "未填客户": ["No client", "依頼者未入力"],
+  "案卷不可读": ["Case file unreadable", "案件ファイルを読み取れません"],
+  "没有符合条件的案件。": ["No matching cases.", "条件に合う案件はありません。"],
+  "专项管理": ["Project management", "プロジェクト管理"],
+  "建立专项": ["Create project", "プロジェクトを作成"],
+  "我的专项": ["My projects", "マイプロジェクト"],
+  "专项列表": ["Projects", "プロジェクト一覧"],
+  "请先保存配置": ["Save settings first", "先に設定を保存してください"],
+  "仅复制字段与节点，不带入案件、清册行和进度": [
+    "Copy fields and milestones only, without cases, rows or progress",
+    "項目と手続段階のみをコピーし、案件・行・進捗は引き継ぎません"
+  ],
+  "新建同类专项": ["Create similar project", "同様のプロジェクトを作成"],
+  "新建专项": ["New project", "新規プロジェクト"],
+  "返回表格": ["Back to table", "表に戻る"],
+  "配置专项": ["Project settings", "プロジェクト設定"],
+  "保存修改": ["Save changes", "変更を保存"],
+  "未保存的修改已保留，请先复制需要的内容。": [
+    "Unsaved changes remain. Copy anything you need first.",
+    "未保存の変更は保持されています。必要な内容を先にコピーしてください。"
+  ],
+  "可读取新版核对。": ["Reload the latest version to review.", "最新版を読み込んで確認できます。"],
+  "重新读取这个专项？": ["Reload this project?", "このプロジェクトを再読み込みしますか？"],
+  "将放弃本页未保存的修改，读取最新版。": [
+    "Discard unsaved changes and load the latest version.",
+    "未保存の変更を破棄し、最新版を読み込みます。"
+  ],
+  "放弃草稿并重新读取": ["Discard draft and reload", "下書きを破棄して再読み込み"],
+  "正在管理的专项": ["Active projects", "管理中のプロジェクト"],
+  "按客户或案型，建立自己的案件表": [
+    "Create a case list by client or case type",
+    "依頼者や案件種別ごとに一覧を作成"
+  ],
+  "打开专项即可核对进度，也可以沿用它的配置承接下一批。": [
+    "Open a project to review progress or reuse its settings for the next batch.",
+    "プロジェクトを開いて進捗を確認したり、設定を次の案件に引き継げます。"
+  ],
+  "选择一批已有案件，或导入客户清册。每张表都有独立的字段和办理节点。": [
+    "Select existing cases or import a client list. Each table has its own fields and milestones.",
+    "既存案件を選ぶか、依頼者の一覧をインポートします。各表に独自の項目と手続段階を設定できます。"
+  ],
+  "用银行模板开始": ["Start with bank template", "銀行用テンプレートで開始"],
+  "新建空白专项": ["New blank project", "空のプロジェクトを作成"],
+  "不限客户": ["All clients", "依頼者の指定なし"],
+  "不限类型": ["All types", "種別の指定なし"],
+  "虚构示例": ["Fictional example", "架空の例"],
+  "事项": ["Matter", "事項"],
+  "关联案卷": ["Linked case file", "関連案件ファイル"],
+  "先留缺卷行，收到材料后再关联。专项办结和案卷归档分别管理。": [
+    "Leave an unlinked row and link it after receiving the documents. Project completion and case archiving are separate.",
+    "資料を受け取るまで未関連の行を残せます。プロジェクトの完了と案件の保管は別々に管理します。"
+  ],
+  "去总表选案": ["Select cases", "案件一覧で選択"],
+  "专项信息": ["Project details", "プロジェクト情報"],
+  "客户与类型用于说明范围，案件可手动选择。": [
+    "Client and type describe the scope. Cases can be selected manually.",
+    "依頼者と種別は対象範囲の表示用です。案件は手動で選べます。"
+  ],
+  "银行模板": ["Bank template", "銀行用テンプレート"],
+  "空白表": ["Blank table", "空の表"],
+  "专项名称": ["Project name", "プロジェクト名"],
+  "例如：银行批量案件": ["E.g. bank case batch", "例：銀行案件の一括管理"],
+  "客户范围": ["Client scope", "依頼者の範囲"],
+  "案件类型": ["Case type", "案件種別"],
+  "不限": ["Any", "指定なし"],
+  "专项类型": ["Project type", "プロジェクト種別"],
+  "自定义，例如不良资产": ["Custom, e.g. non-performing assets", "自由入力（例：不良債権）"],
+  "选择已有案件": ["Select existing cases", "既存案件を選択"],
+  "可先不选；创建后可添加缺卷行或继续关联。": [
+    "You can add unlinked rows or link cases after creation.",
+    "後から未関連の行を追加したり、案件を関連付けたりできます。"
+  ],
+  "新建案卷": ["New case file", "案件ファイルを作成"],
+  "创建中…": ["Creating…", "作成中…"],
+  "创建专项": ["Create project", "プロジェクトを作成"],
+  "有未保存修改": ["Unsaved changes", "未保存の変更あり"],
+  "专项与字段配置": ["Project and field settings", "プロジェクトと項目の設定"],
+  "隐藏字段会保留数据。已保存的字段如需换类型，请新建字段并隐藏旧列。修改必经规则前请先重开已办结行并保存。": [
+    "Hidden fields retain their data. To change a saved field type, create a new field and hide the old one. Reopen and save completed rows before changing required milestones.",
+    "非表示にしてもデータは保持されます。保存済み項目の種類を変えるには、新しい項目を作成し、旧列を非表示にしてください。必須条件の変更前に完了行を再開して保存してください。"
+  ],
+  "已保存或已填值的字段保留原类型，可新建替代字段": [
+    "Saved or populated fields retain their type; create a replacement field",
+    "保存済みまたは値のある項目は種類を変更できません。代わりの項目を作成してください"
+  ],
+  "选项（每行一个）": ["Options (one per line)", "選択肢（1行に1つ）"],
+  "节点要求": ["Milestone requirement", "手続段階の要件"],
+  "请先重开已办结行": ["Reopen completed rows first", "先に完了行を再開してください"],
+  "仅提醒": ["Reminder only", "リマインダーのみ"],
+  "必经": ["Required", "必須"],
+  "添加字段或节点": ["Add field or milestone", "項目または手続段階を追加"],
+  "搜索清册": ["Search list", "一覧を検索"],
+  "搜索编号、标题或内容": ["Search number, title or content", "番号・件名・内容を検索"],
+  "筛选清册": ["Filter list", "一覧を絞り込み"],
+  "全部行": ["All rows", "すべての行"],
+  "缺卷 / 不可用": ["Unlinked / unavailable", "未関連 / 利用不可"],
+  "待完成必经节点": ["Required milestones pending", "必須段階が未完了"],
+  "添加已有案件": ["Add existing cases", "既存案件を追加"],
+  "缺卷行": ["Unlinked row", "未関連の行"],
+  "请先保存修改": ["Save changes first", "先に変更を保存してください"],
+  "清册换版或批量更新": ["Replace list version or batch update", "一覧の版更新または一括更新"],
+  "查看和冻结历次报送": ["View and freeze past reports", "過去の報告を表示・確定"],
+  "将本次筛选的所有页另存为 Excel": [
+    "Save all filtered pages as Excel",
+    "絞り込み結果の全ページを Excel で保存"
+  ],
+  "导出筛选结果的全部页，仅含编号、标题和可见字段。保留文本原值，完成的节点标为 done。请核对列内容，隐藏列、原案进度和路径不会导出。": [
+    "Export all filtered pages with numbers, titles and visible fields. Text is preserved and completed milestones are marked done. Check the columns; hidden fields, case progress and paths are excluded.",
+    "絞り込み結果の全ページから番号・件名・表示項目を出力します。テキストは原文のまま、完了した段階は done と表示します。非表示の列、案件の進捗、パスは出力されません。列の内容を確認してください。"
+  ],
+  "导出 Excel": ["Export Excel", "Excel にエクスポート"],
+  "同一案卷可以在不同清册行出现。": [
+    "A case file can appear in multiple rows.",
+    "同じ案件ファイルを複数の行に表示できます。"
+  ],
+  "清册编号": ["List number", "一覧番号"],
+  "清册标题": ["List title", "一覧の件名"],
+  "案卷进度": ["Case progress", "案件の進捗"],
+  "项目行": ["Project row", "プロジェクト行"],
+  "填写标题": ["Enter title", "件名を入力"],
+  "选择案卷": ["Select case file", "案件ファイルを選択"],
+  "原关联不可用": ["Original link unavailable", "元の関連付けは利用できません"],
+  "未关联": ["Unlinked", "未関連"],
+  "未关联（缺卷）": ["Unlinked (no file)", "未関連（ファイルなし）"],
+  "暂无程序进度": ["No procedure progress yet", "手続の進捗はまだありません"],
+  "关联不可用": ["Link unavailable", "関連付けは利用できません"],
+  "待关联": ["Awaiting link", "関連付け待ち"],
+  "待完成": ["Pending", "未完了"],
+  "待提醒": ["Reminder pending", "リマインダー待ち"],
+  "未填写": ["Not entered", "未入力"],
+  "重开待保存": ["Reopened; save pending", "再開後の保存待ち"],
+  "可办结": ["Ready to complete", "完了可能"],
+  "请先保存重开": ["Save the reopening first", "再開を先に保存してください"],
+  "重开这行？": ["Reopen this row?", "この行を再開しますか？"],
+  "办结这行？": ["Complete this row?", "この行を完了しますか？"],
+  "重开": ["Reopen", "再開"],
+  "办结": ["Complete", "完了"],
+  "没有符合筛选条件的行。": ["No rows match the filters.", "条件に合う行はありません。"],
+  "尚无清册行，添加案件或留一行缺卷。": [
+    "No list rows yet. Add a case or an unlinked row.",
+    "一覧行がありません。案件または未関連の行を追加してください。"
+  ],
+  "左右滑动查看全部字段。专项办结与案卷结案相互独立。": [
+    "Scroll horizontally to see all fields. Completing a project is separate from closing a case.",
+    "横にスクロールすると全項目を確認できます。プロジェクトの完了と案件の終結は別々です。"
+  ],
+  "查找要关联的案卷": ["Find a case file to link", "関連付ける案件ファイルを検索"],
+  "保留缺卷，不关联": ["Leave unlinked", "未関連のままにする"],
+  "最多显示前 100 件，请输入关键词缩小范围。": [
+    "Showing up to 100 cases. Enter keywords to narrow the results.",
+    "最大100件を表示します。キーワードで絞り込んでください。"
+  ],
+  "编号“{code}”重复。": ["Number “{code}” is duplicated.", "番号「{code}」が重複しています。"],
+  "“{code}”的“{field}”须为十进制数字。": [
+    "“{field}” in “{code}” must be a decimal number.",
+    "「{code}」の「{field}」は十進数で入力してください。"
+  ],
+  "“{code}”的“{field}”须为最多两位小数的金额。": [
+    "“{field}” in “{code}” must be an amount with at most two decimal places.",
+    "「{code}」の「{field}」は小数点以下2桁以内の金額で入力してください。"
+  ],
+  "“{code}”的“{field}”日期无效。": [
+    "“{field}” in “{code}” has an invalid date.",
+    "「{code}」の「{field}」の日付が無効です。"
+  ],
+  "“{code}”的“{field}”不在选项中。": [
+    "“{field}” in “{code}” is not an available option.",
+    "「{code}」の「{field}」は選択肢にありません。"
+  ],
+  "“{code}”的“{field}”节点值无效。": [
+    "“{field}” in “{code}” has an invalid milestone value.",
+    "「{code}」の「{field}」の手続段階の値が無効です。"
+  ],
+  "“{code}”尚有必经节点未完成，请先重开。": [
+    "“{code}” has incomplete required milestones. Reopen it first.",
+    "「{code}」には未完了の必須段階があります。先に再開してください。"
+  ],
+  "专项列表读取失败，修订待核对。{error}": [
+    "Could not load projects; revisions need review. {error}",
+    "プロジェクト一覧を読み込めません。版の確認が必要です。{error}"
+  ],
+  "读取专项失败：{error}": ["Could not load project: {error}", "プロジェクトを読み込めません：{error}"],
+  "保存未完成。修改保留在本页。{error}": [
+    "Save failed. Changes remain on this page. {error}",
+    "保存できませんでした。変更はこのページに保持されています。{error}"
+  ],
+  "创建未完成：{error}。可原样重试；若结果不确定，请先核对专项列表，避免重复创建。": [
+    "Creation failed: {error}. Retry unchanged. If the result is uncertain, check the project list first to avoid duplicates.",
+    "作成できませんでした：{error}。同じ内容で再試行できます。結果が不明な場合は、重複を避けるため先に一覧を確認してください。"
+  ],
+  "导入未完成：{error}。导入内容仍可重试。": [
+    "Import failed: {error}. You can retry the import.",
+    "インポートできませんでした：{error}。再試行できます。"
+  ],
+  "导出未完成。{error}": ["Export failed. {error}", "エクスポートできませんでした。{error}"],
+  "已另存 {n} 行专项数据": ["Saved {n} project rows", "プロジェクトの {n} 行を保存しました"],
+  "已选 {n} 件": ["{n} selected", "{n} 件選択中"],
+  "已有修订 {latest}，本页仍为修订 {current}。": [
+    "Revision {latest} is available; this page is still on revision {current}.",
+    "版 {latest} が利用可能です。このページは版 {current} のままです。"
+  ],
+  "已办结 {n} 行": ["{n} rows completed", "{n} 行完了"],
+  "{n} 行": ["{n} rows", "{n} 行"],
+  "{n} 缺卷": ["{n} unlinked", "未関連 {n} 件"],
+  "{n} 已办结": ["{n} completed", "完了 {n} 件"],
+  "银行批量清册": ["Bank case list", "銀行案件一覧"],
+  "3 宗 · 1 宗缺卷": ["3 cases · 1 unlinked", "3 件・未関連 1 件"],
+  "委托金额": ["Engagement amount", "委任金額"],
+  "立案 · 必经": ["Filing · Required", "立件・必須"],
+  "核对回单 · 提醒": ["Check receipt · Reminder", "受領証の確認・リマインダー"],
+  "沿用「{name}」的字段、选项和节点。请重新选择案件，旧清册与进度均不带入。": [
+    "Reuse fields, options and milestones from “{name}”. Select cases again; the old list and progress are excluded.",
+    "「{name}」の項目・選択肢・手続段階を引き継ぎます。案件を選び直してください。旧一覧と進捗は引き継ぎません。"
+  ],
+  "沿用 {n} 个字段": ["Reuse {n} fields", "{n} 項目を引き継ぐ"],
+  "修订 {n}": ["Revision {n}", "版 {n}"],
+  "{rows} 行 · {missing} 缺卷或案卷不可用 · {blocked} 待完成必经节点 · {closed} 已办结": [
+    "{rows} rows · {missing} unlinked or unavailable · {blocked} required milestones pending · {closed} completed",
+    "{rows} 行・未関連または利用不可 {missing} 件・必須段階未完了 {blocked} 件・完了 {closed} 件"
+  ],
+  "字段{n}名称": ["Field {n} name", "項目 {n} の名前"],
+  "{name}类型": ["{name} type", "{name} の種類"],
+  "上移{name}": ["Move {name} up", "{name} を上に移動"],
+  "下移{name}": ["Move {name} down", "{name} を下に移動"],
+  "{code}关联案卷": ["Link case file for {code}", "{code} の案件ファイルを関連付け"],
+  "待完成 {n} 项": ["{n} pending", "未完了 {n} 件"],
+  "先完成：{fields}": ["Complete first: {fields}", "先に完了：{fields}"],
+  "显示 {shown} / {total} 行": ["Showing {shown} / {total} rows", "{shown} / {total} 行を表示"],
+  "导出 {n} 行专项数据？": ["Export {n} project rows?", "プロジェクトの {n} 行をエクスポートしますか？"],
+  "添加所选 {n} 件": ["Add {n} selected", "選択した {n} 件を追加"],
+  "原关联不可用：{id}": ["Original link unavailable: {id}", "元の関連付けは利用できません：{id}"],
+  "{code} · {name}。仅改变专项状态，保存修改后生效。": [
+    "{code} · {name}. Only the project status changes, after saving.",
+    "{code} · {name}。プロジェクトの状態のみが変わり、保存後に反映されます。"
+  ],
+  "第 {page} / {total} 页": ["Page {page} / {total}", "{page} / {total} ページ"],
+  "关联案卷 · {code}": ["Link case file · {code}", "案件ファイルの関連付け · {code}"],
+  "需核验": ["Needs review", "要確認"],
+  "第 {line} 行超过 {max} 列。": [
+    "Line {line} exceeds {max} columns.",
+    "{line} 行目は {max} 列を超えています。"
+  ],
+  "最多导入 {max} 行数据。": ["Import up to {max} data rows.", "インポートできるデータは最大 {max} 行です。"],
+  "第 {line} 行有 {columns} 列，表头有 {headers} 列，请检查分隔符或引号。": [
+    "Line {line} has {columns} columns; the header has {headers}. Check delimiters or quotes.",
+    "{line} 行目は {columns} 列、見出しは {headers} 列です。区切り文字または引用符を確認してください。"
+  ]
+}

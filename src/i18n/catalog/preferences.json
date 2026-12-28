@@ -1,0 +1,499 @@
+{
+  "关于": ["About", "アプリ情報"],
+  "在一个工作区管理案件、查阅卷宗，和助理一起推进工作。": [
+    "Manage cases, review files and work with your assistants in one workspace.",
+    "一つのワークスペースで案件と記録を管理し、アシスタントと一緒に業務を進められます。"
+  ],
+  "开源许可与署名": ["Licenses and credits", "ライセンスとクレジット"],
+  "你可以按许可条款使用、修改和再分发本软件。软件按原样提供，不附带担保。": [
+    "You may use, modify and redistribute this software under its license. It is provided as is, without warranty.",
+    "ライセンスに従って本ソフトウェアを使用、変更、再配布できます。本ソフトウェアは無保証で現状のまま提供されます。"
+  ],
+  "软件更新": ["Software updates", "ソフトウェア更新"],
+  "检查更新": ["Check for updates", "更新を確認"],
+  "正在检查…": ["Checking…", "確認中…"],
+  "试用版只核对本机发布清单。不会联网、下载或安装。": [
+    "This preview checks a local release index only. No network requests, downloads or installation.",
+    "試用版はローカルのリリース一覧のみを確認します。通信、ダウンロード、インストールは行いません。"
+  ],
+  "本机发布清单与当前版本 v{version} 一致。": [
+    "The local index matches this version, v{version}.",
+    "ローカルのリリース一覧と現在のバージョン v{version} は一致しています。"
+  ],
+  "本机清单列有新版 v{version}。请核对对应的试用包后手动更新。": [
+    "The local index lists v{version}. Check the preview package before updating manually.",
+    "ローカルの一覧に新版 v{version} があります。試用パッケージを確認し、手動で更新してください。"
+  ],
+  "本机清单中的 v{version} 比当前版本旧。": [
+    "The local index lists an older version, v{version}.",
+    "ローカルの一覧の v{version} は現在のバージョンより古いものです。"
+  ],
+  "没有找到 SuitAgent-latest.json。请保留试用包的目录结构，或将清单放在独立应用旁再检查。": [
+    "SuitAgent-latest.json was not found. Keep the preview folder structure or place the index beside the standalone app and try again.",
+    "SuitAgent-latest.json が見つかりません。試用版のフォルダ構成を保つか、単体アプリと同じ場所に一覧を置いて再試行してください。"
+  ],
+  "本机发布清单不适用于此平台，无法判断是否有更新。": [
+    "The local index does not cover this platform. Update status is unknown.",
+    "ローカルの一覧はこの環境に対応していないため、更新の有無を確認できません。"
+  ],
+  "无法核对清单。请确认它是 SuitAgent 桌面版的完整发布清单。": [
+    "Cannot verify the index. Check that it is a complete SuitAgent desktop release index.",
+    "一覧を確認できません。SuitAgent デスクトップ版の完全なリリース一覧か確認してください。"
+  ],
+  "未能读取本机发布清单，请稍后重试。": [
+    "Could not read the local release index. Try again later.",
+    "ローカルのリリース一覧を読み込めません。しばらくしてから再試行してください。"
+  ],
+  "关于作者": ["About the author", "作者について"],
+  "杨卫薪律师": ["Yang Weixin, Lawyer", "楊衛薪 弁護士"],
+  "从律师日常办案出发，设计和开发法律 AI 工具。SuitAgent 源于整理案卷、跟进案件和复核文书的实际需要。": [
+    "I build legal AI tools inspired by my practice. SuitAgent grew out of the daily work of organizing files, tracking cases and reviewing drafts.",
+    "弁護士としての経験をもとに、法律実務のための AI ツールを開発しています。SuitAgent は、記録の整理や進捗管理、書面の確認といった日々の業務から生まれました。"
+  ],
+  "在浏览器中打开作者的 GitHub 主页": [
+    "Open the author’s GitHub profile in your browser",
+    "ブラウザで作者の GitHub プロフィールを開く"
+  ],
+  "无法打开浏览器。请复制上方地址，手动访问。": [
+    "Could not open your browser. Copy the address above to open it manually.",
+    "ブラウザを開けません。上のアドレスをコピーして手動で開いてください。"
+  ],
+  " · 已办结": [" · Completed", " · 完了"],
+  " · 当前绑定": [" · Connected", " · 接続中"],
+  " · 本机模拟，不向外部系统发送": [
+    " · Local simulation; nothing is sent externally",
+    " · ローカル演習。外部システムには送信しません"
+  ],
+  "Agent 首页": ["Agent home", "Agent ホーム"],
+  "命令目录": ["CATALOG", "一覧"],
+  "准备工作": ["SETUP", "準備"],
+  "MCP 启动方法见「设置 → 外部办理」。撤销授权不会删除已准备的单据。": [
+    "See Settings → External services for MCP setup. Revoking access does not delete prepared forms.",
+    "MCP の起動方法は「設定 → 外部手続き」を参照してください。権限を取り消しても準備済みの票は削除されません。"
+  ],
+  "{count} 份 · 案卷 v{revision} · {expires} 到期": [
+    "{count} files · Case v{revision} · Expires {expires}",
+    "{count} 件 · 案件 v{revision} · {expires} 期限"
+  ],
+  "{name} 参数说明": ["{name} parameters", "{name} の引数"],
+  "{n} 份未核验": ["{n} unverified", "{n} 件未確認"],
+  "{n} 小时": ["{n} hours", "{n} 時間"],
+  "{n} 项命令": ["{n} commands", "コマンド {n} 件"],
+  "{n} 项已跳过": ["{n} skipped", "{n} 件スキップ"],
+  "{n} 项结果": ["{n} results", "検索結果 {n} 件"],
+  "。不要粘贴到聊天中。收起后无法找回。": [
+    ". Do not paste it into a chat. It cannot be recovered after closing.",
+    "に設定してください。チャットに貼り付けないでください。閉じると再表示できません。"
+  ],
+  "。用": [". Pass", "。"],
+  "「{name}」已放回侧栏": ["“{name}” returned to the sidebar", "「{name}」をサイドバーに戻しました"],
+  "「{name}」已移入「更多」": ["“{name}” moved to More", "「{name}」を「その他」に移しました"],
+  "下方命令已使用程序路径。": [
+    "The commands below use the executable path.",
+    "以下のコマンドには実行ファイルのパスが設定されています。"
+  ],
+  "专项清册": ["Project register", "プロジェクト台帳"],
+  "业务导航": ["Navigation", "業務ナビゲーション"],
+  "个人日程": ["Personal calendar", "個人予定"],
+  "交接有效期": ["Handoff validity", "引き継ぎの有効期間"],
+  "交给外部助理": ["Delegate to an external assistant", "外部アシスタントに委任"],
+  "仅此程序 · 已选 {n} 份材料 · {target}。助理可提议相对方、范围和费用。不会看到原文或文件名，也不能替你提交。": [
+    "This proceeding only · {n} materials selected · {target}. The assistant may suggest the counterparty, scope and fees. It cannot see original text or file names, or submit on your behalf.",
+    "この手続きのみ · 資料 {n} 件を選択 · {target}。アシスタントは相手方、範囲、費用を提案できます。原文やファイル名の閲覧、代理提出はできません。"
+  ],
+  "仅表示模拟收件，正式立案状态不变。": [
+    "This is only a simulated receipt; formal filing status is unchanged.",
+    "模擬受領のみを示します。正式な受付状況は変わりません。"
+  ],
+  "仅限准备": ["Preparation only", "準備のみ"],
+  "传入 JSON 对象。包内附 Python 和 Node 客户端。": [
+    "to pass a JSON object. Python and Node clients are bundled.",
+    "で JSON オブジェクトを渡します。Python と Node のクライアントが付属します。"
+  ],
+  "使用提示": ["Tips", "使用上の注意"],
+  "使用演示区。去掉它会使用个人工作区。演示区的服务请求仍可能真实发送并产生费用。": [
+    "uses the demo workspace. Without it, the personal workspace is used. Service requests in the demo may still be sent and incur charges.",
+    "でデモワークスペースを使用します。省略すると個人ワークスペースを使用します。デモでもサービスへの要求は実際に送信され、料金が発生する場合があります。"
+  ],
+  "使用说明": ["Instructions", "使用方法"],
+  "例如，先列出需要核实的事实": [
+    "For example, list facts to verify first",
+    "例：最初に確認が必要な事実を列挙する"
+  ],
+  "侧栏": ["Sidebar", "サイドバー"],
+  "侧栏与导航": ["Navigation", "サイドバー"],
+  "保存中": ["Saving", "保存中"],
+  "保存失败。{error}。输入已保留，可重新载入最新岗位": [
+    "Could not save. {error}. Your edits are preserved; reload the latest role.",
+    "保存できません。{error}。入力は保持されています。最新の役割を再読み込みできます。"
+  ],
+  "保存岗位": ["Save role", "役割を保存"],
+  "保留原单": ["Keep form", "元の票を保持"],
+  "保留输入": ["Keep edits", "入力を保持"],
+  "先核对任务、服务记录或请求回执，再决定是否重试。不要自动重复发送。": [
+    "Check the task, service log or receipt before retrying. Do not resend automatically.",
+    "再試行する前にタスク、サービス記録、要求の受領記録を確認してください。自動で再送しないでください。"
+  ],
+  "先用": ["First use", "最初に"],
+  "全部": ["All", "すべて"],
+  "关闭并撤销提醒": ["Disable and cancel reminders", "通知を無効にして取り消す"],
+  "写入": ["Write", "書き込み"],
+  "准备于 {date}": ["Prepared {date}", "準備日時 {date}"],
+  "凭证仅本次显示。请放入助理受保护的": [
+    "This credential is shown only once. Put it in the assistant’s protected",
+    "資格情報は今回のみ表示されます。アシスタントの保護された"
+  ],
+  "切换到个人工作区": ["Switch to personal workspace", "個人ワークスペースに切り替え"],
+  "切换到演示工作区": ["Switch to demo workspace", "デモワークスペースに切り替え"],
+  "切换后旧授权和待确认的单据失效，切回原服务也需重新授权和准备。已模拟收件的单据仍按原目标查回。": [
+    "Switching invalidates prior access and pending forms. Returning to the original service requires new authorization and preparation. Simulated receipts remain available from their original destination.",
+    "切り替えると以前の権限と確認待ちの票は無効になります。元に戻す場合も再認可と準備が必要です。模擬受領済みの票は元の接続先で確認できます。"
+  ],
+  "刷新授权和办理单": ["Refresh access and forms", "権限と手続票を更新"],
+  "办理号 · {id}": ["Filing number · {id}", "手続番号 · {id}"],
+  "办理目标": ["Destination", "手続先"],
+  "助理名称": ["Assistant name", "アシスタント名"],
+  "助理岗位": ["Assistant roles", "アシスタント"],
+  "区分数据": ["Separate data", "データを区別"],
+  "协议 v1": ["Protocol v1", "プロトコル v1"],
+  "原有演练单与回执继续可用": [
+    "Existing simulation forms and receipts remain available",
+    "既存の演習票と受領記録は引き続き利用できます"
+  ],
+  "原案已变化，请撤销原单后重新核对。": [
+    "The case has changed. Cancel the original form and check again.",
+    "元の案件が変更されました。元の票を取り消して再確認してください。"
+  ],
+  "原案已变化，请重新选件并复核。": [
+    "The case has changed. Reselect and review the files.",
+    "元の案件が変更されました。資料を選び直して確認してください。"
+  ],
+  "取消修改": ["Discard changes", "変更を破棄"],
+  "受托 Agent 授权": ["Delegated agent access", "受託エージェントの権限"],
+  "受托授权": ["Delegated access", "受託権限"],
+  "受托调用": ["Delegated calls", "受託呼び出し"],
+  "受托进程使用": ["Delegated processes use", "受託プロセスは"],
+  "可深度核验后重新选件。": ["Run a deep scan to select files again.", "詳細確認後、資料を選び直せます。"],
+  "启动参数": ["Launch arguments", "起動引数"],
+  "启用系统提醒": ["Enable system reminders", "システム通知を有効にする"],
+  "命令分组": ["Command groups", "コマンドグループ"],
+  "命令列表": ["Command list", "コマンド一覧"],
+  "命令参考": ["Command reference", "コマンドリファレンス"],
+  "和操作名，例如": ["and the operation name, for example", "と操作名を固定してください。例："],
+  "回执": ["Receipt", "受領記録"],
+  "在助理的受保护环境中配置": [
+    "Set in the assistant’s protected environment:",
+    "アシスタントの保護された環境に設定："
+  ],
+  "在本机试用两套不同的律所接口。只核对虚构编号，不读取真实账户或外发案卷。": [
+    "Try two local law firm interfaces using fictional IDs. No real accounts or case files are accessed or sent.",
+    "架空の番号を使って2種類の法律事務所向けインターフェースをローカルで試します。実際のアカウントや案件資料にはアクセスせず、外部にも送信しません。"
+  ],
+  "在演示案的「委托管理 → 律所收案演练」中选好程序和材料，展开「交给外部助理」生成短期凭证。每份授权只能准备一张核对单。本人确认收件，回执另行登记。": [
+    "In the demo case, select a proceeding and materials under Engagement → Law firm intake simulation. Expand “Delegate to an external assistant” to create a short-lived credential. Each grant permits one checklist. You confirm intake; the receipt is recorded separately.",
+    "デモ案件の「委任管理 → 法律事務所の案件受付演習」で手続きと資料を選び、「外部アシスタントに委任」を開いて短期の資格情報を作成します。各権限で準備できる確認票は1件です。受領は本人が確認し、受領記録は別途登録します。"
+  ],
+  "在系统终端的 PowerShell 运行包内 CLI。": [
+    "Run the bundled CLI in PowerShell.",
+    "PowerShell で付属の CLI を実行します。"
+  ],
+  "在系统终端运行包内 CLI。": [
+    "Run the bundled CLI in a system terminal.",
+    "システムのターミナルで付属の CLI を実行します。"
+  ],
+  "在终端中查询能力，用脚本接续工作。": [
+    "Inspect capabilities in the terminal and continue work with scripts.",
+    "ターミナルで機能を確認し、スクリプトで作業を続けます。"
+  ],
+  "复制": ["Copy", "コピー"],
+  "复制{label}": ["Copy {label}", "{label}をコピー"],
+  "复核草稿": ["Review draft", "下書きを確認"],
+  "外部办理": ["External services", "外部手続"],
+  "外部助理准备的演练单 · 请本人核实相对方、委托范围与金额。": [
+    "Prepared by an external assistant · Please verify the counterparty, scope and amount.",
+    "外部アシスタントが作成した演習票 · 相手方、委任範囲、金額を本人が確認してください。"
+  ],
+  "如案管助理": ["E.g. case management assistant", "例：案件管理アシスタント"],
+  "委托人": ["Client", "依頼者"],
+  "委托范围": ["Scope of engagement", "委任範囲"],
+  "客户": ["Client", "依頼者"],
+  "导出": ["Export", "エクスポート"],
+  "将{name}放回侧栏": ["Return {name} to sidebar", "{name}をサイドバーに戻す"],
+  "将{name}移入更多": ["Move {name} to More", "{name}を「その他」に移動"],
+  "将回执记入原案": ["Record receipt in case", "受領記録を元の案件に記録"],
+  "尚未记入原案": ["Not yet recorded in case", "元の案件には未記録"],
+  "岗位偏好": ["Role preferences", "役割の設定"],
+  "岗位名称": ["Role name", "役割名"],
+  "岗位已保存": ["Role saved", "役割を保存しました"],
+  "岗位已在别处更新。当前输入仍在，请先重新载入最新岗位再编辑。": [
+    "This role was updated elsewhere. Your edits are preserved; reload the latest role before editing.",
+    "役割が別の場所で更新されました。入力内容は保持されています。最新の役割を再読み込みしてください。"
+  ],
+  "岗位设置": ["Role settings", "役割設定"],
+  "工作偏好": ["Work preferences", "業務の設定"],
+  "工作区位置": ["Workspace location", "ワークスペースの場所"],
+  "工作区环境变量": ["Workspace environment variable", "ワークスペースの環境変数"],
+  "已启用": ["Enabled", "有効"],
+  "已将 CLI 所在目录加入 PATH 后，可用短命令": [
+    "After adding the CLI folder to PATH, use",
+    "CLI のフォルダーを PATH に追加した後は、短いコマンド"
+  ],
+  "已排入 {scheduled} 项　待核 {pending} 项": [
+    "Scheduled: {scheduled} · To check: {pending}",
+    "予約済み：{scheduled} 件　要確認：{pending} 件"
+  ],
+  "已排入系统，尚未核实送达": ["Scheduled; delivery not verified", "予約済み・配信未確認"],
+  "已撤销的办理单 · {n}": ["Cancelled forms · {n}", "取り消し済み手続票 · {n}"],
+  "已核对本次收件方、程序、费用与所选版本": [
+    "I have checked the recipient, proceeding, fees and selected versions",
+    "今回の受付先、手続き、費用、選択したバージョンを確認しました"
+  ],
+  "已登记模拟回执，正式立案状态不变": [
+    "Simulated receipt recorded; formal filing status is unchanged",
+    "模擬受領記録を登録しました。正式な受付状況は変わりません"
+  ],
+  "已登记至工作记录": ["Recorded in work log", "業務記録に登録済み"],
+  "已绑定。请在案内核对收件方，旧回执仍按原办理号查回。": [
+    "Connected. Check the recipient in the case; use the original filing number for earlier receipts.",
+    "接続しました。案件内で受付先を確認してください。以前の受領記録は元の手続番号で確認できます。"
+  ],
+  "已连接 · 协议 {protocol}": ["Connected · Protocol {protocol}", "接続済み · プロトコル {protocol}"],
+  "已选 {n} / 6": ["Selected {n} / 6", "選択済み {n} / 6"],
+  "已隐藏": ["Hidden", "非表示"],
+  "开始使用": ["Get started", "はじめに"],
+  "当前桌面位于个人区。以下查询示例使用演示区。": [
+    "The desktop is in your personal workspace. The examples below use demo data.",
+    "現在のデスクトップは個人ワークスペースです。以下の照会例はデモデータを使用します。"
+  ],
+  "当前桌面位于演示区。以下查询示例使用演示区。": [
+    "The desktop is in the demo workspace. The examples below use demo data.",
+    "現在のデスクトップはデモです。以下の照会例はデモデータを使用します。"
+  ],
+  "待本人确认": ["Awaiting your confirmation", "本人の確認待ち"],
+  "待检查": ["Needs checking", "要確認"],
+  "律所收案": ["Law firm intake", "法律事務所の案件受付"],
+  "律所收案演练": ["Law firm intake simulation", "法律事務所の案件受付演習"],
+  "必填": ["Required", "必須"],
+  "恢复草稿": ["Restore draft", "下書きを復元"],
+  "或": ["or", "または"],
+  "所有入口都在侧栏。可以把不常用的移到这里。": [
+    "All features are in the sidebar. Move less-used ones here.",
+    "すべての機能がサイドバーにあります。使用頻度の低い機能をここに移せます。"
+  ],
+  "打开目录": ["Open folder", "フォルダーを開く"],
+  "打开终端": ["Open a terminal", "ターミナルを開く"],
+  "找不到该岗位，原有输入已保留": [
+    "Role not found; your edits are preserved",
+    "役割が見つかりません。入力内容は保持されています"
+  ],
+  "把常用功能留在侧栏，其余可以从「更多」打开。只对当前工作区生效。": [
+    "Keep frequently used features in the sidebar; open the rest from More. Applies only to this workspace.",
+    "よく使う機能をサイドバーに残し、他は「その他」から開きます。現在のワークスペースのみに適用されます。"
+  ],
+  "按原号查回执": ["Check receipt by original number", "元の番号で受領記録を確認"],
+  "按日程指定的提醒时间，以及在办程序的到期日、回看日早上 9 点安排。通知隐藏案名与客户。退出后仅已排入系统的提醒有效，外部变更需要重新打开桌面核对。": [
+    "Reminders are scheduled at the specified time and at 9 a.m. on due and review dates for open proceedings. Notifications hide case and client names. After closing, only scheduled reminders remain active; reopen the app to check external changes.",
+    "予定の通知時刻と、進行中の手続きの期限日・確認日の午前9時に通知します。案件名と顧客名は表示されません。終了後は予約済みの通知のみ有効です。外部の変更はアプリを開き直して確認してください。"
+  ],
+  "按案件查看、授予或撤销读取与登记权限": [
+    "View, grant or revoke case access",
+    "案件ごとに閲覧・記録権限を確認、付与、取り消し"
+  ],
+  "按案内路径查找": ["Search by case path", "案件内のパスで検索"],
+  "授权记录 {n} 项": ["{n} access records", "権限記録 {n} 件"],
+  "提醒状态待核": ["Reminder status needs checking", "通知状態の確認が必要です"],
+  "搜索命令": ["Search commands", "コマンドを検索"],
+  "搜索命令或字段": ["Search commands or fields", "コマンドまたは項目を検索"],
+  "撤销此单": ["Cancel form", "この票を取り消す"],
+  "收件待核": ["Receipt needs checking", "受領要確認"],
+  "收件结果待核。请用原办理号查询，不能重复提交。": [
+    "Receipt status is unknown. Check the original filing number; do not resubmit.",
+    "受領結果は未確認です。元の手続番号で確認し、再送信しないでください。"
+  ],
+  "收案目标": ["Intake destination", "受付先"],
+  "收案程序": ["Intake proceeding", "受付手続き"],
+  "收起入口不影响提醒、权限或助理任务。启动时仍从 Agent 首页开始。": [
+    "Hiding a feature does not affect reminders, permissions or assistant tasks. The app still opens on Agent home.",
+    "入口を非表示にしても通知、権限、アシスタントのタスクには影響しません。起動時はエージェントホームを表示します。"
+  ],
+  "放弃并关闭": ["Discard and close", "破棄して閉じる"],
+  "放弃本次未保存的填写？": ["Discard these unsaved entries?", "今回の未保存の入力を破棄しますか？"],
+  "无法复制，请手动选取。": [
+    "Could not copy. Select it manually.",
+    "コピーできません。手動で選択してください。"
+  ],
+  "无法自动复制，请手动复制命令": [
+    "Could not copy automatically; copy the command manually",
+    "自動コピーできません。コマンドを手動でコピーしてください"
+  ],
+  "无法读取侧栏偏好。已临时显示所有业务入口，原设置未覆盖。请刷新后再试。": [
+    "Could not read sidebar preferences. All features are shown temporarily; your settings are unchanged. Refresh and try again.",
+    "サイドバー設定を読み込めません。すべての機能を一時表示しています。元の設定は変更されていません。更新して再試行してください。"
+  ],
+  "时间已过，送达未知": ["Time passed; delivery unknown", "予定時刻を過ぎました。配信は未確認です"],
+  "暂无岗位": ["No roles", "役割がありません"],
+  "暂时无法确认桌面数据目录。已隐藏演示命令，仍可查看离线帮助。": [
+    "The desktop data folder could not be verified. Demo commands are hidden; offline help remains available.",
+    "デスクトップのデータフォルダーを確認できません。デモコマンドは非表示ですが、オフラインヘルプは利用できます。"
+  ],
+  "更多": ["More", "その他"],
+  "更多 · {name}": ["More · {name}", "その他 · {name}"],
+  "更多功能": ["More features", "その他の機能"],
+  "更多功能与侧栏管理": ["More features and sidebar settings", "その他の機能とサイドバー設定"],
+  "有效期": ["Validity", "有効期間"],
+  "有未保存的修改": ["Unsaved changes", "未保存の変更あり"],
+  "服务接入": ["Service connections", "サービス接続"],
+  "未启用": ["Disabled", "無効"],
+  "未找到可核验版本的材料": [
+    "No materials with verifiable versions found",
+    "バージョンを確認できる資料が見つかりません"
+  ],
+  "未能保存侧栏设置。{error}": [
+    "Could not save sidebar settings. {error}",
+    "サイドバー設定を保存できません。{error}"
+  ],
+  "本人核定费用": ["Fees confirmed by you", "本人が確認した費用"],
+  "本机 stdio 服务 · 程序": ["Local stdio service · executable", "ローカル stdio サービス · 実行ファイル"],
+  "本机演练库": ["Local simulation store", "ローカル演習データ"],
+  "本次交接凭证": ["Handoff credential", "今回の引き継ぎ資格情報"],
+  "本次代理的程序与事项": ["Proceedings and matters covered", "今回の代理手続きと対象事項"],
+  "材料管理": ["Materials", "資料管理"],
+  "查找命令": ["Find commands", "コマンドを探す"],
+  "查找收案材料": ["Find intake materials", "受付資料を検索"],
+  "查找用途、命令名或参数字段": ["Find by purpose, command or parameter", "用途、コマンド名、引数で検索"],
+  "查看演示案卷": ["View demo cases", "デモ案件を見る"],
+  "查询当前权限。执行时会再次核对身份和目标。": [
+    "to check current permissions. Identity and destination are checked again before execution.",
+    "で現在の権限を確認します。実行時に本人と対象を再確認します。"
+  ],
+  "核对中": ["Checking", "確認中"],
+  "案件材料保留在原目录，跨案登记和偏好放在本工作区。": [
+    "Case files stay in their original folders; shared records and preferences are stored here.",
+    "案件資料は元のフォルダーに残り、共通の記録と設定はここに保存されます。"
+  ],
+  "案件程序": ["Case proceedings", "案件手続き"],
+  "案卷 v{version}": ["Case v{version}", "案件 v{version}"],
+  "案卷已更新 · ": ["Case updated · ", "案件更新済み · "],
+  "模拟已收件": ["Simulated receipt complete", "模擬受領済み"],
+  "模拟律所收案": ["Simulated law firm intake", "法律事務所の模擬受付"],
+  "模拟律所连接器": ["Simulated law firm connector", "法律事務所の模擬コネクター"],
+  "模拟收件回执": ["Simulated intake receipt", "模擬受付の受領記録"],
+  "模拟收案交接": ["Simulated intake handoff", "模擬受付の引き継ぎ"],
+  "正在核对材料版本…": ["Checking material versions…", "資料のバージョンを確認中…"],
+  "正在核对目标": ["Checking destination", "接続先を確認中"],
+  "正在读取岗位": ["Loading roles", "役割を読み込み中"],
+  "正在读取本机命令目录…": ["Loading local commands…", "ローカルコマンドを読み込み中…"],
+  "此程序没有有效授权。": ["No active access for this proceeding.", "この手続きに有効な権限はありません。"],
+  "没有找到命令，试试其他关键词。": [
+    "No commands found. Try another search.",
+    "コマンドが見つかりません。別の語句をお試しください。"
+  ],
+  "没有相对方时填无": ["Enter “none” if there is no counterparty", "相手方がいない場合は「なし」と入力"],
+  "测试连接": ["Test connection", "接続をテスト"],
+  "深度核验后仍不可用的材料请回原卷核对。": [
+    "Check the original case file for materials still unavailable after a deep scan.",
+    "詳細確認後も利用できない資料は元の案件で確認してください。"
+  ],
+  "深度核验并重选": ["Deep scan and reselect", "詳細確認して選び直す"],
+  "演示区不发送系统通知": [
+    "System notifications are disabled in the demo",
+    "デモではシステム通知を送信しません"
+  ],
+  "演示区不发送通知": ["Notifications are disabled in the demo", "デモでは通知を送信しません"],
+  "演示区只显示排期。切换到个人工作区后，可以让系统在应用退出后继续提醒。": [
+    "The demo only shows schedules. Switch to your personal workspace to receive reminders after the app closes.",
+    "デモでは予定のみを表示します。個人ワークスペースではアプリ終了後も通知できます。"
+  ],
+  "演示区权限查询": ["Demo permission check", "デモ権限の確認"],
+  "演示已隔离": ["Demo isolated", "デモは分離済み"],
+  "演示案卷查询": ["Demo case query", "デモ案件の照会"],
+  "演练收件后丢失响应": ["Simulate a lost response after receipt", "受領後の応答消失を模擬"],
+  "状态待核": ["Status unknown", "状態未確認"],
+  "生成交接凭证": ["Create handoff credential", "引き継ぎ資格情報を作成"],
+  "生成核对单": ["Create checklist", "確認票を作成"],
+  "目录未列全": ["Listing incomplete", "一覧は未完了"],
+  "目标已换 · ": ["Destination changed · ", "接続先変更 · "],
+  "相对方": ["Counterparty", "相手方"],
+  "真实律所系统尚未接入。可从「工作区与提醒」切换到演示工作区，试用两套本机模拟服务。": [
+    "No real law firm system is connected. Switch to the demo workspace under Workspace & reminders to try two local services.",
+    "実際の法律事務所システムは未接続です。「ワークスペースと通知」からデモに切り替え、2種類のローカルサービスを試せます。"
+  ],
+  "确认撤销核对单": ["Confirm cancellation", "確認票の取り消しを確認"],
+  "确认模拟收案": ["Confirm simulated intake", "模擬受付を確認"],
+  "确认演示区权限": ["Check demo permissions", "デモの権限を確認"],
+  "确认身份": ["Check identity", "本人確認"],
+  "确认重新载入": ["Confirm reload", "再読み込みを確認"],
+  "离线帮助": ["Offline help", "オフラインヘルプ"],
+  "离线查看参数": ["View parameters offline", "引数をオフラインで確認"],
+  "离线查看帮助": ["View offline help", "オフラインヘルプを見る"],
+  "系统提醒": ["System reminders", "システム通知"],
+  "系统提醒已开启": ["System reminders are on", "システム通知は有効です"],
+  "系统提醒待核": ["Check system reminders", "システム通知を確認"],
+  "系统提醒未启用": ["System reminders are off", "システム通知は無効です"],
+  "系统核对中": ["Checking system", "システムを確認中"],
+  "绑定此系统": ["Connect this system", "このシステムに接続"],
+  "结果不明时": ["When the result is unknown", "結果が不明な場合"],
+  "继续填写": ["Continue editing", "入力を続ける"],
+  "脚本与 SDK": ["Scripts & SDKs", "スクリプトと SDK"],
+  "脚本固定": ["Scripts should pin", "スクリプトでは"],
+  "自定义侧栏": ["Customize sidebar", "サイドバーをカスタマイズ"],
+  "范围": ["Scope", "範囲"],
+  "虚构案卷与个人工作区分开保存。": [
+    "Demo cases are stored separately from your personal workspace.",
+    "架空の案件は個人ワークスペースと分けて保存されます。"
+  ],
+  "设置分类": ["Settings sections", "設定項目"],
+  "设置系统提醒": ["Set up system reminders", "システム通知を設定"],
+  "请使用虚构材料。生成核对单只保存在演示区，确认前不会模拟收件。": [
+    "Use fictional materials. The checklist is saved only in the demo; intake is not simulated until confirmed.",
+    "架空の資料を使用してください。確認票はデモのみに保存され、確認するまで模擬受領は行われません。"
+  ],
+  "请先回原案填写客户": ["Enter the client in the original case first", "元の案件で顧客を入力してください"],
+  "请先找到应用包内的 CLI，或将其所在目录加入 PATH。": [
+    "Find the CLI in the app package, or add its folder to PATH.",
+    "アプリ内の CLI を探すか、そのフォルダーを PATH に追加してください。"
+  ],
+  "请先由本人确认受托。": ["Confirm the engagement first.", "先に本人が受任を確認してください。"],
+  "请按原办理单查回执": [
+    "Check the receipt using the original form",
+    "元の手続票で受領記録を確認してください"
+  ],
+  "请求服务": ["Request service", "サービスに要求"],
+  "请选可写且未办结的程序。": [
+    "Select an editable, open proceeding.",
+    "編集可能で未完了の手続きを選択してください。"
+  ],
+  "读取": ["Read", "読み取り"],
+  "读取岗位失败。{error}": ["Could not load roles. {error}", "役割を読み込めません。{error}"],
+  "调整岗位名称和工作偏好。已有任务保留交办时的设置。": [
+    "Edit role names and preferences. Existing tasks keep their original settings.",
+    "役割名と業務の設定を変更します。既存のタスクには依頼時の設定が残ります。"
+  ],
+  "费用": ["Fees", "費用"],
+  "身份权限": ["Identity & access", "本人確認と権限"],
+  "输入字段": ["Input fields", "入力項目"],
+  "返回上一页": ["Back", "前のページに戻る"],
+  "返回结果": ["Result", "戻り値"],
+  "适用于此后交给该岗位的任务。": [
+    "Applies to future tasks assigned to this role.",
+    "この役割に今後依頼するタスクに適用されます。"
+  ],
+  "选择命令后查看说明。": ["Select a command to view details.", "コマンドを選択すると詳細を表示します。"],
+  "重新核对": ["Check again", "再確認"],
+  "重新载入": ["Reload", "再読み込み"],
+  "重新载入会丢弃当前岗位未保存的修改。": [
+    "Reloading will discard unsaved changes to this role.",
+    "再読み込みすると、この役割の未保存の変更は破棄されます。"
+  ],
+  "重新选件": ["Reselect files", "資料を選び直す"],
+  "金额或收费安排": ["Amount or fee arrangement", "金額または報酬の取り決め"],
+  "高级 · CLI": ["Advanced · CLI", "詳細 · CLI"],
+  "，使用同一演示工作区。不要把凭证放进聊天、命令参数、脚本或仓库。撤权后已打开的连接也不能继续办理。": [
+    " Use the same demo workspace. Do not put credentials in chats, command arguments, scripts or repositories. Revocation also stops already open connections.",
+    "。同じデモワークスペースを使用してください。資格情報をチャット、コマンド引数、スクリプト、リポジトリに入れないでください。権限を取り消すと、接続中でも処理を続行できません。"
+  ],
+  "，凭据缺失时会失败。不要将凭据放入命令行或提示词。": [
+    "; calls fail without credentials. Do not put credentials in command lines or prompts.",
+    "を使用し、資格情報がない場合は失敗します。資格情報をコマンドラインやプロンプトに入れないでください。"
+  ]
+}

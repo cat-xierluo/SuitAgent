@@ -1,0 +1,11 @@
+{
+  "identifier": "desktop",
+  "description": "Main local webview only",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open", "dialog:allow-save"
+  ]
+}

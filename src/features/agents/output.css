@@ -1,0 +1,82 @@
+.sa-result-text {
+  color: var(--ink);
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sa-result-title {
+  display: block;
+  font-weight: 600;
+  font-size: 1.11em;
+  margin-bottom: 5px;
+  letter-spacing: 0.018em;
+}
+.sa-result-subtitle {
+  margin-top: 0.65em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.sa-result-note {
+  font-size: 0.94em;
+  color: var(--muted);
+}
+.sa-result-text blockquote {
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  border-radius: 0 7px 7px 0;
+  padding: 0.52em 0.9em;
+  margin: 0.55em 0;
+  font-weight: 500;
+}
+.sa-result-check,
+.sa-result-item {
+  margin: 0.48em 0;
+}
+.sa-result-check b,
+.sa-result-item b {
+  display: inline-block;
+  margin-right: 8px;
+  background: var(--soft);
+  border-radius: 5px;
+  padding: 0 0.48em;
+  color: var(--accent);
+  font-weight: 550;
+  font-size: 0.91em;
+}
+.sa-result-check b,
+.sa-result-item b[data-priority='优先'] {
+  background: #fff0da;
+  color: #824806;
+}
+.sa-result-item b[data-priority='补齐'] {
+  background: var(--line);
+  color: var(--ink);
+}
+.sa-shell button.sa-source-version {
+  display: inline;
+  text-align: left;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    500 11px/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  background: var(--hover);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sa-shell button.sa-source-version:hover,
+.sa-shell button.sa-source-version:focus-visible {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.sa-shell .ag-detail .ag-rendered {
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: linear-gradient(150deg, var(--hover), #fff);
+}

@@ -1,0 +1,43 @@
+[package]
+license.workspace = true
+name = "suitagent-kernel"
+version.workspace = true
+edition.workspace = true
+description = "Local SuitAgent operations shared by desktop and command-line clients"
+
+[[bin]]
+name = "suitagent"
+path = "src/cli.rs"
+
+[dependencies]
+base64 = "0.22"
+quick-xml = "0.39"
+reqwest = {version="0.13.5",default-features=false,features=["blocking","native-tls-no-alpn"]}
+suitagent-editor = { path = "../editor" }
+suitagent-reminders = { path = "../reminders" }
+suitagent-calendar = { path = "../calendar" }
+suitagent-reader = { path = "../reader" }
+suitagent-ledger = { path = "../ledger" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+dirs = "6"
+uuid = { version = "1", features = ["v4"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+sha2 = "0.10"
+dunce = "1"
+tempfile = "3"
+zeroize = "1.8"
+zip = { version = "2.4.2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3.7"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Security", "Win32_Security_Credentials",
+    "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp",
+] }

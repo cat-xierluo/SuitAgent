@@ -1,0 +1,251 @@
+/* Settings, sidebar pin buttons and the transient More panel share the active appearance. */
+:root[data-skin] .sa-shell .sa-side .sa-nav .sn-item .sn-pin {
+  position: absolute;
+  inset: calc(50% - 13px) 5px auto auto;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  border: 1px solid transparent;
+  padding: 0;
+  justify-content: center;
+  color: var(--dm-navlow);
+  border-radius: var(--dm-radius);
+  background: var(--dm-sidebar);
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav .sn-item .sn-pin svg,
+:root[data-skin] .sa-shell .sa-side .sa-nav .sn-chevron {
+  width: 14px;
+  height: 14px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-nav .sn-item .sn-pin:is(:hover, :focus-visible),
+:root[data-skin] .sa-shell .sa-side .sn-trigger[aria-expanded='true'] {
+  background: var(--dm-selected);
+  color: var(--dm-signal);
+  border-color: var(--dm-navrule);
+}
+:root[data-skin] .sa-shell .sa-side .sn-item .sn-open.active + .sn-pin {
+  background: var(--dm-selected);
+  color: var(--dm-signal);
+}
+:root[data-skin] .sa-shell .sa-side .sn-open .dm-nav-mark,
+:root[data-skin] .sa-shell .sa-side .sn-trigger .dm-nav-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+:root[data-skin] .sa-shell .sa-side .sn-open .dm-nav-mark svg,
+:root[data-skin] .sa-shell .sa-side .sn-trigger .dm-nav-mark svg {
+  width: 19px;
+  height: 19px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-settings-link {
+  position: relative;
+  padding-inline: 9px;
+  gap: 10px;
+  border-radius: var(--dm-radius);
+  color: var(--dm-navtext);
+  border: 1px solid transparent;
+}
+:root[data-skin] .sa-shell .sa-side .sa-settings-link svg {
+  width: 19px;
+  height: 19px;
+}
+:root[data-skin] .sa-shell .sa-side .sa-settings-link kbd {
+  font: 11px var(--dm-mono);
+  color: inherit;
+}
+:root[data-skin] .sa-shell .sa-side .sa-settings-link:is(:hover, .active, :focus-visible) {
+  color: var(--dm-signal);
+  background: var(--dm-selected);
+  border-color: var(--dm-navrule);
+}
+:root[data-skin] .sa-shell .sa-side .sa-settings-link.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: calc(50% - 9px);
+  width: 5px;
+  height: 18px;
+  background: var(--dm-stripe);
+}
+:root[data-skin] .sa-shell.sa-thin .sa-side .sa-settings-link {
+  padding: 0;
+  justify-content: center;
+}
+:root[data-skin] .sa-side .sn-more {
+  --ink: var(--dm-navy);
+  --muted: var(--dm-muted);
+  --accent: var(--dm-blue);
+  --line: var(--dm-line);
+  --paper: white;
+  --hover: var(--dm-sub);
+  --soft: var(--dm-tint);
+  color: var(--dm-navy);
+  background: linear-gradient(177deg, var(--dm-paper) 0 32px, white 84px);
+  border: 1px solid var(--dm-edge);
+  border-radius: calc(var(--dm-radius) + 5px);
+  box-shadow:
+    0 11px 34px #152a4b24,
+    0 3px 7px #152a4b0a;
+}
+:root[data-skin] .sn-more > strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dm-muted);
+  font-size: 12px;
+}
+:root[data-skin] .sn-more > strong::after {
+  content: '';
+  height: 6px;
+  flex: 1;
+  background: var(--dm-grid);
+}
+:root[data-skin] .sa-shell .sa-side .sn-more button {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .sa-shell .sa-side .sn-more button:is(:focus-visible, :hover, .active) {
+  background: var(--dm-tint);
+  color: var(--dm-blue);
+}
+:root[data-skin] .sn-more button:focus-visible {
+  outline-color: var(--dm-focus);
+}
+:root[data-skin] .sn-more small,
+:root[data-skin] .sn-options small,
+:root[data-skin] .cli-guide-count,
+:root[data-skin] .cli-guide-badge {
+  font-family: var(--dm-mono);
+}
+:root[data-skin] .sa-shell .sa-settings .st-header {
+  background: linear-gradient(104deg, #fff 42%, transparent 98%), var(--dm-grid), var(--dm-paper);
+}
+:root[data-skin] .sa-shell .st-back {
+  background: var(--dm-sub);
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .sa-shell .st-title h1 {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+:root[data-skin] .sa-shell .st-title h1::after {
+  content: '';
+  display: block;
+  width: 39px;
+  height: 9px;
+  color: var(--dm-blue);
+  opacity: 0.6;
+  background: var(--dm-stripe);
+}
+:root[data-skin] .st-tabs {
+  background: color-mix(in srgb, var(--dm-sub) 47%, var(--dm-paper));
+  border-color: var(--dm-line);
+}
+:root[data-skin] .st-tabs button:is(:hover, :focus-visible) {
+  background: var(--dm-sub);
+  color: var(--dm-blue);
+}
+:root[data-skin] .st-tabs button[aria-selected='true'] {
+  border-color: var(--dm-edge);
+  background: var(--dm-tint);
+  color: var(--dm-blue);
+}
+:root[data-skin] .st-tabs button[aria-selected='true']::after {
+  background: var(--dm-blue);
+}
+:root[data-skin]
+  .sa-settings
+  :is(
+    .st-space,
+    .st-grants,
+    .sa-reminders,
+    .sn-options,
+    .cli-guide-code,
+    .cli-guide-search,
+    .cli-guide-browser,
+    .st-symbol,
+    .cli-guide-intro-icon
+  ) {
+  border-radius: calc(var(--dm-radius) + 3px);
+}
+:root[data-skin] .sa-settings .st-space {
+  background: linear-gradient(105deg, var(--dm-sub), var(--dm-paper));
+}
+:root[data-skin] .sa-settings :is(.st-symbol, .cli-guide-intro-icon) {
+  background: var(--dm-grid), var(--dm-tint);
+  color: var(--dm-blue);
+}
+:root[data-skin] .sa-settings .sn-options button[aria-checked='false'] .sa-glyph {
+  color: var(--dm-muted);
+}
+:root[data-skin] .sa-settings .sn-options button i {
+  border-radius: calc(var(--dm-radius) * 0.9);
+  background: color-mix(in srgb, var(--dm-edge) 72%, var(--dm-muted));
+}
+:root[data-skin] .sa-settings .sn-options button[aria-checked='true'] i {
+  background: var(--dm-blue);
+}
+:root[data-skin] .sa-settings .sn-options button i:before {
+  border-radius: calc(var(--dm-radius) * 0.63);
+  background: var(--dm-grid), white;
+}
+:root[data-skin] .sa-settings :is(.role-settings, .cli-guide) :is(button, input, textarea) {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .role-settings button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+:root[data-skin] .role-settings-list button > span {
+  flex: 1;
+}
+:root[data-skin] .role-settings-list button.is-selected {
+  border-color: var(--dm-edge);
+  background: var(--dm-tint);
+}
+:root[data-skin] .role-settings-actions .role-settings-primary:not(:disabled) {
+  background: var(--dm-blue);
+  color: white;
+}
+:root[data-skin] .role-settings-actions .role-settings-primary:not(:disabled):hover {
+  filter: brightness(0.9);
+}
+:root[data-skin] .cli-guide code {
+  font-family: var(--dm-mono);
+}
+:root[data-skin] .sa-settings .cli-guide-list button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 0 var(--dm-blue);
+}
+:root[data-skin] .sa-settings .cli-guide-list button {
+  border-radius: 0;
+}
+:root[data-skin]
+  :is(.sa-settings, .sn-more, .sn-container, .sa-sidefoot)
+  button:not(:disabled):is(:hover, :focus-visible)
+  .sa-glyph {
+  animation: var(--dm-act);
+}
+@media (max-height: 740px) {
+  :root[data-skin] .sa-shell .sa-side {
+    gap: 9px;
+  }
+  :root[data-skin] .sa-shell .sa-side .sa-nav .sn-open,
+  :root[data-skin] .sa-shell .sa-side .sa-nav .sn-trigger {
+    min-height: 32px;
+  }
+  :root[data-skin] .sa-shell .sa-side .sa-sidefoot {
+    gap: 3px;
+  }
+}
+
+/* The global glyph rule must not restore trailing hints in the compact rail. */
+:root[data-skin] .sa-shell.sa-thin .sa-side .sa-nav .sn-trigger .sn-chevron,
+:root[data-skin] .sa-shell.sa-thin .sa-side .sa-profile > .sa-glyph {
+  display: none;
+}

@@ -1,0 +1,348 @@
+{
+  "1. 放入表格": ["1. Add a table", "1. 表を追加"],
+  "填入 17、18、19 虚构示例": ["Insert fictional examples 17, 18 and 19", "架空の例 17・18・19 を入力"],
+  "工作表": ["Worksheet", "ワークシート"],
+  "移除工作簿": ["Remove workbook", "ブックを削除"],
+  "粘贴表格": ["Paste table", "表を貼り付け"],
+  "在此粘贴含表头的表格": ["Paste a table with headers here", "見出し付きの表をここに貼り付け"],
+  "选择 XLSX / CSV / TSV 文件": ["Choose XLSX / CSV / TSV file", "XLSX / CSV / TSV ファイルを選択"],
+  "解析并预演": ["Parse and preview", "解析してプレビュー"],
+  "请核对工作表、数字格式、编号和日期。含公式或合并单元格时，请先在 Excel 中复制显示值。": [
+    "Check the worksheet, number formats, IDs and dates. For formulas or merged cells, copy displayed values in Excel first.",
+    "シート、数値形式、番号、日付を確認してください。数式や結合セルは先に Excel の表示値をコピーしてください。"
+  ],
+  "保留编号前导零时，请将 Excel 编号列设为文本。": [
+    "To preserve leading zeros, format the ID column as text in Excel.",
+    "先頭のゼロを保持するには、Excel の番号列を文字列に設定してください。"
+  ],
+  "2. 对照列": ["2. Map columns", "2. 列を対応付け"],
+  "编号必须在本项目内唯一。其他列可关联已有字段、新建字段或忽略；不会覆盖已有行。": [
+    "IDs must be unique in this project. Map other columns to existing fields, create fields or ignore them; existing rows will not be overwritten.",
+    "番号はこのプロジェクト内で一意にしてください。他の列は既存項目に対応、新規作成、または無視できます。既存行は上書きされません。"
+  ],
+  "编号列": ["ID column", "番号列"],
+  "标题列": ["Title column", "件名列"],
+  "未命名": ["Unnamed", "無題"],
+  "空": ["Empty", "空"],
+  "导入到": ["Import to", "取込先"],
+  "新建字段": ["Create field", "項目を新規作成"],
+  "忽略此列": ["Ignore column", "この列を無視"],
+  "（已隐藏）": ["(hidden)", "（非表示）"],
+  "字段名称": ["Field name", "項目名"],
+  "可选值（每行一个）": ["Options (one per line)", "選択肢（1行に1つ）"],
+  "办结必经（留空为未完成，done 为完成）": [
+    "Required for closure (blank = incomplete, done = complete)",
+    "完了に必須（空欄は未完了、done は完了）"
+  ],
+  "按已有字段类型及选项校验；节点只接受 done 或空值。": [
+    "Validated against the existing field type and options; milestones accept only done or blank.",
+    "既存項目の種類と選択肢で検証します。工程は done または空欄のみ受け付けます。"
+  ],
+  "3. 检查预览": ["3. Review preview", "3. プレビューを確認"],
+  "原行": ["Source row", "元の行"],
+  "（编号）": ["(ID)", "（番号）"],
+  "（标题）": ["(title)", "（件名）"],
+  "（忽略）": ["(ignored)", "（無視）"],
+  "我已核对编号、标题、字段映射及未关联案卷的情况，确认新增。": [
+    "I have checked IDs, titles, field mappings and unlinked cases, and confirm the additions.",
+    "番号、件名、項目の対応付け、案件未関連付けを確認し、追加を承認します。"
+  ],
+  "正在导入…": ["Importing…", "取込中…"],
+  "确认导入": ["Confirm import", "取込を確定"],
+  "清册换版": ["Compare register versions", "一覧の版を比較"],
+  "批量更新": ["Batch update", "一括更新"],
+  "1. 读取新一期清册": ["1. Load the new register", "1. 新しい一覧を読み込む"],
+  "粘贴新清册": ["Paste new register", "新しい一覧を貼り付け"],
+  "粘贴含表头的清册": ["Paste a register with headers", "見出し付きの一覧を貼り付け"],
+  "选择 XLSX / CSV / TSV": ["Choose XLSX / CSV / TSV", "XLSX / CSV / TSV を選択"],
+  "读取清册": ["Load register", "一覧を読み込む"],
+  "改为粘贴": ["Paste instead", "貼り付けに変更"],
+  "编号按文本精确配对，前导零有意义。Excel 公式、格式和前导零请先复制显示值核对。": [
+    "IDs are matched exactly as text; leading zeros matter. Copy displayed Excel values first to check formulas, formatting and leading zeros.",
+    "番号は文字列として完全一致で照合し、先頭のゼロも区別します。数式、書式、先頭のゼロは Excel の表示値をコピーして確認してください。"
+  ],
+  "2. 明确映射": ["2. Map columns", "2. 対応付けを確認"],
+  "标题列（可忽略）": ["Title column (optional)", "件名列（省略可）"],
+  "未选择": ["Not selected", "未選択"],
+  "忽略": ["Ignore", "無視"],
+  "查看新清册缺少的原行（不删除）": [
+    "View existing rows missing from new register (not deleted)",
+    "新しい一覧にない既存行を表示（削除しません）"
+  ],
+  "1. 指定字段和值": ["1. Choose field and value", "1. 項目と値を指定"],
+  "字段": ["Field", "項目"],
+  "请选择": ["Select", "選択してください"],
+  "新值": ["New value", "新しい値"],
+  "清除完成标记": ["Clear completion mark", "完了マークを消去"],
+  "清空原值": ["Clear existing value", "既存の値を消去"],
+  "留空会清除已有值": ["Blank clears the existing value", "空欄にすると既存の値を消去します"],
+  "请先选择字段": ["Select a field first", "先に項目を選択してください"],
+  "空值会清除原有内容，需另行确认。已办结行须先重开并保存。": [
+    "Blank values clear existing content and require confirmation. Reopen and save closed rows first.",
+    "空欄は既存の内容を消去するため、別途確認が必要です。完了済みの行は先に再開して保存してください。"
+  ],
+  "选择本页": ["Select this page", "このページを選択"],
+  "取消本页": ["Deselect this page", "このページの選択を解除"],
+  "跨页保留选择。选择本页会跳过已办结行。仅更新已选字段。": [
+    "Selections persist across pages. Selecting a page skips closed rows. Only selected fields are updated.",
+    "ページを移動しても選択は保持されます。ページ選択では完了済み行を除外し、選択した項目のみ更新します。"
+  ],
+  "选择": ["Select", "選択"],
+  "状态与差异": ["Status and changes", "状態と差分"],
+  "原值": ["Previous value", "変更前"],
+  "新增行明细（不关联案卷）": ["New rows (not linked to cases)", "追加行の詳細（案件には関連付けません）"],
+  "我已核对空值将清除原有内容": [
+    "I understand blank values will clear existing content",
+    "空欄により既存の内容が消去されることを確認しました"
+  ],
+  "请先核对清空的内容": ["Review the content to be cleared first", "消去する内容を先に確認してください"],
+  "请核对预览后再更新": ["Review the preview before updating", "更新前にプレビューを確認してください"],
+  "请先读取清册": ["Load the register first", "先に一覧を読み込んでください"],
+  "请先选择要处理的行": ["Select rows to process first", "処理する行を先に選択してください"],
+  "返回选行": ["Back to row selection", "行の選択に戻る"],
+  "预览所选": ["Preview selection", "選択内容をプレビュー"],
+  "确认更新": ["Confirm update", "更新を確定"],
+  "与上期对照": ["Compare with previous version", "前回版と比較"],
+  "上期": ["Previous", "前回"],
+  "本期": ["Current", "今回"],
+  "（空）": ["(empty)", "（空）"],
+  "上一页变化": ["Previous changes", "前の変更"],
+  "下一页变化": ["Next changes", "次の変更"],
+  "冻结内容表格，可横向滚动": [
+    "Frozen content table, scroll horizontally",
+    "確定内容の表、横にスクロールできます"
+  ],
+  "缺卷状态": ["Case file status", "案件ファイルの状態"],
+  "选择或对象已变化，请重新预演。": [
+    "The selection or recipient has changed. Preview again.",
+    "選択内容または宛先が変更されました。もう一度プレビューしてください。"
+  ],
+  "选择已变化，请重新预演。": [
+    "The selection has changed. Preview again.",
+    "選択内容が変更されました。もう一度プレビューしてください。"
+  ],
+  "另存冻结报送": ["Save frozen submission as", "確定済み報告を別名で保存"],
+  "已另存冻结报送，请打开工作簿复核。": [
+    "Frozen submission saved. Open the workbook to review it.",
+    "確定済み報告を保存しました。ブックを開いて確認してください。"
+  ],
+  "新建报送": ["New submission", "報告を新規作成"],
+  "收件方": ["Recipient", "宛先"],
+  "截止日": ["Deadline", "期限"],
+  "预演本次报送": ["Preview submission", "今回の報告をプレビュー"],
+  "当前筛选没有行，请返回选择行。": [
+    "No rows match the current filter. Go back and select rows.",
+    "現在の絞り込みに該当する行がありません。戻って行を選択してください。"
+  ],
+  "没有可见字段，请先在专项配置中显示字段。": [
+    "No fields are visible. Show fields in project settings first.",
+    "表示中の項目がありません。先にプロジェクト設定で項目を表示してください。"
+  ],
+  "未发送": ["Not sent", "未送信"],
+  "已冻结版本": ["Frozen versions", "確定済みの版"],
+  "正在读取报送历史，若读取失败请关闭后重试。": [
+    "Loading submission history. If loading fails, close and retry.",
+    "報告履歴を読み込んでいます。失敗した場合は閉じて再試行してください。"
+  ],
+  "还没有报送版本。预演并确认后会在此留底。": [
+    "No submission versions yet. Preview and confirm to keep a record here.",
+    "報告の版はまだありません。プレビューして確定すると、ここに記録されます。"
+  ],
+  "预演 · 尚未冻结": ["Preview · not yet frozen", "プレビュー・未確定"],
+  "这是第一版，没有上期可对照。": [
+    "This is the first version; there is no previous version to compare.",
+    "初版のため、比較する前回版はありません。"
+  ],
+  "导出冻结内容 Excel": ["Export frozen content to Excel", "確定内容を Excel に出力"],
+  "本人确认冻结（未发送）": ["Confirm and freeze (not sent)", "本人が確定（未送信）"],
+  "至少需要编号和标题两列，请检查分隔符。": [
+    "At least ID and title columns are required. Check the delimiter.",
+    "番号と件名の2列以上が必要です。区切り文字を確認してください。"
+  ],
+  "请选择 XLSX 工作簿或 UTF-8 编码的 CSV、TSV 文件。": [
+    "Choose an XLSX workbook or a UTF-8 CSV or TSV file.",
+    "XLSX ブックまたは UTF-8 の CSV・TSV ファイルを選択してください。"
+  ],
+  "文件超过 2 MB，请拆分后导入。": [
+    "File exceeds 2 MB. Split it before importing.",
+    "ファイルが 2 MB を超えています。分割してから取り込んでください。"
+  ],
+  "未找到可用的工作表。": ["No usable worksheet found.", "利用できるワークシートがありません。"],
+  "读取失败，请确认文件为 UTF-8 编码。": [
+    "Could not read file. Check that it is UTF-8 encoded.",
+    "読み込めませんでした。UTF-8 形式か確認してください。"
+  ],
+  "编号列和标题列不能相同。": ["ID and title columns must differ.", "番号列と件名列は別にしてください。"],
+  "导入后将超过 3000 行，请拆分为多个专项。": [
+    "Import would exceed 3,000 rows. Split into multiple projects.",
+    "取込後に 3,000 行を超えます。複数のプロジェクトに分けてください。"
+  ],
+  "导入后将超过 80 个字段，请忽略不需要的列或改为映射已有字段。": [
+    "Import would exceed 80 fields. Ignore unneeded columns or map them to existing fields.",
+    "取込後に 80 項目を超えます。不要な列を無視するか、既存項目に対応付けてください。"
+  ],
+  "字段名称重复，请修改映射或更名。": [
+    "Field names are duplicated. Change the mapping or rename them.",
+    "項目名が重複しています。対応付けを変更するか名前を変更してください。"
+  ],
+  "请选择不超过 2 MiB 的 XLSX、CSV 或 TSV 文件。": [
+    "Choose an XLSX, CSV or TSV file no larger than 2 MiB.",
+    "2 MiB 以下の XLSX・CSV・TSV ファイルを選択してください。"
+  ],
+  "没有可用工作表": ["No usable worksheet", "利用できるワークシートがありません"],
+  "表头不能为空或重复，请先修正，避免列映射歧义。": [
+    "Headers cannot be blank or duplicated. Correct them before mapping columns.",
+    "見出しは空欄や重複を避け、列の対応付け前に修正してください。"
+  ],
+  "同一字段不可映射多列。": [
+    "Multiple columns cannot map to the same field.",
+    "複数の列を同じ項目に対応付けることはできません。"
+  ],
+  "编号、标题与字段列不能重复映射。": [
+    "ID, title and field columns cannot overlap.",
+    "番号、件名、項目の列は重複できません。"
+  ],
+  "原清册编号包含首尾空格或有歧义，请先修正。": [
+    "Existing register IDs contain surrounding spaces or are ambiguous. Correct them first.",
+    "既存一覧の番号に前後の空白または曖昧さがあります。先に修正してください。"
+  ],
+  "新增行需要选择非空标题列。": [
+    "New rows require a non-empty title column.",
+    "追加行には空でない件名列が必要です。"
+  ],
+  "（空白）": ["(blank)", "（空欄）"],
+  "向「{name}」新增项目行": ["Add rows to “{name}”", "「{name}」に行を追加"],
+  "专项「{name}」 · 版本 {revision}": [
+    "Project “{name}” · revision {revision}",
+    "プロジェクト「{name}」・リビジョン {revision}"
+  ],
+  "{name} · 冻结留底，不会发送或修改原卷": [
+    "{name} · Frozen for the record; original files will not be sent or changed",
+    "{name}・記録として確定します。原本の送信や変更はしません"
+  ],
+  "首行是表头。支持 XLSX、Excel 粘贴、UTF-8 CSV 或 TSV。最多 2 MB、3000 行、100 列。每个专项最多 80 个字段。": [
+    "The first row contains headers. Supports XLSX, pasted Excel data, UTF-8 CSV or TSV. Maximum: 2 MB, 3,000 rows and 100 columns; 80 fields per project.",
+    "先頭行は見出しです。XLSX、Excel からの貼り付け、UTF-8 の CSV・TSV に対応。上限は 2 MB、3,000 行、100 列、1プロジェクトあたり 80 項目です。"
+  ],
+  "示例：{value}": ["Example: {value}", "例：{value}"],
+  "将新增 {rows} 行、{fields} 个字段。所有行暂未关联案卷，需之后人工核对。": [
+    "Add {rows} rows and {fields} fields. None are linked to cases yet; review them manually later.",
+    "{rows} 行と {fields} 項目を追加します。いずれも案件に未関連付けのため、後で確認してください。"
+  ],
+  "有 {n} 处问题，请修改原表或调整映射后重新检查：": [
+    "Found {n} issues. Correct the table or mappings and check again:",
+    "{n} 件の問題があります。元の表または対応付けを修正し、再確認してください："
+  ],
+  "另有 {n} 处未展开。": ["Another {n} issues are hidden.", "他に {n} 件の問題が省略されています。"],
+  "未命名列 {n}": ["Unnamed column {n}", "無題の列 {n}"],
+  "仅展示前 50 行，校验覆盖全部 {n} 行。": [
+    "Only the first 50 rows are shown; all {n} rows are validated.",
+    "先頭の 50 行のみ表示していますが、全 {n} 行を検証します。"
+  ],
+  "第 {n} 列：新字段名称不能为空。": [
+    "Column {n}: new field name is required.",
+    "列 {n}：新しい項目名を入力してください。"
+  ],
+  "第 {n} 列：项目已有办结行，请先重开这些行，再新增必经节点。": [
+    "Column {n}: reopen closed project rows before adding a required milestone.",
+    "列 {n}：必須工程を追加する前に、完了済みの行を再開してください。"
+  ],
+  "第 {n} 列：选项不能为空或重复。": [
+    "Column {n}: options cannot be empty or duplicated.",
+    "列 {n}：選択肢は空欄や重複にできません。"
+  ],
+  "第 {n} 列：目标字段不存在。": [
+    "Column {n}: target field does not exist.",
+    "列 {n}：対象項目がありません。"
+  ],
+  "第 {n} 列：同一字段不能映射多列。": [
+    "Column {n}: multiple columns cannot map to the same field.",
+    "列 {n}：複数の列を同じ項目に対応付けることはできません。"
+  ],
+  "项目已有行": ["Existing project row", "プロジェクトの既存行"],
+  "第 {line} 行": ["Row {line}", "行 {line}"],
+  "第 {line} 行，第 {col} 列：编号不能为空。": [
+    "Row {line}, column {col}: ID is required.",
+    "行 {line}、列 {col}：番号を入力してください。"
+  ],
+  "第 {line} 行，第 {col} 列：编号「{code}」重复（{where}）。": [
+    "Row {line}, column {col}: ID “{code}” is duplicated ({where}).",
+    "行 {line}、列 {col}：番号「{code}」が重複しています（{where}）。"
+  ],
+  "第 {line} 行，第 {col} 列：标题不能为空。": [
+    "Row {line}, column {col}: title is required.",
+    "行 {line}、列 {col}：件名を入力してください。"
+  ],
+  "第 {line} 行，第 {col} 列「{header}」：{error}。": [
+    "Row {line}, column {col} “{header}”: {error}.",
+    "行 {line}、列 {col}「{header}」：{error}。"
+  ],
+  "导入未完成：{error}": ["Import incomplete: {error}", "取込が完了しませんでした：{error}"],
+  "第 {line} 行编号为空或重复：{number}": [
+    "Row {line}: ID is blank or duplicated: {number}",
+    "行 {line}：番号が空欄または重複しています：{number}"
+  ],
+  "提交未完成：{error}。原样重试会使用同一请求号；若版本冲突请关闭后读取新版并重做预览。": [
+    "Update incomplete: {error}. Retrying unchanged uses the same request ID; for a version conflict, close, load the new version and preview again.",
+    "更新が完了しませんでした：{error}。同じ内容の再試行には同じリクエスト番号を使います。版の競合時は閉じて新版を読み込み、再度プレビューしてください。"
+  ],
+  "新增 {added} · 减少 {removed}（保留原行） · 差异 {changed} · 无变化 {same}": [
+    "Added {added} · Missing {removed} (existing rows retained) · Changed {changed} · Unchanged {same}",
+    "追加 {added} · 不在 {removed}（既存行は保持） · 差分 {changed} · 変更なし {same}"
+  ],
+  "{n}. 选择行": ["{n}. Select rows", "{n}. 行を選択"],
+  "{n}. 确认预览": ["{n}. Review preview", "{n}. プレビューを確認"],
+  "已选 {n} 行": ["{n} rows selected", "{n} 行を選択中"],
+  "选择 {code}": ["Select {code}", "{code} を選択"],
+  " · 已办结，请先重开并保存": [
+    " · Closed; reopen and save first",
+    " · 完了済み。先に再開して保存してください"
+  ],
+  "标题：{before} → {after}": ["Title: {before} → {after}", "件名：{before} → {after}"],
+  "将修改 {cells} 个单元格，新增 {rows} 行。原案、关联、未选字段和历史报送不变。": [
+    "Update {cells} cells and add {rows} rows. Original cases, links, unselected fields and past submissions remain unchanged.",
+    "{cells} セルを変更し、{rows} 行を追加します。元の案件、関連付け、未選択項目、過去の報告は変更しません。"
+  ],
+  "差异": ["Changed", "差分"],
+  "无变化": ["Unchanged", "変更なし"],
+  "新增": ["New", "追加"],
+  "新增 {addedRows} 行 · 减少 {removedRows} 行 · 新增 {addedColumns} 列 · 减少 {removedColumns} 列 · 改名 {renamed} 列 · {changes} 处值变化": [
+    "{addedRows} rows added · {removedRows} rows removed · {addedColumns} columns added · {removedColumns} columns removed · {renamed} columns renamed · {changes} values changed",
+    "行の追加 {addedRows} · 行の削除 {removedRows} · 列の追加 {addedColumns} · 列の削除 {removedColumns} · 列名変更 {renamed} · 値の変更 {changes}"
+  ],
+  "新增行：{items}": ["Added rows: {items}", "追加行：{items}"],
+  "减少行：{items}": ["Removed rows: {items}", "削除行：{items}"],
+  "新增列：{items}": ["Added columns: {items}", "追加列：{items}"],
+  "减少列：{items}（不带入旧值）": [
+    "Removed columns: {items} (old values excluded)",
+    "削除列：{items}（旧値は引き継ぎません）"
+  ],
+  "表头改名：{items}": ["Renamed headers: {items}", "見出し名の変更：{items}"],
+  "查看 {n} 处值变化": ["View {n} changed values", "{n} 件の値の変更を表示"],
+  "收件方：{recipient} · 截止日：{deadline} · 项目修订 {revision} · {rows} 行 · 缺卷或不可用 {missing} 行": [
+    "Recipient: {recipient} · Deadline: {deadline} · Project revision {revision} · {rows} rows · {missing} missing or unavailable",
+    "宛先：{recipient} · 期限：{deadline} · プロジェクト改訂 {revision} · {rows} 行 · 未関連付けまたは利用不可 {missing} 行"
+  ],
+  "使用当前筛选的全部 {rows} 行和 {fields} 个可见字段，另含编号、标题和缺卷状态。请先保存专项修改。": [
+    "Uses all {rows} filtered rows and {fields} visible fields, plus ID, title and case file status. Save project changes first.",
+    "絞り込み中の全 {rows} 行と表示中の {fields} 項目に、番号、件名、案件ファイルの状態を加えます。先にプロジェクトの変更を保存してください。"
+  ],
+  "第 {version} 版 · {recipient} · {deadline} · {rows} 行 · {status}": [
+    "Version {version} · {recipient} · {deadline} · {rows} rows · {status}",
+    "第 {version} 版 · {recipient} · {deadline} · {rows} 行 · {status}"
+  ],
+  "第 {version} 版 · {status}": ["Version {version} · {status}", "第 {version} 版 · {status}"],
+  "冻结时间：{time} · 内容 SHA-256：": [
+    "Frozen at: {time} · Content SHA-256:",
+    "確定日時：{time} · 内容 SHA-256："
+  ],
+  "第 {line} 行超过 {columns} 列。": [
+    "Row {line} exceeds {columns} columns.",
+    "行 {line} は {columns} 列を超えています。"
+  ],
+  "最多导入 {rows} 行数据。": ["Import up to {rows} rows.", "取込は {rows} 行までです。"],
+  "第 {line} 行有 {actual} 列，表头有 {expected} 列，请检查分隔符或引号。": [
+    "Row {line} has {actual} columns but the header has {expected}. Check delimiters or quotes.",
+    "行 {line} は {actual} 列、見出しは {expected} 列です。区切り文字または引用符を確認してください。"
+  ]
+}

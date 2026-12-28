@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/ledger", "crates/kernel", "crates/calendar", "crates/reader", "crates/editor", "crates/reminders", "src-tauri"]
+
+[workspace.package]
+license = "AGPL-3.0-only"
+version = "0.8.1"
+edition = "2021"
+rust-version = "1.88"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"

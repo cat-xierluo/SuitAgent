@@ -1,0 +1,45 @@
+{
+  "name": "suitagent",
+  "version": "0.8.1",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "icons": "cargo tauri icon public/mark.svg --output src-tauri/icons",
+    "dev": "vite --host 127.0.0.1 --port 14327 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "format": "prettier --write src tests vite.config.ts && cargo fmt --all",
+    "format:check": "prettier --check src tests vite.config.ts && cargo fmt --all -- --check",
+    "test:native": "cargo build --locked -p suitagent-kernel && npm run icons && npm run build && cargo build --locked -p suitagent-desktop --features fixture-qa && node tests/native-smoke.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "desktop": "npm run icons && cargo tauri dev",
+    "bundle": "npm run icons && cargo tauri build"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "semi": false,
+    "printWidth": 110,
+    "trailingComma": "all"
+  },
+  "dependencies": {
+    "@docx-editor.dev/core": "2.46.0",
+    "@docx-editor.dev/i18n": "2.46.0",
+    "@docx-editor.dev/react": "2.46.0",
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/plugin-dialog": "2.7.1",
+    "docx": "9.7.1",
+    "fflate": "0.8.2",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "vite": "8.0.13"
+  }
+}

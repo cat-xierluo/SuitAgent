@@ -1,0 +1,547 @@
+@import './workspace.css';
+@import './settings-theme.css';
+
+/* Apply at the app boundary, including native dialogs. Never restyle document content. */
+:root[data-skin] {
+  --dm-mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --dm-grid: radial-gradient(circle, var(--dm-dot) 0.76px, transparent 0.95px) 50% 50% / 6px 6px;
+}
+:root[data-skin='matrix'] {
+  --dm-blue: #194de0;
+  --dm-focus: #225bdc;
+  --dm-navy: #132541;
+  --dm-muted: #50647f;
+  --dm-line: #d7e1f0;
+  --dm-edge: #bdcce3;
+  --dm-paper: #f9fbff;
+  --dm-side: #eef3fc;
+  --dm-tint: #e3ecff;
+  --dm-sub: #f1f5fe;
+  --dm-dot: #194de031;
+  --dm-paper-dot: #194de01c;
+  --dm-radius: 8px;
+  --dm-sidebar: #eef3fc;
+  --dm-signal: #1b50d9;
+  --dm-selected: #e8f0ff;
+  --dm-navtext: #1d3e70;
+  --dm-navlow: color-mix(in srgb, var(--dm-navtext) 78%, var(--dm-sidebar));
+  --dm-navrule: color-mix(in srgb, var(--dm-navtext) 16%, var(--dm-sidebar));
+}
+:root[data-skin='ascii'] {
+  --dm-blue: #173e62;
+  --dm-focus: #94691a;
+  --dm-navy: #19344b;
+  --dm-muted: #506274;
+  --dm-line: #dddcd4;
+  --dm-edge: #b7c6cd;
+  --dm-paper: #faf9f3;
+  --dm-side: #f1efe6;
+  --dm-tint: #e7edf0;
+  --dm-sub: #f4f2ea;
+  --dm-dot: #173e6231;
+  --dm-paper-dot: #173e621c;
+  --dm-radius: 3px;
+  --dm-sidebar: #142f4b;
+  --dm-signal: #ffda83;
+  --dm-selected: #294966;
+  --dm-navtext: #eef4fb;
+  --dm-navlow: color-mix(in srgb, var(--dm-navtext) 78%, var(--dm-sidebar));
+  --dm-navrule: color-mix(in srgb, var(--dm-navtext) 16%, var(--dm-sidebar));
+}
+:root[data-skin='jade'] {
+  --dm-blue: #00695c;
+  --dm-focus: #007666;
+  --dm-navy: #123e38;
+  --dm-muted: #4c6b65;
+  --dm-line: #d2e4de;
+  --dm-edge: #b4d6ce;
+  --dm-paper: #f6fbf9;
+  --dm-side: #e4f4ef;
+  --dm-tint: #d7eee7;
+  --dm-sub: #eaf7f2;
+  --dm-dot: #00695c31;
+  --dm-paper-dot: #00695c1c;
+  --dm-radius: 11px;
+  --dm-sidebar: #e4f4ef;
+  --dm-signal: #00695c;
+  --dm-selected: #c8e9df;
+  --dm-navtext: #16443e;
+  --dm-navlow: color-mix(in srgb, var(--dm-navtext) 78%, var(--dm-sidebar));
+  --dm-navrule: color-mix(in srgb, var(--dm-navtext) 16%, var(--dm-sidebar));
+}
+:root[data-skin='seal'] {
+  --dm-blue: #a72b26;
+  --dm-focus: #b13929;
+  --dm-navy: #332622;
+  --dm-muted: #755a4e;
+  --dm-line: #e6d8cc;
+  --dm-edge: #d5beb1;
+  --dm-paper: #fcf9f3;
+  --dm-side: #f6eee4;
+  --dm-tint: #fae4d9;
+  --dm-sub: #f7eee5;
+  --dm-dot: #a72b2631;
+  --dm-paper-dot: #a72b261c;
+  --dm-radius: 4px;
+  --dm-sidebar: #f6eee4;
+  --dm-signal: #a32d26;
+  --dm-selected: #f8ded0;
+  --dm-navtext: #52332c;
+  --dm-navlow: color-mix(in srgb, var(--dm-navtext) 78%, var(--dm-sidebar));
+  --dm-navrule: color-mix(in srgb, var(--dm-navtext) 16%, var(--dm-sidebar));
+}
+:root[data-skin='amber'] {
+  --dm-blue: #86470c;
+  --dm-focus: #a15505;
+  --dm-navy: #392718;
+  --dm-muted: #705940;
+  --dm-line: #e6dac1;
+  --dm-edge: #d4bd9b;
+  --dm-paper: #fffbf2;
+  --dm-side: #f5efdf;
+  --dm-tint: #ffe8bd;
+  --dm-sub: #faf1df;
+  --dm-dot: #86470c31;
+  --dm-paper-dot: #86470c1c;
+  --dm-radius: 2px;
+  --dm-sidebar: #251f1a;
+  --dm-signal: #ffbf57;
+  --dm-selected: #493724;
+  --dm-navtext: #fff4dd;
+  --dm-navlow: color-mix(in srgb, var(--dm-navtext) 78%, var(--dm-sidebar));
+  --dm-navrule: color-mix(in srgb, var(--dm-navtext) 16%, var(--dm-sidebar));
+}
+:root[data-skin='nebula'] {
+  --dm-blue: #5940b7;
+  --dm-focus: #6544cc;
+  --dm-navy: #2d2752;
+  --dm-muted: #665e81;
+  --dm-line: #ded9f3;
+  --dm-edge: #c9bee8;
+  --dm-paper: #faf9ff;
+  --dm-side: #f0edfc;
+  --dm-tint: #ebe4ff;
+  --dm-sub: #f4efff;
+  --dm-dot: #5940b731;
+  --dm-paper-dot: #5940b71c;
+  --dm-radius: 12px;
+  --dm-sidebar: #1d1e3d;
+  --dm-signal: #c5b9ff;
+  --dm-selected: #37345c;
+  --dm-navtext: #f5f2ff;
+  --dm-navlow: color-mix(in srgb, var(--dm-navtext) 78%, var(--dm-sidebar));
+  --dm-navrule: color-mix(in srgb, var(--dm-navtext) 16%, var(--dm-sidebar));
+}
+:root[data-skin],
+:root[data-skin] .sa-shell {
+  --ink: var(--dm-navy);
+  --muted: var(--dm-muted);
+  --muter: var(--dm-muted);
+  --line: var(--dm-line);
+  --line2: var(--dm-sub);
+  --accent: var(--dm-blue);
+  --soft: var(--dm-tint);
+  --hover: var(--dm-sub);
+  --bg: var(--dm-paper);
+  --paper: #fff;
+  color: var(--ink);
+  accent-color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-skin] :is(button, input, textarea, select, summary):focus-visible {
+  outline-color: var(--dm-focus);
+}
+.dm-mark {
+  flex: none;
+  color: var(--accent);
+}
+.sa-shell .dm-trigger {
+  width: auto;
+  min-width: 30px;
+  gap: 6px;
+  padding: 0 9px;
+  color: var(--accent);
+  font-size: 12px;
+  background: var(--soft);
+  border-radius: 7px;
+}
+.sa-shell .dm-trigger:hover {
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+@media (max-width: 1050px) {
+  .sa-shell .dm-trigger span {
+    display: none;
+  }
+  .sa-shell .dm-trigger {
+    padding: 0 7px;
+  }
+}
+.dm-settings {
+  display: grid;
+  gap: 16px;
+}
+.dm-picks {
+  display: grid;
+  gap: 6px;
+}
+.dm-picks button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+}
+.dm-picks button:hover,
+.dm-modes button:hover {
+  background: var(--hover);
+}
+.dm-picks button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+.dm-picks span {
+  display: grid;
+  flex: 1;
+}
+.dm-picks small,
+.dm-settings p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dm-modes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dm-modes div {
+  display: flex;
+  border-radius: 7px;
+  background: var(--bg);
+  padding: 3px;
+  border: 1px solid var(--line);
+}
+.dm-modes button {
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 5px;
+}
+.dm-modes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+
+/* Single global frame. Preserve action names, counters and the unsaved marker. */
+:root[data-skin] .sa-shell .sa-side {
+  background: linear-gradient(180deg, transparent 0%, var(--dm-side) 17%), var(--dm-grid), var(--dm-side);
+  border-color: var(--line);
+}
+:root[data-skin] .sa-shell .sa-brand strong {
+  font: 700 19px var(--dm-mono);
+  letter-spacing: -1.25px;
+  color: var(--ink);
+}
+:root[data-skin] .sa-shell .sa-nav button,
+:root[data-skin] .sa-recent button {
+  color: var(--ink);
+  border-radius: 7px;
+}
+:root[data-skin] .sa-nav button small {
+  font: 11px var(--dm-mono);
+  color: var(--muted);
+}
+:root[data-skin] .sa-shell :is(.sa-nav, .sa-recent) button.active {
+  background: var(--dm-tint);
+  color: var(--accent);
+  box-shadow: none;
+}
+:root[data-skin] .sa-shell .sa-nav button.active:before {
+  width: 4px;
+  background: radial-gradient(circle, var(--accent) 1.25px, transparent 1.5px) 50% 50% / 4px 4px;
+}
+:root[data-skin] .sa-nav button.active small {
+  color: var(--accent);
+  background: #ffffffa8;
+}
+:root[data-skin] .sa-searchbar {
+  border-radius: 7px;
+  color: var(--muted);
+  background: #ffffffef;
+}
+:root[data-skin] .sa-side :is(kbd, .sa-profiletxt small) {
+  font-family: var(--dm-mono);
+}
+:root[data-skin] .sa-avatar {
+  background: var(--accent);
+  color: white;
+}
+:root[data-skin] .sa-topbar {
+  background: var(--dm-paper);
+  border-color: var(--line);
+}
+:root[data-skin] .sa-opentab.active {
+  background: var(--soft);
+  color: var(--accent);
+  border-color: var(--dm-edge);
+}
+:root[data-skin] .sa-btn {
+  border-radius: 7px;
+}
+:root[data-skin] .sa-shell :is(.sa-topbar .sa-btn.primary, .sa-btn.primary, .pf-button.pf-primary),
+:root[data-skin] .sa-modal .sa-btn.primary {
+  color: white;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow:
+    inset 0 1px #ffffff26,
+    0 2px 3px #0c284612;
+}
+:root[data-skin] .sa-btn.primary:hover:enabled {
+  filter: brightness(0.93);
+}
+:root[data-skin] .sa-modal::backdrop {
+  background:
+    radial-gradient(#14357742 0.8px, transparent 1px) 0 0 / 5px 5px,
+    #14233724;
+  backdrop-filter: blur(2px);
+}
+:root[data-skin] .sa-modal {
+  border-radius: 15px;
+  border: 1px solid #1b36571b;
+  box-shadow:
+    0 20px 88px #0d1c3c25,
+    0 3px 8px #0d1c3c0a;
+  color: var(--ink);
+}
+:root[data-skin] .sa-modal.drawer {
+  border-radius: 0;
+}
+:root[data-skin] .sa-dialog-inner > header {
+  background: linear-gradient(90deg, #fff 30%, transparent), var(--dm-grid), var(--dm-paper);
+}
+:root[data-skin] .sa-toast.success {
+  background: var(--dm-navy);
+  color: white;
+}
+:root[data-skin] .sa-toast.success:before {
+  content: '✓';
+  color: #b7e6d8;
+  margin-right: 8px;
+  font-family: var(--dm-mono);
+}
+:root[data-skin] .sa-shell .sa-icon.busy {
+  color: var(--accent);
+}
+:root[data-skin] .ah-root {
+  background: var(--dm-paper);
+  --jade: var(--accent);
+  --brass: var(--dm-focus);
+  --edge: var(--line);
+}
+:root[data-skin] .ah-sun {
+  background: radial-gradient(var(--dm-paper-dot) 0.82px, transparent 1px) 50% 50%/6px 6px;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 83% 72% at 50% 8%, #000 4%, #0008 53%, transparent 98%);
+}
+:root[data-skin] .ah-sun:before,
+:root[data-skin] .ah-sun:after {
+  display: none;
+}
+:root[data-skin] .in-chat .ah-sun {
+  opacity: 0.28;
+}
+:root[data-skin] .ah-rail {
+  color: var(--muted);
+  font: 12px var(--dm-mono);
+}
+:root[data-skin] .ah-rail i {
+  background: var(--dm-focus);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+:root[data-skin] .ah-center {
+  padding-top: clamp(4px, 3vh, 64px);
+}
+:root[data-skin] .ah-intro {
+  padding-bottom: 26px;
+}
+.dm-sky {
+  margin: 0 auto 4px;
+  position: relative;
+  pointer-events: none;
+  width: 100%;
+}
+.dm-hemisphere {
+  width: 100%;
+  display: block;
+  max-width: 100%;
+  max-height: 192px;
+  object-fit: contain;
+  height: clamp(100px, 19vh, 192px);
+}
+:root[data-skin] .ah-intro h1 {
+  font:
+    650 clamp(26px, 2.45vw, 38px)/1.42 'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: 0.014em;
+}
+:root[data-skin] .ah-intro p {
+  color: var(--muted);
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+}
+:root[data-skin] .ah-compose {
+  border-radius: 16px;
+  background: white;
+  backdrop-filter: none;
+  box-shadow:
+    0 3px 9px #162b4907,
+    0 14px 36px -16px #173b721c;
+  border: 1px solid var(--dm-edge);
+}
+:root[data-skin] .ah-compose:before {
+  display: none;
+}
+:root[data-skin] .ah-compose:focus-within,
+:root[data-skin] .ah-compose.is-over {
+  border-color: var(--dm-blue);
+  box-shadow:
+    0 0 0 3px var(--soft),
+    0 14px 36px -15px #203e6819;
+}
+:root[data-skin] .ah-compose textarea {
+  color: var(--ink);
+}
+:root[data-skin] .ah-compose textarea::placeholder {
+  color: #687589;
+}
+:root[data-skin] .ah-toolbar :is(.ah-select, .ah-assign, .ah-attach) {
+  background: var(--dm-side);
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: 7px;
+}
+:root[data-skin] .ah-toolbar .ah-select select {
+  color: inherit;
+}
+:root[data-skin] .ah-send {
+  border-radius: 9px;
+  color: white;
+  background: var(--accent);
+  box-shadow: none;
+}
+:root[data-skin] .ah-send:disabled {
+  opacity: 1;
+  background: var(--dm-sub);
+  color: var(--muted);
+}
+:root[data-skin] .ah-ideas button {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 7px;
+}
+:root[data-skin] .ah-ideas button svg {
+  color: var(--accent);
+}
+:root[data-skin] .ah-ideas button:hover:enabled,
+:root[data-skin] .ah-toolbar :is(.ah-select, .ah-assign, .ah-attach):hover {
+  background: var(--soft);
+  color: var(--accent);
+}
+:root[data-skin] .ah-follow {
+  border-color: var(--line);
+}
+:root[data-skin] .ah-heading,
+:root[data-skin] .ah-heading button,
+:root[data-skin] .ah-row {
+  color: var(--muted);
+}
+:root[data-skin] .ah-row:hover {
+  background: var(--dm-sub);
+}
+:root[data-skin] .ah-pick,
+:root[data-skin] .ah-choice,
+:root[data-skin] .ah-report {
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-skin] .ah-choice button,
+:root[data-skin] .ah-tag,
+:root[data-skin] .ah-link,
+:root[data-skin] .ah-response-top,
+:root[data-skin] .ah-continue {
+  color: var(--accent);
+}
+:root[data-skin] .ah-you,
+:root[data-skin] .ah-tag,
+:root[data-skin] .ah-drop,
+:root[data-skin] .ah-working,
+:root[data-skin] .ah-choice button {
+  background: var(--soft);
+  color: var(--accent);
+}
+:root[data-skin] .ah-respond,
+:root[data-skin] .ah-answer,
+:root[data-skin] .ah-new {
+  color: var(--ink);
+}
+:root[data-skin] .ah-working:before {
+  content: '';
+  width: 32px;
+  height: 12px;
+  background: radial-gradient(currentColor 1.3px, transparent 1.45px) 0 0/4px 4px;
+  mask-image: linear-gradient(to right, #0002, #000, #0002);
+  mask-size: 200% 100%;
+}
+:root[data-skin] .ah-condensed .dm-hemisphere {
+  height: 76px;
+}
+@media (max-height: 770px) {
+  :root[data-skin] .ah-page {
+    padding-top: 13px;
+    padding-bottom: 23px;
+  }
+  :root[data-skin] .ah-center {
+    padding-top: 6px;
+  }
+  :root[data-skin] .ah-intro {
+    padding-bottom: 18px;
+  }
+  .dm-sky .dm-hemisphere {
+    height: clamp(74px, 15vh, 117px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin][data-motion='loop'] .ah-working:before {
+    animation: dm-scan 1s linear infinite;
+  }
+  :root[data-skin][data-motion='brief'] .ah-working:before {
+    animation: dm-scan 0.96s linear 1;
+  }
+  :root[data-motion='brief'] :is(.ah-drop, .ah-spinner) {
+    animation-iteration-count: 1;
+  }
+}
+@keyframes dm-scan {
+  from {
+    mask-position: 100%;
+  }
+  to {
+    mask-position: -100%;
+  }
+}
+:root[data-motion='still'] :is(.sa-shell, .dm-settings) *,
+:root[data-motion='still'] .sa-modal,
+:root[data-motion='still'] .sa-modal::backdrop,
+:root[data-motion='still'] .sa-shell *::before,
+:root[data-motion='still'] .sa-shell *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

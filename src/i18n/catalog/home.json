@@ -1,0 +1,501 @@
+{
+  "外观与动效": ["Appearance & motion", "外観と動き"],
+  "在这里试一试，完成后保存在本机。": [
+    "Preview here, then save on this device.",
+    "ここで試して、この端末に保存します。"
+  ],
+  "工作台外观": ["Workspace appearance", "ワークスペースの外観"],
+  "界面动效": ["Interface motion", "画面の動き"],
+  "鼠标反馈": ["Pointer feedback", "ポインターの反応"],
+  "系统已开启减少动态效果，界面保持静止。": [
+    "Reduced motion is enabled in your system.",
+    "システムの視差効果を減らす設定が有効です。"
+  ],
+  "全局静止。任务仍用文字显示进度。": [
+    "Motion is off. Task progress still appears in text.",
+    "動きを停止中です。タスクの進捗は文字で表示します。"
+  ],
+  "已关闭指针装饰，保留焦点与选中状态。": [
+    "Pointer effects are off; focus and selection remain visible.",
+    "ポインター効果はオフです。フォーカスと選択状態は表示されます。"
+  ],
+  "在这里点击，试一下扩散反馈。": [
+    "Click here to try the ripple effect.",
+    "ここをクリックして波紋を試せます。"
+  ],
+  "当前窗口无法保留外观，重新打开后可能还原。": [
+    "Appearance cannot be saved in this window and may reset on reopening.",
+    "このウィンドウでは外観を保存できません。再度開くと元に戻る場合があります。"
+  ],
+  "完成": ["Done", "完了"],
+  "蓝色点阵": ["Blue dots", "青のドット"],
+  "点阵": ["Dots", "ドット"],
+  "钴蓝 · 细圆点": ["Cobalt · fine dots", "コバルト · 細かいドット"],
+  "墨蓝字符": ["Ink characters", "紺の文字"],
+  "字符": ["Characters", "文字"],
+  "墨蓝 · 铅字": ["Ink blue · type", "紺色 · 活字"],
+  "青瓷光栅": ["Celadon grid", "青磁のグリッド"],
+  "青瓷": ["Celadon", "青磁"],
+  "松绿 · 方格": ["Pine green · grid", "松緑 · 格子"],
+  "朱砂印点": ["Vermilion marks", "朱の印"],
+  "朱砂": ["Vermilion", "朱色"],
+  "朱红 · 印格": ["Vermilion · seals", "朱色 · 印影"],
+  "琥珀终端": ["Amber terminal", "琥珀のターミナル"],
+  "琥珀": ["Amber", "琥珀"],
+  "炭黑 · 等宽字": ["Charcoal · monospace", "墨色 · 等幅文字"],
+  "紫夜星图": ["Violet star chart", "紫夜の星図"],
+  "星图": ["Star chart", "星図"],
+  "靛紫 · 星芒": ["Indigo · stars", "藍紫 · 星"],
+  "静止": ["Off", "静止"],
+  "短动效": ["Brief", "短く表示"],
+  "持续": ["Continuous", "継続"],
+  "仅点击": ["Click only", "クリックのみ"],
+  "跟随与点击": ["Follow and click", "追従とクリック"],
+  "增强": ["Enhanced", "強調"],
+  "选择一项": ["Select an option", "項目を選択"],
+  "休息一下 · 小猫摘星": ["Take a break · Star Cat", "ひと休み · 星を集める猫"],
+  "SuitAgent · 休息一下": ["SuitAgent · Take a break", "SuitAgent · ひと休み"],
+  "小猫摘星": ["Star Cat", "星を集める猫"],
+  "沿线走过七颗星，每颗只走一次。": [
+    "Follow the lines through all seven stars, visiting each once.",
+    "線に沿って7つの星を一度ずつ通ります。"
+  ],
+  "小猫在此": ["Cat is here", "猫はここ"],
+  "已点亮": ["Lit", "点灯済み"],
+  "可前往": ["Available", "移動可能"],
+  "未连通": ["Not connected", "未接続"],
+  "继续摘星": ["Continue", "星集めを続ける"],
+  "已暂停，可以随时回来。": ["Paused. Come back anytime.", "一時停止中です。いつでも戻れます。"],
+  "四张星图都点亮了，小猫下班啦。": [
+    "All four charts are lit. The cat is done for the day.",
+    "4枚の星図がすべて点灯。猫もお仕事終了です。"
+  ],
+  "七颗星都亮了，去下一张星图吧。": [
+    "All seven stars are lit. On to the next chart.",
+    "7つの星が点灯しました。次の星図へ進みましょう。"
+  ],
+  "这里走不通了，退一步换条路试试。": [
+    "No path ahead. Go back and try another route.",
+    "先へ進めません。一歩戻って別の道を試してください。"
+  ],
+  "退一步": ["Go back", "一歩戻る"],
+  "重来": ["Restart", "やり直す"],
+  "继续": ["Continue", "続ける"],
+  "暂停": ["Pause", "一時停止"],
+  "再玩一轮": ["Play again", "もう一度遊ぶ"],
+  "下一张": ["Next chart", "次の星図"],
+  "回工作台": ["Back to workspace", "ワークスペースに戻る"],
+  "Agent 交办": ["Assign to agent", "エージェントに依頼"],
+  "保留输入框，可收起图景": ["Keep the input; collapse the illustration", "入力欄を残し、背景を折りたたむ"],
+  "临期与优先办理的事项": ["Upcoming deadlines and priorities", "期限間近・優先事項"],
+  "打开待确认的交办成果": ["Open work awaiting review", "確認待ちの成果を開く"],
+  "近七日安排": ["Next seven days", "今後7日間の予定"],
+  "从今天起七天内的安排": ["Schedule for the next seven days", "今日から7日間の予定"],
+  "未来开庭和正式期限": ["Upcoming hearings and formal deadlines", "今後の期日と正式な期限"],
+  "按案卷更新时间排列": ["Ordered by last update", "更新順に表示"],
+  "最近引用": ["Recent references", "最近の参照"],
+  "从工作记录回到原页": ["Return to source pages from records", "記録から元のページに戻る"],
+  "办理记录": ["Work records", "対応記録"],
+  "回看已登记的工作": ["Review recorded work", "記録済みの作業を確認"],
+  "工作概览": ["Overview", "業務の概要"],
+  "办理中、待复核和近期待办": ["Active work, reviews and upcoming tasks", "進行中・確認待ち・今後の予定"],
+  "常用入口": ["Shortcuts", "ショートカット"],
+  "日历、文件、专项与案管": [
+    "Calendar, files, projects and cases",
+    "カレンダー・ファイル・プロジェクト・案件"
+  ],
+  "简洁": ["Simple", "シンプル"],
+  "庭前准备": ["Hearing prep", "期日前の準備"],
+  "审阅写作": ["Review and draft", "確認と文書作成"],
+  "案管优先": ["Cases first", "案件管理優先"],
+  "布局": ["Layout", "レイアウト"],
+  "撤销": ["Undo", "元に戻す"],
+  "布置首页": ["Arrange home", "ホームを配置"],
+  "把常用的事摆在手边。只改变这个工作区在本机的布局。": [
+    "Keep frequent work close. This only changes this workspace on this device.",
+    "よく使う機能を手元に配置します。この端末のワークスペースの配置のみ変更します。"
+  ],
+  "拖动，或按方向键移动": ["Drag or use arrow keys to move", "ドラッグまたは矢印キーで移動"],
+  "从首页移除": ["Remove from home", "ホームから削除"],
+  "前移": ["Move earlier", "前へ移動"],
+  "后移": ["Move later", "後ろへ移動"],
+  "改为半宽": ["Set to half width", "半幅にする"],
+  "改为全宽": ["Set to full width", "全幅にする"],
+  "改半宽": ["Half width", "半幅"],
+  "改全宽": ["Full width", "全幅"],
+  "拖动改变尺寸": ["Drag to resize", "ドラッグしてサイズ変更"],
+  "拖到这里，放在最后": ["Drop here to place last", "ここにドロップして最後に配置"],
+  "添加模块": ["Add modules", "モジュールを追加"],
+  "保存布局": ["Save layout", "配置を保存"],
+  "从新业务开始": ["Start a new matter", "新しい案件を始める"],
+  "布局只在当前窗口生效，本机存储不可用。": [
+    "Layout applies only to this window; local storage is unavailable.",
+    "ローカル保存を利用できないため、配置はこのウィンドウのみに適用されます。"
+  ],
+  "向 SuitAgent 交办": ["Assign work to SuitAgent", "SuitAgentに依頼"],
+  "继续追问，或交给另一位助理接着办…": [
+    "Ask a follow-up or assign the next step to another assistant…",
+    "続けて質問するか、別のアシスタントに引き継ぎます…"
+  ],
+  "告诉我今天要办什么，或把案件材料拖到这里…": [
+    "Tell me what to work on, or drop case materials here…",
+    "今日の依頼を入力するか、案件資料をここにドロップ…"
+  ],
+  "PDF 读取页码": ["PDF page to read", "読み取るPDFのページ"],
+  "新案建档": ["Create case", "新規案件を作成"],
+  "开工时建档，正式受托另行确认。": [
+    "Create the case when work starts; engagement requires separate confirmation.",
+    "作業開始時に案件を作成します。正式受任は別途確認します。"
+  ],
+  "取消建档": ["Cancel case creation", "案件作成をキャンセル"],
+  "新案名称": ["New case name", "新規案件名"],
+  "新案客户": ["New case client", "新規案件の依頼者"],
+  "客户（选填）": ["Client (optional)", "依頼者（任意）"],
+  "新案类型": ["New case type", "新規案件の種類"],
+  "首条程序": ["First proceeding", "最初の手続"],
+  "选择交办案件": ["Select a case to assign", "依頼する案件を選択"],
+  "按案件、客户或程序查找": ["Search cases, clients or proceedings", "案件・依頼者・手続を検索"],
+  "没有匹配的案件。可以建档，或从侧栏连接已有目录。": [
+    "No matching cases. Create one or connect an existing folder from the sidebar.",
+    "一致する案件がありません。新規作成するか、サイドバーから既存フォルダーを接続してください。"
+  ],
+  "办理程序": ["Proceeding", "手続"],
+  "（已办）": [" (completed)", "（完了）"],
+  "解除案件关联": ["Unlink case", "案件との関連を解除"],
+  "关闭提示": ["Dismiss", "通知を閉じる"],
+  "选择本机文件": ["Choose local files", "端末のファイルを選択"],
+  "自动选择岗位": ["Choose role automatically", "役割を自動選択"],
+  "请检查接入": ["Check connection", "接続を確認"],
+  "办理方式": ["Method", "処理方法"],
+  "直接开工 · 内置工具": ["Start · built-in tools", "開始 · 内蔵ツール"],
+  "仅安排任务": ["Queue task only", "タスクの登録のみ"],
+  "本机模型 · 预览后执行": ["Local model · preview before running", "ローカルモデル · 確認後に実行"],
+  "接入已变更": ["Connection changed", "接続が変更されました"],
+  "发送前逐项预览": ["Preview each item before sending", "送信前に各項目を確認"],
+  "（请检查接入）": [" (check connection)", "（接続を確認）"],
+  "设置 · 模型与 Agent…": ["Settings · Models & agents…", "設定 · モデルとエージェント…"],
+  "发送交办": ["Send assignment", "依頼を送信"],
+  "建档并交办": ["Create and assign", "案件を作成して依頼"],
+  "加入待执行任务": ["Add to task queue", "実行待ちに追加"],
+  "发送交办（回车）": ["Send assignment (Enter)", "依頼を送信（Enter）"],
+  "建档": ["Create case", "案件を作成"],
+  "松开以添加材料": ["Release to add materials", "ドロップして資料を追加"],
+  "先核对文件，再选择案卷": ["Check files, then select a case", "ファイルを確認して案件を選択"],
+  "自定义模块、位置与尺寸": ["Customize modules, position and size", "モジュール・位置・サイズを変更"],
+  "收起材料和案件选择后可布置首页": [
+    "Close materials and case selection to arrange home",
+    "資料と案件の選択を閉じるとホームを配置できます"
+  ],
+  "新对话": ["New conversation", "新しい会話"],
+  "今天，先办哪件事？": ["What will you work on today?", "今日は何から始めますか？"],
+  "从一份材料、一宗案件，或一句交办开始。": [
+    "Start with a document, a case or an assignment.",
+    "資料、案件、または依頼から始めましょう。"
+  ],
+  "查案件进度": ["Check case progress", "案件の進捗を確認"],
+  "整理来件": ["Organize incoming materials", "受領資料を整理"],
+  "起草文书": ["Draft a document", "文書を起案"],
+  "查看任务": ["View task", "タスクを表示"],
+  "已安排": ["Queued", "登録済み"],
+  "历史交回": ["Previously returned", "過去の返却"],
+  "接着办": ["Continue work", "作業を続ける"],
+  "复核结果": ["Review result", "結果を確認"],
+  "选择模型并预览": ["Choose model and preview", "モデルを選んでプレビュー"],
+  "打开任务": ["Open task", "タスクを開く"],
+  "查看已收件的原件": ["View received originals", "受領した原本を表示"],
+  " {n} 个事项": [" {n} matters", " {n} 件"],
+  "在这里移动或点击，试一下{effect}反馈。": [
+    "Move or click here to try {effect} feedback.",
+    "ここで移動またはクリックして{effect}の反応を試せます。"
+  ],
+  "第 {n} 张星图 · {title}": ["Chart {n} · {title}", "星図 {n} · {title}"],
+  "星 {n} · {state}": ["Star {n} · {state}", "星 {n} · {state}"],
+  "点蓝色的星，或按数字 {numbers} 前进。": [
+    "Click a blue star or press {numbers} to move.",
+    "青い星をクリックするか、{numbers}を押して進みます。"
+  ],
+  "北斗": ["Big Dipper", "北斗七星"],
+  "风筝": ["Kite", "凧"],
+  "小舟": ["Boat", "小舟"],
+  "夜航": ["Night voyage", "夜航"],
+  "目前没有需优先处理的事项": ["No priority items right now.", "現在、優先事項はありません。"],
+  "个人关注读取异常，请回今日工作核对": [
+    "Could not read attention items. Check Today.",
+    "要確認事項を読み込めません。今日の業務で確認してください。"
+  ],
+  "任务读取异常，请核对工作区": [
+    "Could not read tasks. Check the workspace.",
+    "タスクを読み込めません。ワークスペースを確認してください。"
+  ],
+  "还没有等待复核的成果": ["No work awaiting review.", "確認待ちの成果はありません。"],
+  "日程读取异常，请回到日历核对": [
+    "Could not read events. Check the calendar.",
+    "予定を読み込めません。カレンダーで確認してください。"
+  ],
+  "暂无即将到来的庭审或期限": ["No upcoming hearings or deadlines.", "直近の期日や期限はありません。"],
+  "近七日暂无安排": ["No events in the next seven days.", "今後7日間の予定はありません。"],
+  "还未建立案卷": ["No cases yet.", "案件はまだありません。"],
+  "还没有登记过原页引用": ["No source references yet.", "元ページへの参照はまだありません。"],
+  "需关注": ["Needs attention", "要確認"],
+  "近七日": ["Next seven days", "今後7日間"],
+  "个人关注可能不全，请回今日工作核对": [
+    "Attention items may be incomplete. Check Today.",
+    "要確認事項が不完全な可能性があります。今日の業務で確認してください。"
+  ],
+  "待复核清单可能不全，请核对助理任务": [
+    "Reviews may be incomplete. Check assistant tasks.",
+    "確認待ちが不完全な可能性があります。アシスタントのタスクを確認してください。"
+  ],
+  "日程可能不全，请回日历核对": [
+    "Events may be incomplete. Check the calendar.",
+    "予定が不完全な可能性があります。カレンダーで確認してください。"
+  ],
+  "把模块拖入左侧，也可以点加号。右下角可拖动调整大小。": [
+    "Drag modules left or click plus. Drag the bottom-right corner to resize.",
+    "モジュールを左にドラッグするか、プラスを押します。右下をドラッグしてサイズを変更できます。"
+  ],
+  "已撤销上一次布局更改": ["Last layout change undone.", "直前の配置変更を元に戻しました。"],
+  "收起首页图景": ["Collapse home illustration", "ホームの背景を折りたたむ"],
+  "展开首页图景": ["Expand home illustration", "ホームの背景を展開"],
+  "只看两行": ["Show two rows", "2行表示"],
+  "多看两行": ["Show two more rows", "さらに2行表示"],
+  "已还原简洁布局，保存后生效": [
+    "Simple layout restored; save to apply.",
+    "シンプルな配置に戻しました。保存すると適用されます。"
+  ],
+  "全宽": ["Full width", "全幅"],
+  "半宽": ["Half width", "半幅"],
+  "紧凑": ["Compact", "コンパクト"],
+  "案管": ["Case management", "案件管理"],
+  "研究": ["Research", "調査"],
+  "直接开工": ["Start work", "作業を開始"],
+  "本机模型": ["Local model", "ローカルモデル"],
+  "外部接入": ["External connection", "外部接続"],
+  "内置工具": ["Built-in tools", "内蔵ツール"],
+  "查看案件总表": ["View cases", "案件一覧を表示"],
+  "打开今日工作": ["Open Today", "今日の業務を開く"],
+  "打开工作日历": ["Open calendar", "業務カレンダーを開く"],
+  "打开专项管理台": ["Open projects", "プロジェクトを開く"],
+  "查看助理任务": ["View assistant tasks", "アシスタントのタスクを表示"],
+  "不带上次结果": ["Exclude previous result", "前回の結果を含めない"],
+  "材料尚未入卷。请选择去向。": [
+    "Materials have not been filed. Choose a destination.",
+    "資料はまだ案件に保存されていません。保存先を選択してください。"
+  ],
+  "发送后复制到所选案卷的「00 收件」，原件留在原处。": [
+    "After sending, copies go to the selected case's “00 收件” folder. Originals stay in place.",
+    "送信後、選択した案件の「00 收件」にコピーします。原本は元の場所に残ります。"
+  ],
+  "可读材料逐份交办。": [
+    "Readable materials are assigned individually.",
+    "読み取り可能な資料は一件ずつ依頼されます。"
+  ],
+  "一次最多接收 100 份文件，请分批添加。": [
+    "Add at most 100 files at a time.",
+    "一度に追加できるファイルは100件までです。"
+  ],
+  "核对文件名与版本": ["Checking file names and versions", "ファイル名とバージョンを確認中"],
+  "已超出 512 MiB 收件量，请分批添加": [
+    "The 512 MiB intake limit was exceeded. Add files in batches.",
+    "受領上限の512 MiBを超えました。分割して追加してください。"
+  ],
+  "选择要交办的材料": ["Select materials to assign", "依頼する資料を選択"],
+  "先写下要办的事，或拖入一份材料。": [
+    "Describe the work or drop in a document first.",
+    "まず依頼内容を入力するか、資料をドロップしてください。"
+  ],
+  "已找到对应案件，请核对办理范围再开工。": [
+    "Case found. Check the scope before starting.",
+    "該当案件が見つかりました。開始前に対応範囲を確認してください。"
+  ],
+  "找到多个可能的对象，请选择要办理的案件。": [
+    "Multiple matches found. Select a case.",
+    "候補が複数あります。対応する案件を選択してください。"
+  ],
+  "请选择已有案卷，或给新业务建档。": [
+    "Select an existing case or create one for new work.",
+    "既存の案件を選択するか、新規案件を作成してください。"
+  ],
+  "这句话提到了其他案件。请切换办理对象，或核对后调整交办内容。尚未收件或派工。": [
+    "This mentions another case. Switch cases or revise the assignment after checking. Nothing has been received or assigned.",
+    "別の案件が含まれています。対象を切り替えるか、依頼内容を確認・修正してください。資料の受領や依頼は行っていません。"
+  ],
+  "本次选用的接入还未就绪。请检查模型与密钥，或换用内置工具。": [
+    "The selected connection is not ready. Check its model and key, or use built-in tools.",
+    "選択した接続の準備ができていません。モデルとキーを確認するか、内蔵ツールを使用してください。"
+  ],
+  "一次目标请控制在 2000 字内。": [
+    "Keep each objective within 2,000 characters.",
+    "依頼内容は2,000文字以内にしてください。"
+  ],
+  "请先核对原案状态，或选择仍在办理的案件。": [
+    "Check the case status or select an active case.",
+    "案件の状態を確認するか、進行中の案件を選択してください。"
+  ],
+  "同一案件可以同时办理多条程序，请选择这次要推进的一条。": [
+    "This case has multiple proceedings. Select one to work on.",
+    "この案件には複数の手続があります。今回対応する手続を選択してください。"
+  ],
+  "请填写案件名称和第一条程序。": [
+    "Enter the case name and first proceeding.",
+    "案件名と最初の手続を入力してください。"
+  ],
+  "请填写有效的 PDF 页码。": ["Enter a valid PDF page number.", "有効なPDFページ番号を入力してください。"],
+  "正在核对办理对象": ["Checking the selected case", "対象案件を確認中"],
+  "未能确认案件，请重新选择。": [
+    "Could not confirm the case. Select it again.",
+    "案件を確認できませんでした。もう一度選択してください。"
+  ],
+  "拖动{name}": ["Drag {name}", "{name}をドラッグ"],
+  "移除{name}": ["Remove {name}", "{name}を削除"],
+  "前移{name}": ["Move {name} earlier", "{name}を前へ移動"],
+  "后移{name}": ["Move {name} later", "{name}を後ろへ移動"],
+  "调整{name}尺寸": ["Resize {name}", "{name}のサイズを変更"],
+  "自动 · {name}": ["Auto · {name}", "自動 · {name}"],
+  "正在预览「{name}」": ["Previewing “{name}”", "「{name}」をプレビュー中"],
+  "{name}的尺寸已调整": ["{name} resized", "{name}のサイズを変更しました"],
+  "{name}已放入新位置": ["{name} moved to a new position", "{name}を新しい位置に移動しました"],
+  "{name}已移动": ["{name} moved", "{name}を移動しました"],
+  "{name}已移出首页，原始数据保留": [
+    "{name} removed from home; original data retained",
+    "{name}をホームから削除しました。元データは残ります"
+  ],
+  "{name}已前移": ["{name} moved earlier", "{name}を前へ移動しました"],
+  "{name}已后移": ["{name} moved later", "{name}を後ろへ移動しました"],
+  "{name}宽度已调整": ["{name} width changed", "{name}の幅を変更しました"],
+  "{name}内容高度已调整": ["{name} content height changed", "{name}の内容の高さを変更しました"],
+  "{name}尺寸已调整": ["{name} resized", "{name}のサイズを変更しました"],
+  "{name}已添加": ["{name} added", "{name}を追加しました"],
+  "{name}已在首页": ["{name} is already on home", "{name}はホームに追加済みです"],
+  "添加{name}": ["Add {name}", "{name}を追加"],
+  " · 放在最后": [" · Place last", " · 最後に配置"],
+  " · 放在「{name}」前": [" · Before “{name}”", " · 「{name}」の前に配置"],
+  " · 拖到左侧": [" · Drag left", " · 左にドラッグ"],
+  " · 仅收件": [" · Intake only", " · 受領のみ"],
+  "移除 {name}": ["Remove {name}", "{name}を削除"],
+  "接着办 · {role}「{prompt}」": ["Continue · {role} “{prompt}”", "続き · {role}「{prompt}」"],
+  "PDF 读取第": ["Read page", "PDFのページ"],
+  "页": ["of PDF", "を読み取る"],
+  "已收到部分答复。其余任务仍在本机，等你确认。": [
+    "Some responses received. Remaining tasks stay on this device pending your confirmation.",
+    "一部の回答を受領しました。残りのタスクはこの端末で確認待ちです。"
+  ],
+  "答复已交回，等你复核。": [
+    "Response returned for your review.",
+    "回答が返却されました。確認してください。"
+  ],
+  "已交回助理任务，等待你复核。": [
+    "Assistant task returned for your review.",
+    "アシスタントのタスクが返却されました。確認してください。"
+  ],
+  "原卷目前需要核对，请打开案件检查。": [
+    "The case file needs checking. Open it to review.",
+    "案件ファイルの確認が必要です。開いて確認してください。"
+  ],
+  "阶段待补": ["Stage not set", "段階未入力"],
+  "没有进行中的程序。": ["No active proceedings.", "進行中の手続はありません。"],
+  "相关案件": ["Related cases", "関連案件"],
+  "读取任务异常，请先核对助理任务页。": [
+    "Could not read tasks. Check Assistant tasks.",
+    "タスクを読み込めません。アシスタントのタスクを確認してください。"
+  ],
+  "专项管理台可以从客户、案件类型或清册开始。你可以定义字段和办理节点，再为缺卷行关联原案。": [
+    "Start a project from a client, case type or list. Define fields and stages, then link rows to cases.",
+    "依頼者、案件の種類、または一覧からプロジェクトを開始できます。項目と段階を定義し、行を元の案件に関連付けます。"
+  ],
+  "工作日历读取异常，完整安排需核对。": [
+    "Could not read the calendar. Check the full schedule.",
+    "カレンダーを読み込めません。予定全体を確認してください。"
+  ],
+  "今天没有单独登记的日程。案卷里的到期和回看请在今日工作核对。": [
+    "No separately recorded events today. Check Today for case deadlines and follow-ups.",
+    "今日の個別予定はありません。案件の期限や確認事項は今日の業務で確認してください。"
+  ],
+  "当前没有标记为紧急或需要回看的程序。": [
+    "No proceedings are marked urgent or for follow-up.",
+    "緊急または再確認に指定された手続はありません。"
+  ],
+  "当前工作区还没有案件。可以选择已有案卷，或直接为来件建档。": [
+    "No cases in this workspace. Select an existing case or create one for incoming work.",
+    "このワークスペースに案件はありません。既存案件を選択するか、受領した案件を新規作成してください。"
+  ],
+  "已建档，受托状态仍待本人确认。": [
+    "Case created. Engagement still requires your confirmation.",
+    "案件を作成しました。受任状態は本人の確認待ちです。"
+  ],
+  "结果已交回，等你复核。": ["Results returned for your review.", "結果が返却されました。確認してください。"],
+  "已登记任务，请核对执行状态。": [
+    "Task recorded. Check its execution status.",
+    "タスクを登録しました。実行状態を確認してください。"
+  ],
+  "已准备任务。到任务详情选择本机模型，预览这次输入再执行。": [
+    "Task prepared. Select a local model in task details and preview the input before running.",
+    "タスクを準備しました。詳細画面でローカルモデルを選び、入力を確認してから実行してください。"
+  ],
+  "已放入任务队列。可以在助理任务页选择执行方式。": [
+    "Task queued. Choose how to run it in Assistant tasks.",
+    "タスクを登録しました。アシスタントのタスクで実行方法を選べます。"
+  ],
+  "未运行助理。": ["No assistant was run.", "アシスタントは実行していません。"],
+  "已保留需要核对的交办和材料。先处理上方提示，原样重试会核对已有任务。": [
+    "The assignment and materials needing review are retained. Resolve the notice above; retrying unchanged will check existing tasks.",
+    "確認が必要な依頼と資料を保持しました。上の通知に対応してください。同じ内容で再試行すると既存タスクを確認します。"
+  ],
+  "案卷已经建立。": ["The case has already been created.", "案件はすでに作成されています。"],
+  "找到 {n} 个案件或事项，可以快看进度、进入全案，或选择一宗继续交办。": [
+    "Found {n} cases or matters. View progress, open a case or select one to assign work.",
+    "案件または事項が{n}件見つかりました。進捗確認、案件を開く、または依頼する案件の選択ができます。"
+  ],
+  "{scope} · 还有 {n} 项助理任务待处理。": [
+    "{scope} · {n} assistant tasks pending.",
+    "{scope} · 対応待ちのアシスタントタスクが{n}件あります。"
+  ],
+  "先列出最近 5 项。": ["Showing the latest 5.", "直近の5件を表示します。"],
+  "{scope} · 没有符合条件的待处理任务。已采用或取消的任务可以查历史。": [
+    "{scope} · No matching pending tasks. Check history for accepted or cancelled tasks.",
+    "{scope} · 条件に合う対応待ちタスクはありません。採用済み・取消済みのタスクは履歴で確認できます。"
+  ],
+  "优先关注 {n} 条进展。": ["{n} updates need priority attention.", "優先確認が必要な進捗が{n}件あります。"],
+  "已复制 {n} 份到「00 收件」。": ["Copied {n} item(s) to “00 收件”.", "「00 收件」に{n}件コピーしました。"],
+  "另有 {n} 份同名原件内容一致，已沿用。": [
+    "Reused {n} matching originals with the same name and content.",
+    "同名・同内容の原本{n}件を再利用しました。"
+  ],
+  "已在本机登记。请逐项核对发给「{name}」的内容，确认后才会发送。": [
+    "Recorded locally. Review each item for “{name}”; nothing is sent until you confirm.",
+    "この端末に登録しました。「{name}」への送信内容を一件ずつ確認してください。本人の確認後に送信します。"
+  ],
+  "请先选择要办理的程序。": ["Select a proceeding first.", "まず対応する手続を選択してください。"],
+  "接续任务与目标不一致，请重新选择。": [
+    "The follow-up task does not match the target. Select again.",
+    "引継ぎタスクと対象が一致しません。選択し直してください。"
+  ],
+  "核对原件，复制到「00 收件」": [
+    "Checking originals and copying to “00 收件”",
+    "原本を確認し、「00 收件」にコピー中"
+  ],
+  "{path} 已收件，未提取正文。请在阅卷页查看。": [
+    "{path} received; text was not extracted. Open it in the reader.",
+    "{path}を受領しました。本文は抽出していません。閲覧画面で確認してください。"
+  ],
+  "核对案卷并整理结果": ["Checking the case and organizing results", "案件を確認し、結果を整理中"],
+  "登记待办任务": ["Recording task", "タスクを登録中"],
+  "{name} · 未能确认交办。": [
+    "{name} · Could not confirm assignment.",
+    "{name} · 依頼を確認できませんでした。"
+  ],
+  "{name} · 已登记，执行状态请到任务页核对。": [
+    "{name} · Recorded. Check execution status in tasks.",
+    "{name} · 登録済みです。実行状態はタスク画面で確認してください。"
+  ],
+  "核对原卷": ["Check case file", "案件ファイルを確認"],
+  "跟进": ["Follow up", "フォロー"],
+  "查看交办": ["View assignment", "依頼を表示"],
+  "打开原件": ["Open original", "原本を開く"],
+  "第 {n} 页": ["Page {n}", "{n}ページ"],
+  "{name} 已添加": ["{name} already added", "{name}は追加済みです"],
+  "{name} 同名内容不同，请更名后重试": [
+    "{name} has the same name but different content. Rename it and retry.",
+    "{name}は同名ですが内容が異なります。名前を変更して再試行してください。"
+  ]
+}

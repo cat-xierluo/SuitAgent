@@ -1,0 +1,237 @@
+import { roleLabel } from '../../i18n/roles'
+import { t } from '../../i18n'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RefreshCw, Save, Undo2, UserRound } from '../../icons'
+import type { Features } from '../../types'
+import type { Role } from '../agents'
+import './role-settings.css'
+
+type Props = Features & { active: boolean; onDirty: (dirty: boolean) => void; onSaved: () => void }
+type Draft = { base: Role; value: Role }
+type Drafts = Partial<Record<Role['roleId'], Draft>>
+const changed = ({ base, value }: Draft) => base.name !== value.name || base.instruction !== value.instruction
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+export default function RoleSettings({ active, execute, notify, onDirty, onSaved }: Props) {
+  const [roles, setRoles] = useState<Role[]>([])
+  const [drafts, setDrafts] = useState<Drafts>({})
+  const [selected, setSelected] = useState<Role['roleId'] | null>(null)
+  const [error, setError] = useState<{ kind: 'load' | 'save'; detail: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [confirmReload, setConfirmReload] = useState(false)
+  const sequence = useRef(0)
+  const saving = useRef(false)
+  const dirty = Object.values(drafts).some((draft) => draft && changed(draft))
+  useEffect(() => onDirty(dirty || busy), [dirty, busy, onDirty])
+
+  const load = useCallback(
+    async (replaceId?: Role['roleId']) => {
+      const seq = ++sequence.current
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await execute<{ roles: Role[] }>('agent.roles', {})
+        if (seq !== sequence.current) return
+        if (replaceId && !data.roles.some((role) => role.roleId === replaceId)) {
+          throw new Error('找不到该岗位，原有输入已保留')
+        }
+        setRoles(data.roles)
+        setDrafts((previous) => {
+          const next = { ...previous }
+          for (const role of data.roles) {
+            const prior = previous[role.roleId]
+            if (role.roleId === replaceId || !prior || !changed(prior)) {
+              next[role.roleId] = { base: role, value: { ...role } }
+            }
+          }
+          return next
+        })
+        setSelected((old) => old ?? data.roles[0]?.roleId ?? null)
+        setConfirmReload(false)
+      } catch (e) {
+        if (seq === sequence.current) setError({ kind: 'load', detail: message(e) })
+      } finally {
+        if (seq === sequence.current) setLoading(false)
+      }
+    },
+    [execute],
+  )
+
+  useEffect(() => {
+    if (active && !saving.current) void load()
+  }, [active, load])
+
+  const draft = selected ? drafts[selected] : undefined
+  const current = roles.find((role) => role.roleId === selected)
+  const conflict = !!draft && (!current || current.revision !== draft.base.revision)
+  const update = (patch: Partial<Role>) => {
+    if (!selected) return
+    setDrafts((old) => {
+      const existing = old[selected]
+      return existing ? { ...old, [selected]: { ...existing, value: { ...existing.value, ...patch } } } : old
+    })
+  }
+  const save = async () => {
+    if (
+      !selected ||
+      !draft ||
+      conflict ||
+      busy ||
+      saving.current ||
+      loading ||
+      !changed(draft) ||
+      !draft.value.name.trim()
+    )
+      return
+    saving.current = true
+    ++sequence.current
+    setBusy(true)
+    setError(null)
+    try {
+      const saved = await execute<Role>('agent.role', draft.value)
+      setRoles((old) => old.map((role) => (role.roleId === saved.roleId ? saved : role)))
+      setDrafts((old) => ({ ...old, [selected]: { base: saved, value: { ...saved } } }))
+      notify(t('岗位已保存'), 'success')
+      onSaved()
+    } catch (e) {
+      setError({ kind: 'save', detail: message(e) })
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="role-settings" aria-label={t('岗位设置')}>
+      <div className="role-settings-intro">
+        <h2>{t('助理岗位')}</h2>
+        <p>{t('调整岗位名称和工作偏好。已有任务保留交办时的设置。')}</p>
+      </div>
+      {error && (
+        <p className="role-settings-error" role="alert">
+          {t(
+            error.kind === 'load'
+              ? '读取岗位失败。{error}'
+              : '保存失败。{error}。输入已保留，可重新载入最新岗位',
+            { error: error.detail === '找不到该岗位，原有输入已保留' ? t(error.detail) : error.detail },
+          )}
+        </p>
+      )}
+      <div className="role-settings-layout">
+        <div className="role-settings-list" aria-label={t('选择岗位')}>
+          {roles.map((role) => (
+            <button
+              type="button"
+              key={role.roleId}
+              className={selected === role.roleId ? 'is-selected' : ''}
+              aria-pressed={selected === role.roleId}
+              disabled={busy || loading}
+              onClick={() => {
+                setSelected(role.roleId)
+                setConfirmReload(false)
+              }}
+            >
+              <UserRound size={16} />
+              <span>{roleLabel(drafts[role.roleId]?.value || role, role.roleId)}</span>
+              {drafts[role.roleId] && changed(drafts[role.roleId]!) && <small>{t('未保存')}</small>}
+            </button>
+          ))}
+          {!roles.length && !loading && (
+            <div>
+              <p>{t('暂无岗位')}</p>
+              <button type="button" onClick={() => void load()}>
+                {t('重新读取')}
+              </button>
+            </div>
+          )}
+        </div>
+        {draft && (
+          <div className="role-settings-editor">
+            <div className="role-settings-heading">
+              <div>
+                <h3>{t('岗位偏好')}</h3>
+                <p>{t('适用于此后交给该岗位的任务。')}</p>
+              </div>
+              <button
+                type="button"
+                disabled={busy || loading}
+                onClick={() => (changed(draft) ? setConfirmReload(true) : void load())}
+              >
+                <RefreshCw size={15} />
+                {t('重新载入')}
+              </button>
+            </div>
+            {conflict && (
+              <p className="role-settings-conflict" role="alert">
+                {t('岗位已在别处更新。当前输入仍在，请先重新载入最新岗位再编辑。')}
+              </p>
+            )}
+            {confirmReload && (
+              <div className="role-settings-confirm" role="alert">
+                <p>{t('重新载入会丢弃当前岗位未保存的修改。')}</p>
+                <button type="button" disabled={loading} onClick={() => setConfirmReload(false)}>
+                  {t('保留输入')}
+                </button>
+                <button type="button" disabled={loading} onClick={() => void load(selected!)}>
+                  {t('确认重新载入')}
+                </button>
+              </div>
+            )}
+            <label>
+              {t('岗位名称')}
+              <input
+                value={draft.value.name}
+                maxLength={80}
+                disabled={busy || loading}
+                onChange={(e) => update({ name: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('工作偏好')}
+              <textarea
+                value={draft.value.instruction}
+                maxLength={1200}
+                rows={6}
+                disabled={busy || loading}
+                onChange={(e) => update({ instruction: e.target.value })}
+                placeholder={t('例如，先列出需要核实的事实')}
+              />
+            </label>
+            <div className="role-settings-actions">
+              <span>{changed(draft) ? t('有未保存的修改') : t('已保存')}</span>
+              <button
+                type="button"
+                disabled={busy || loading || !changed(draft)}
+                onClick={() => {
+                  setDrafts((old) => ({
+                    ...old,
+                    [selected!]: { base: draft.base, value: { ...draft.base } },
+                  }))
+                  setConfirmReload(false)
+                }}
+              >
+                <Undo2 size={15} />
+                {t('取消修改')}
+              </button>
+              <button
+                type="button"
+                className="role-settings-primary"
+                disabled={busy || loading || conflict || !changed(draft) || !draft.value.name.trim()}
+                onClick={() => void save()}
+              >
+                <Save size={15} />
+                {busy ? t('保存中') : t('保存岗位')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      {loading && (
+        <p className="role-settings-loading" role="status">
+          {t('正在读取岗位')}
+        </p>
+      )}
+    </section>
+  )
+}

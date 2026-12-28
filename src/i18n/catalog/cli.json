@@ -1,0 +1,1158 @@
+{
+  "向岗位助理交办任务": ["Assign a task to a role assistant", "役割アシスタントにタスクを依頼"],
+  "新建或重试返回的任务对象，含 taskId、status 与 revision。": [
+    "The new or retried task object, including taskId, status and revision.",
+    "新規作成または再試行したタスクオブジェクト。taskId、status、revision を含みます。"
+  ],
+  "reference 需提供案内相对 path 和 version，PDF 可带从 1 开始的 page。correction 仅研究岗位使用，须同时指定 PDF 原页，传入工作稿 path、version 和单段内唯一的 quote。parentId 须指向同案同程序已有结果的任务。相同交办重试使用相同 requestId 和完整参数。仅工作区本人可用。": [
+    "reference requires a case-relative path and version; a PDF may include a 1-based page. correction is for the research role only and requires the original PDF page, the working draft path and version, and a quote unique within one paragraph. parentId must refer to a task with an existing result in the same case and proceeding. Retry the same assignment with the same requestId and complete parameters. Workspace owner only.",
+    "reference には案件内の相対 path と version が必要です。PDF には 1 から始まる page を指定できます。correction は調査役のみが使用でき、PDF の原ページ、作業原稿の path と version、および単一段落内で一意の quote を指定する必要があります。parentId は同じ案件・手続内で結果が存在するタスクを参照する必要があります。同じ依頼の再試行には同じ requestId と完全なパラメータを使用します。ワークスペース本人のみ利用できます。"
+  ],
+  "核对一处已手工保存的改稿": ["Inspect one manually saved edit", "手動保存した修正箇所を確認"],
+  "返回原选段 before、改后 after、依据 sources、案卷修订和确认摘要 stamp。": [
+    "The original selection before, edited selection after, sources, case file revision and confirmation summary stamp.",
+    "元の選択範囲 before、修正後の after、根拠 sources、案件ファイルのリビジョン、確認概要 stamp を返します。"
+  ],
+  "限本人已认可的逐段建议。核对同一路径、依据版本和选段以外的正文。仅有格式变化时不能登记。": [
+    "Limited to paragraph-level suggestions already accepted by the workspace owner. Checks the same path, source version and text outside the selection. Formatting-only changes cannot be recorded.",
+    "本人が既に承認した段落ごとの提案に限ります。同じパス、根拠のバージョン、選択範囲外の本文を確認します。書式のみの変更は記録できません。"
+  ],
+  "本人确认更换选段复核的依据": [
+    "Confirm replacement of the source for selection review",
+    "選択範囲のレビュー根拠の変更を本人が確認"
+  ],
+  "更新后的任务，需重新执行。": [
+    "The updated task; it must be run again.",
+    "更新後のタスク。再実行が必要です。"
+  ],
+  "reference 为带版本及页码的 PDF；confirm 须为 true。保留旧运行历史，仅本人可用。": [
+    "reference is a PDF with version and page number; confirm must be true. Retains prior run history. Workspace owner only.",
+    "reference はバージョンとページ番号を指定した PDF です。confirm は true が必要です。過去の実行履歴を保持します。本人のみ利用できます。"
+  ],
+  "本人确认并登记一处实际改稿": ["Confirm and record an actual edit", "実際の修正を本人が確認して記録"],
+  "任务的 correctionReceipt 保留前后选段、来源及原卷记录编号。不会写入 Word 工作稿。": [
+    "The task's correctionReceipt retains the before and after selections, sources and original case record ID. Does not write to the Word working draft.",
+    "タスクの correctionReceipt に修正前後の選択範囲、出典、元の案件の記録番号を保持します。Word 作業原稿には書き込みません。"
+  ],
+  "原样传回 inspect 的 stamp，本人核准才传 confirm=true。needsSourceConfirmation 为真时，须本人明确仅按原决定核定才可加 acknowledgePriorSource=true，禁止自动补入。原请求可重试。": [
+    "Return the inspect stamp unchanged; pass confirm=true only after owner approval. When needsSourceConfirmation is true, acknowledgePriorSource=true may be added only if the owner explicitly confirms using the original decision alone; never add it automatically. The original request may be retried.",
+    "inspect の stamp をそのまま返し、本人が承認した場合のみ confirm=true を指定します。needsSourceConfirmation が真の場合、本人が元の判断のみで確認することを明示的に認めたときに限り acknowledgePriorSource=true を追加できます。自動追加は禁止です。元のリクエストは再試行できます。"
+  ],
+  "将已采用的助理结果导出为文书": [
+    "Export an accepted assistant result as a document",
+    "採用済みのアシスタント結果を文書に出力"
+  ],
+  "新建 DOCX 的 path、sha256 与 size。": [
+    "The new DOCX path, sha256 and size.",
+    "新規 DOCX の path、sha256、size。"
+  ],
+  "path 为案卷内新文件的相对路径。任务须已采用并通过案情、来源与回执核验，拒绝覆盖已有文件。仅工作区本人可用。": [
+    "path is a relative path for a new file in the case file. The task must be accepted and pass case, source and receipt checks. Existing files cannot be overwritten. Workspace owner only.",
+    "path は案件ファイル内の新規ファイルの相対パスです。タスクは採用済みで、案件・出典・受領記録の検証に合格している必要があります。既存ファイルの上書きは拒否されます。ワークスペース本人のみ利用できます。"
+  ],
+  "调用本机模型生成助理结果": [
+    "Generate an assistant result with a local model",
+    "ローカルモデルでアシスタント結果を生成"
+  ],
+  "生成待复核结果后的任务对象，含 output、sources、status 与 revision。": [
+    "The task object after generating a result for review, including output, sources, status and revision.",
+    "レビュー待ちの結果を生成した後のタスクオブジェクト。output、sources、status、revision を含みます。"
+  ],
+  "confirm 须为 true，sourceStamp 来自当前预览，modelDigest 来自模型列表。会将任务输入发送给本机 Ollama 并写入任务结果，服务本身须可信。仅工作区本人可用。": [
+    "confirm must be true; sourceStamp comes from the current preview and modelDigest from the model list. Sends task input to local Ollama and writes the task result; the service itself must be trusted. Workspace owner only.",
+    "confirm は true が必要です。sourceStamp は現在のプレビュー、modelDigest はモデル一覧から取得します。タスク入力をローカルの Ollama に送信し、タスク結果を書き込みます。サービス自体が信頼できる必要があります。ワークスペース本人のみ利用できます。"
+  ],
+  "查看助理任务历史": ["View assistant task history", "アシスタントタスクの履歴を表示"],
+  "含 events 和 runs 数组的对象，runs 最多包含最近 50 次产出。": [
+    "An object containing events and runs arrays; runs contains at most the latest 50 outputs.",
+    "events と runs の配列を含むオブジェクト。runs には直近 50 件までの出力が含まれます。"
+  ],
+  "仅工作区本人可用。": ["Workspace owner only.", "ワークスペース本人のみ利用できます。"],
+  "查看助理岗位和任务": ["View assistant roles and tasks", "アシスタントの役割とタスクを表示"],
+  "含 roles 和 tasks 数组的对象。": [
+    "An object containing roles and tasks arrays.",
+    "roles と tasks の配列を含むオブジェクト。"
+  ],
+  "id 可限定案件。仅工作区本人可用。": [
+    "id can restrict the case. Workspace owner only.",
+    "id で案件を限定できます。ワークスペース本人のみ利用できます。"
+  ],
+  "读取本机 Ollama 可用模型": [
+    "List models available in local Ollama",
+    "ローカル Ollama で利用可能なモデルを取得"
+  ],
+  "含 models 数组和按模型名索引的 digests 对象。": [
+    "A models array and a digests object indexed by model name.",
+    "models 配列と、モデル名をキーとする digests オブジェクト。"
+  ],
+  "联系固定本机 Ollama 服务并筛选模型。仅工作区本人可用。": [
+    "Contacts the fixed local Ollama service and filters models. Workspace owner only.",
+    "固定されたローカル Ollama サービスに接続してモデルを絞り込みます。ワークスペース本人のみ利用できます。"
+  ],
+  "预览助理任务的模型输入": [
+    "Preview model input for an assistant task",
+    "アシスタントタスクのモデル入力をプレビュー"
+  ],
+  "含 system、prompt、sources、sourceStamp 与 matterRevision 的对象。": [
+    "An object containing system, prompt, sources, sourceStamp and matterRevision.",
+    "system、prompt、sources、sourceStamp、matterRevision を含むオブジェクト。"
+  ],
+  "任务须待执行或已退回。仅工作区本人可用。": [
+    "The task must be pending execution or returned. Workspace owner only.",
+    "タスクは実行待ちまたは差戻し済みである必要があります。ワークスペース本人のみ利用できます。"
+  ],
+  "复核助理任务结果": ["Review an assistant task result", "アシスタントタスクの結果をレビュー"],
+  "更新后的任务对象，含 status 与 revision，采用后含 recordId。": [
+    "The updated task object, including status and revision, and recordId after acceptance.",
+    "更新後のタスクオブジェクト。status と revision を含み、採用後は recordId も含みます。"
+  ],
+  "action 可为 accept、return 或 cancel。return 需提供非空 feedback。accept 会向原案写入工作记录。更正任务仅登记建议，另用 agent.correction.inspect 和 record 登记实际改稿。仅工作区本人可用。": [
+    "action may be accept, return or cancel. return requires nonempty feedback. accept writes a work record to the original case. A correction task records suggestions only; use agent.correction.inspect and record separately to record the actual edit. Workspace owner only.",
+    "action は accept、return、cancel のいずれかです。return には空でない feedback が必要です。accept は元の案件に作業記録を書き込みます。修正タスクは提案のみを記録します。実際の修正の記録には別途 agent.correction.inspect と record を使用します。ワークスペース本人のみ利用できます。"
+  ],
+  "修改助理岗位偏好": ["Update assistant role preferences", "アシスタントの役割設定を変更"],
+  "更新后的岗位对象，含 roleId、name、instruction 与 revision。": [
+    "The updated role object, including roleId, name, instruction and revision.",
+    "更新後の役割オブジェクト。roleId、name、instruction、revision を含みます。"
+  ],
+  "instruction 可以为空字符串。使用当前岗位 revision，已有任务保留交办时的岗位偏好。仅工作区本人可用。": [
+    "instruction may be an empty string. Use the current role revision; existing tasks retain the role preferences from assignment. Workspace owner only.",
+    "instruction は空文字列でも構いません。現在の役割の revision を使用します。既存タスクには依頼時の役割設定が保持されます。ワークスペース本人のみ利用できます。"
+  ],
+  "查看助理岗位": ["View assistant roles", "アシスタントの役割を表示"],
+  "含 roles 数组的对象，各项包含岗位信息与修订号。": [
+    "An object with a roles array containing role information and revisions.",
+    "役割情報とリビジョンを含む roles 配列のオブジェクト。"
+  ],
+  "用内置规则执行助理任务": [
+    "Run an assistant task with built-in rules",
+    "組み込みルールでアシスタントタスクを実行"
+  ],
+  "任务须待执行或已退回。使用任务修订号，重复相同操作可返回已有结果。仅工作区本人可用。": [
+    "The task must be pending execution or returned. Use the task revision; repeating the same operation may return the existing result. Workspace owner only.",
+    "タスクは実行待ちまたは差戻し済みである必要があります。タスクのリビジョンを使用します。同じ操作を繰り返すと既存の結果が返る場合があります。ワークスペース本人のみ利用できます。"
+  ],
+  "读取工作台快照": ["Read the dashboard snapshot", "ワークベンチのスナップショットを取得"],
+  "包含案卷、日程、助理收件箱、侧栏偏好 sidebar 及相应异常标记的工作台快照。": [
+    "A dashboard snapshot containing case files, calendar, assistant inbox, sidebar preferences sidebar and corresponding error flags.",
+    "案件ファイル、予定、アシスタントの受信箱、サイドバー設定 sidebar、および対応する異常フラグを含むワークベンチのスナップショット。"
+  ],
+  "读取本人程序关注": ["View the owner's proceeding follow-ups", "本人の手続フォローを表示"],
+  "按案卷和程序绑定的个人关注数组。": [
+    "An array of personal follow-ups bound to case files and proceedings.",
+    "案件ファイルと手続に紐づく個人フォローの配列。"
+  ],
+  "保存本人程序关注": ["Save the owner's proceeding follow-up", "本人の手続フォローを保存"],
+  "保存后的关注和新 revision。": [
+    "The saved follow-up and new revision.",
+    "保存後のフォローと新しい revision。"
+  ],
+  "days 为 null 或 1 至 3650；decision 为空表示已处理。使用当前 revision，仅本人可用，不修改案卷。": [
+    "days is null or 1 to 3650; an empty decision means handled. Use the current revision. Workspace owner only; does not modify the case file.",
+    "days は null または 1～3650 です。decision が空の場合は処理済みを意味します。現在の revision を使用します。本人のみ利用でき、案件ファイルは変更しません。"
+  ],
+  "为案卷新增程序": ["Add a proceeding to a case file", "案件ファイルに手続を追加"],
+  "更新后的案卷对象，branches 包含新增程序。": [
+    "The updated case file object, with the new proceeding in branches.",
+    "更新後の案件ファイルオブジェクト。branches に追加した手続を含みます。"
+  ],
+  "同案程序名称不能重复。相同意图重试复用 requestId。": [
+    "Proceeding names must be unique within a case. Reuse requestId when retrying the same intent.",
+    "同一案件内で手続名を重複させることはできません。同じ意図の再試行には requestId を再利用します。"
+  ],
+  "更新案卷中的指定程序": ["Update a specified proceeding in a case file", "案件ファイルの指定手続を更新"],
+  "更新后的案卷对象。": ["The updated case file object.", "更新後の案件ファイルオブジェクト。"],
+  "删除个人日程": ["Delete a personal calendar event", "個人予定を削除"],
+  "包含 id 和 deleted 的对象。": [
+    "An object containing id and deleted.",
+    "id と deleted を含むオブジェクト。"
+  ],
+  "须使用当前日程 revision。相同参数重试复用 requestId。原案正式日程须从原案删除。": [
+    "Use the current event revision. Reuse requestId when retrying with identical parameters. An official event belonging to a case must be deleted from that case.",
+    "現在の予定の revision を使用します。同じパラメータで再試行する場合は requestId を再利用します。元の案件の正式予定は元の案件から削除する必要があります。"
+  ],
+  "确认保留或采纳日历变化": [
+    "Confirm keeping or accepting a calendar change",
+    "カレンダー変更の保持または採用を確認"
+  ],
+  "处理结果。": ["The processing result.", "処理結果。"],
+  "confirm 必须为 true；action 为 keep 或 accept，原案事件仅可回原案核对。": [
+    "confirm must be true; action is keep or accept. Events belonging to a case can only be reviewed in the original case.",
+    "confirm は true、action は keep または accept が必要です。元の案件の予定は元の案件でのみ確認できます。"
+  ],
+  "断开所有日历文件交换": ["Disconnect all calendar file exchanges", "すべてのカレンダーファイル連携を解除"],
+  "断开状态。": ["The disconnected state.", "解除後の状態。"],
+  "不改变日程及提醒；旧文件不能再次回传。": [
+    "Does not change events or reminders; old files cannot be returned again.",
+    "予定やリマインダーは変更しません。古いファイルは再取り込みできません。"
+  ],
+  "将选定日程另存为日历文件": [
+    "Save selected events as a calendar file",
+    "選択した予定をカレンダーファイルとして保存"
+  ],
+  "包含导出数量、时区说明和路径。": [
+    "Includes export count, time zone information and path.",
+    "エクスポート件数、タイムゾーンの説明、パスを含みます。"
+  ],
+  "items 为 id 与 revision 对象数组；只创建新 .ics 文件，默认应选择不带标题。": [
+    "items is an array of id and revision objects. Only creates a new .ics file; the default should omit titles.",
+    "items は id と revision を含むオブジェクトの配列です。新しい .ics ファイルのみ作成します。既定ではタイトルを含めないことを選択してください。"
+  ],
+  "读取日历文件并登记待核变化": [
+    "Read a calendar file and register changes for review",
+    "カレンダーファイルを読み込み、確認待ちの変更を登録"
+  ],
+  "新增与重复数量。": ["New and duplicate counts.", "新規件数と重複件数。"],
+  "不直接修改安排；不支持或旧文件整批拒绝。": [
+    "Does not directly change schedules; unsupported or old files are rejected as a whole.",
+    "予定を直接変更しません。未対応または古いファイルは一括で拒否されます。"
+  ],
+  "查看日历文件待核变化": [
+    "View calendar file changes awaiting review",
+    "カレンダーファイルの確認待ち変更を表示"
+  ],
+  "原安排、建议、过期与原案保护状态。": [
+    "The original schedule, suggestions, expiration and original-case protection status.",
+    "元の予定、提案、期限切れおよび元の案件の保護状態。"
+  ],
+  "合看个人日程和原案正式日程": [
+    "View personal and official case events together",
+    "個人予定と元の案件の正式予定をまとめて表示"
+  ],
+  "按开始时间排序的日程对象数组。": [
+    "An array of event objects sorted by start time.",
+    "開始時刻順に並べた予定オブジェクトの配列。"
+  ],
+  "新建或更新个人日程": ["Create or update a personal event", "個人予定を新規作成または更新"],
+  "保存后的日程对象，包含 id 和 revision。": [
+    "The saved event object, including id and revision.",
+    "保存後の予定オブジェクト。id と revision を含みます。"
+  ],
+  "新建时 revision 为 0 且 id 可省略，更新时须传已有 id 和当前 revision。未关联案件时 matterId 和 branchId 传空字符串，未设置备注或提醒时 notes 和 remindAt 传空字符串。关联案件的庭审和期限通过原案日程操作维护。相同参数重试复用 requestId。": [
+    "For creation, revision is 0 and id may be omitted; for updates, supply the existing id and current revision. Pass empty strings for matterId and branchId when no case is linked, and for notes and remindAt when no notes or reminder are set. Hearings and deadlines linked to a case are maintained through the original case's calendar operations. Reuse requestId for retries with identical parameters.",
+    "新規作成時は revision を 0 とし、id は省略できます。更新時は既存の id と現在の revision を指定します。案件に関連付けない場合は matterId と branchId に、備考やリマインダーを設定しない場合は notes と remindAt に空文字列を指定します。案件に関連する期日と期限は元の案件の予定操作で管理します。同じパラメータでの再試行には requestId を再利用します。"
+  ],
+  "查看当前身份可用的操作": [
+    "View operations available to the current identity",
+    "現在の身分で利用可能な操作を表示"
+  ],
+  "包含产品版本、协议版本、身份和可用操作列表的对象。": [
+    "An object containing product version, protocol version, identity and available operations.",
+    "製品バージョン、プロトコルバージョン、身分、利用可能な操作一覧を含むオブジェクト。"
+  ],
+  "操作列表随本人或受托身份及授权范围变化。": [
+    "The operation list varies with owner or delegate identity and grant scope.",
+    "操作一覧は本人または受託者の身分と権限範囲に応じて変わります。"
+  ],
+  "授权外部助理或飞书私聊投递请求": [
+    "Authorize an external assistant or Feishu private chat to submit requests",
+    "外部アシスタントまたは飛書のプライベートチャットからのリクエスト送信を許可"
+  ],
+  "binding 与仅此一次可见的 token。": [
+    "binding and a token visible only this once.",
+    "binding と、今回のみ表示される token。"
+  ],
+  "仅演示区本人。kind 为 claw 或 feishu，授权 1 至 24 小时，仅投递和核对本次状态。飞书另需 peer 内 appId、tenantKey、chatId、openId。托管凭证只交给指定受信进程。": [
+    "Demo workspace owner only. kind is claw or feishu; authorization lasts 1 to 24 hours and permits only submission and checking this request's status. Feishu also requires appId, tenantKey, chatId and openId in peer. Give managed credentials only to the designated trusted process.",
+    "デモ領域の本人のみ利用できます。kind は claw または feishu、権限の有効期間は 1～24 時間で、送信と今回の状態確認のみ許可します。飛書には peer 内の appId、tenantKey、chatId、openId も必要です。管理対象の認証情報は指定された信頼できるプロセスにのみ渡してください。"
+  ],
+  "把来件转为待执行交办或忽略": [
+    "Queue an incoming message as an assignment or dismiss it",
+    "受信メッセージを実行待ちの依頼にするか無視する"
+  ],
+  "处理后的来件。转交时带 taskId。": [
+    "The processed message, with taskId when queued.",
+    "処理後の受信メッセージ。依頼にした場合は taskId を含みます。"
+  ],
+  "仅演示区本人。decision 为 queue 时另传案卷修订和本人填写的指令，dismiss 时省略两项。仅排队，不会直接执行或向外部发送。": [
+    "Demo workspace owner only. For decision=queue, also pass the case file revision and the owner's instructions; omit both for dismiss. Queues only; does not execute or send externally.",
+    "デモ領域の本人のみ利用できます。decision が queue の場合は案件ファイルのリビジョンと本人が入力した指示も指定し、dismiss の場合は両方省略します。キューに追加するのみで、直接実行や外部送信はしません。"
+  ],
+  "核对消息授权和待办来件": [
+    "Review message grants and incoming items",
+    "メッセージ権限と確認待ちの受信項目を確認"
+  ],
+  "bindings 与 messages，含已处理来件。": [
+    "bindings and messages, including processed items.",
+    "bindings と messages。処理済みの受信項目も含みます。"
+  ],
+  "仅演示区本人。内含原话，不返回授权凭证。外部助理不能访问。": [
+    "Demo workspace owner only. Includes original wording but does not return grant credentials. External assistants cannot access it.",
+    "デモ領域の本人のみ利用できます。原文を含みますが、権限の認証情報は返しません。外部アシスタントはアクセスできません。"
+  ],
+  "撤销指定的消息授权": ["Revoke a specified message grant", "指定したメッセージ権限を取り消す"],
+  "revoked 为 true。": ["revoked is true.", "revoked は true。"],
+  "仅演示区本人。旧进程亦失效。保留已交办任务，失效来件仍可忽略。": [
+    "Demo workspace owner only. Existing processes also lose access. Assigned tasks remain; invalid incoming items can still be dismissed.",
+    "デモ領域の本人のみ利用できます。既存のプロセスも無効になります。依頼済みタスクは保持され、無効な受信項目も無視できます。"
+  ],
+  "在本机演练接收一条消息": ["Simulate receiving a message locally", "メッセージの受信をローカルで演習"],
+  "本地 receiptId 和 state。": ["Local receiptId and state.", "ローカルの receiptId と state。"],
+  "仅演示区本人。使用已启用的短期授权和虚构文字，不连接平台。": [
+    "Demo workspace owner only. Uses an enabled short-term grant and fictional text; does not connect to a platform.",
+    "デモ領域の本人のみ利用できます。有効な短期権限と架空のテキストを使用し、プラットフォームには接続しません。"
+  ],
+  "汇总指定客户的案卷和工时": [
+    "Summarize case files and hours for a specified client",
+    "指定した顧客の案件ファイルと作業時間を集計"
+  ],
+  "包含 client、count、minutes、records 和 incomplete 的汇总对象。": [
+    "A summary object containing client, count, minutes, records and incomplete.",
+    "client、count、minutes、records、incomplete を含む集計オブジェクト。"
+  ],
+  "按客户名称精确匹配，incomplete 表示读取有问题的案卷数。": [
+    "Matches client names exactly; incomplete is the number of case files with read errors.",
+    "顧客名を完全一致で照合します。incomplete は読み取りに問題のある案件ファイルの数です。"
+  ],
+  "检测已安装的本机助理": [
+    "Detect installed local assistants",
+    "インストール済みのローカルアシスタントを検出"
+  ],
+  "items 列出 id、path、canRun 和 detail。": [
+    "items lists id, path, canRun and detail.",
+    "items に id、path、canRun、detail を列挙します。"
+  ],
+  "只查路径，不启动程序，不读取登录信息。": [
+    "Checks paths only; does not start programs or read login information.",
+    "パスのみを確認し、プログラムを起動せず、ログイン情報も読み取りません。"
+  ],
+  "撤销尚未发送的预览": ["Dismiss an unsent preview", "未送信のプレビューを取り消す"],
+  "dismissed 表示本次是否撤销了待发送凭据。": [
+    "dismissed indicates whether the pending send credential was revoked this time.",
+    "dismissed は今回、送信待ちの認証情報を取り消したかどうかを示します。"
+  ],
+  "无法撤回对方已经收到的请求。": [
+    "A request already received by the other party cannot be recalled.",
+    "相手が既に受信したリクエストは取り消せません。"
+  ],
+  "确认一次发送并将结果交回待复核": [
+    "Confirm a send and return the result for review",
+    "送信を確認し、結果をレビュー待ちにする"
+  ],
+  "交回的任务对象。": ["The returned task object.", "返却されたタスクオブジェクト。"],
+  "原样传回预览凭据，confirm=true。上次结果不明时先核对服务记录，确需再次发送才传 acknowledgeUncertain=true。失败不自动重试。预览指定了 modelOverride 时，确认也须原样提供。": [
+    "Return the preview credential unchanged and set confirm=true. If the previous result is uncertain, check service records first; pass acknowledgeUncertain=true only if resending is necessary. Failures are not retried automatically. If the preview specified modelOverride, confirmation must provide it unchanged.",
+    "プレビューの認証情報をそのまま返し、confirm=true を指定します。前回の結果が不明な場合は先にサービス記録を確認し、再送が必要な場合のみ acknowledgeUncertain=true を指定します。失敗時に自動再試行はしません。プレビューで modelOverride を指定した場合、確認時もそのまま指定する必要があります。"
+  ],
+  "本地规范化服务地址并识别协议": [
+    "Normalize a service address locally and identify its protocol",
+    "サービスアドレスをローカルで正規化し、プロトコルを識別"
+  ],
+  "baseUrl、protocol、host、local。": [
+    "baseUrl, protocol, host and local.",
+    "baseUrl、protocol、host、local。"
+  ],
+  "protocol 可为 auto、responses、chat、anthropic 或 gemini。只接受 HTTPS 或指定的本机回环地址。": [
+    "protocol may be auto, responses, chat, anthropic or gemini. Only HTTPS or specified local loopback addresses are accepted.",
+    "protocol は auto、responses、chat、anthropic、gemini のいずれかです。HTTPS または指定されたローカルループバックアドレスのみ受け付けます。"
+  ],
+  "查看本工作区的服务、本机助理与预设": [
+    "View services, local assistants and presets for this workspace",
+    "このワークスペースのサービス、ローカルアシスタント、プリセットを表示"
+  ],
+  "profiles、presets 与 secureSupported。": [
+    "profiles, presets and secureSupported.",
+    "profiles、presets、secureSupported。"
+  ],
+  "不回显密钥。systemReference 只表示登记过系统凭据。": [
+    "Does not echo secrets. systemReference only indicates that system credentials have been registered.",
+    "秘密情報は表示しません。systemReference はシステム認証情報が登録済みであることのみを示します。"
+  ],
+  "向已配置服务请求模型目录": [
+    "Request a model catalog from a configured service",
+    "設定済みサービスにモデル一覧を要求"
+  ],
+  "带 models 和 revision 的接入资料。": [
+    "Connection details containing models and revision.",
+    "models と revision を含む接続情報。"
+  ],
+  "明确确认后传 confirm=true。若此前未选模型，将选中首个可用条目。": [
+    "Pass confirm=true after explicit confirmation. If no model was previously selected, the first available entry will be selected.",
+    "明示的に確認した後、confirm=true を指定します。以前にモデルが選択されていなければ、利用可能な最初の項目が選択されます。"
+  ],
+  "准备只在本机生成的发送预览": [
+    "Prepare a send preview generated locally only",
+    "ローカルでのみ生成される送信プレビューを準備"
+  ],
+  "destination、body 或 stdin、approvalId、sourceStamp、expiresAt 及 uncertain。": [
+    "destination, body or stdin, approvalId, sourceStamp, expiresAt and uncertain.",
+    "destination、body または stdin、approvalId、sourceStamp、expiresAt、uncertain。"
+  ],
+  "只预览待执行或被退回的任务。id 是案卷 ID，revision 是任务修订号。相同任务版本的新预览替代旧预览。modelOverride 限当前 API 服务的默认或已列出型号，仅本次使用。": [
+    "Only previews tasks pending execution or returned. id is the case file ID; revision is the task revision. A new preview for the same task version replaces the old one. modelOverride is limited to the current API service's default or listed models and applies only this time.",
+    "実行待ちまたは差戻し済みのタスクのみプレビューします。id は案件ファイル ID、revision はタスクのリビジョンです。同じタスクバージョンの新しいプレビューは古いものを置き換えます。modelOverride は現在の API サービスの既定モデルまたは一覧にあるモデルに限られ、今回のみ適用されます。"
+  ],
+  "移除接入并清理凭据": ["Remove a connection and clear its credentials", "接続を削除して認証情報を消去"],
+  "removed=true。": ["removed=true.", "removed=true。"],
+  "需要 confirm=true。历史助理结果保留。": [
+    "Requires confirm=true. Historical assistant results are retained.",
+    "confirm=true が必要です。過去のアシスタント結果は保持されます。"
+  ],
+  "设置或清除一个岗位的默认服务和型号": [
+    "Set or clear a role's default service and model",
+    "役割の既定サービスとモデルを設定または解除"
+  ],
+  "更新后的岗位列表和版本。": ["The updated role list and version.", "更新後の役割一覧とバージョン。"],
+  "revision 来自 connection.routes。提供服务版本与模型名，清除时只把 profileId 设为 null 并省略可选字段。不会改动服务默认值或已发出的请求。": [
+    "revision comes from connection.routes. Provide the service version and model name; to clear, set only profileId to null and omit optional fields. Does not change service defaults or requests already sent.",
+    "revision は connection.routes から取得します。サービスのバージョンとモデル名を指定します。解除時は profileId のみ null に設定し、任意フィールドを省略します。サービスの既定値や送信済みリクエストは変更しません。"
+  ],
+  "查看岗位默认服务与型号": [
+    "View default services and models by role",
+    "役割ごとの既定サービスとモデルを表示"
+  ],
+  "当前 revision 和各岗位 routes。": [
+    "The current revision and routes for each role.",
+    "現在の revision と各役割の routes。"
+  ],
+  "仅本人。ready、changed、removed、unavailable 分别表示可选、配置已变、已移除和暂不可用。查询不发请求。": [
+    "Workspace owner only. ready, changed, removed and unavailable mean selectable, configuration changed, removed and temporarily unavailable, respectively. The query sends no request.",
+    "本人のみ利用できます。ready、changed、removed、unavailable はそれぞれ選択可能、設定変更済み、削除済み、一時的に利用不可を意味します。照会ではリクエストを送信しません。"
+  ],
+  "保存或更新一条接入设置": ["Save or update a connection setting", "接続設定を保存または更新"],
+  "接入资料和新的 revision，密钥不回传。": [
+    "Connection details and the new revision; the secret is not returned.",
+    "接続情報と新しい revision。秘密情報は返しません。"
+  ],
+  "api 需要 baseUrl 和 keyMode。CLI 仅支持 system 或限回环的 none，key 只可经标准输入。首次启用 harness 需提供检测到的 harnessId、path 和 confirm=true。更新带 id 与 revision。": [
+    "api requires baseUrl and keyMode. The CLI supports only system or loopback-only none; key may be passed only via standard input. First enabling harness requires the detected harnessId, path and confirm=true. Updates include id and revision.",
+    "api には baseUrl と keyMode が必要です。CLI は system またはループバック限定の none のみをサポートし、key は標準入力でのみ渡せます。harness を初めて有効にする際は検出された harnessId、path、confirm=true が必要です。更新時は id と revision を含めます。"
+  ],
+  "切换已保存的模型": ["Switch the saved model", "保存済みモデルを切り替える"],
+  "更新后的接入资料。": ["The updated connection details.", "更新後の接続情報。"],
+  "API 需填 model。本机助理可传空字符串恢复程序默认模型。": [
+    "API requires model. For a local assistant, pass an empty string to restore the program's default model.",
+    "API には model が必要です。ローカルアシスタントには空文字列を渡すとプログラムの既定モデルに戻せます。"
+  ],
+  "用不含案情的短提示试答": [
+    "Test with a short prompt containing no case details",
+    "案件情報を含まない短いプロンプトで試行"
+  ],
+  "更新后的接入资料、试答时间和服务返回的型号（如有）。": [
+    "Updated connection details, test time and the model returned by the service, if any.",
+    "更新後の接続情報、試行時刻、サービスから返されたモデル名（ある場合）。"
+  ],
+  "需要 confirm=true。可能启动本机程序、联网及产生费用。": [
+    "Requires confirm=true. May start a local program, connect to a network and incur charges.",
+    "confirm=true が必要です。ローカルプログラムの起動、ネットワーク接続、料金の発生があり得ます。"
+  ],
+  "绑定模拟收案系统": ["Bind a simulated case intake system", "模擬受任システムをバインド"],
+  "更新后的绑定。确认仍须核对新目标，查回执始终走原系统。": [
+    "The updated binding. Confirmation must still check the new target; receipts are always checked in the original system.",
+    "更新後のバインド。確認時には新しい対象を確認する必要があり、受領記録は常に元のシステムで確認します。"
+  ],
+  "仅演示区本人。native 为原演练库，demo、partner 为内置 stdio MCP 服务。": [
+    "Demo workspace owner only. native is the original practice database; demo and partner are built-in stdio MCP services.",
+    "デモ領域の本人のみ利用できます。native は元の演習用データベース、demo と partner は組み込みの stdio MCP サービスです。"
+  ],
+  "查看模拟律所连接器": ["View the simulated law firm connector", "模擬法律事務所コネクタを表示"],
+  "当前 profile、revision 与允许的 profiles。": [
+    "The current profile, revision and allowed profiles.",
+    "現在の profile、revision、許可された profiles。"
+  ],
+  "仅演示区本人。": ["Demo workspace owner only.", "デモ領域の本人のみ利用できます。"],
+  "核对本机 MCP 绑定和虚构清册": [
+    "Check the local MCP binding and fictional roster",
+    "ローカル MCP バインドと架空の一覧を確認"
+  ],
+  "返回模拟编号 17、18、19 的检查结果。": [
+    "Check results for simulated numbers 17, 18 and 19.",
+    "模擬番号 17、18、19 の確認結果を返します。"
+  ],
+  "指定 demo 或 partner。只启动同包程序，不使用外部账号。": [
+    "Specify demo or partner. Starts only programs in the same package; does not use external accounts.",
+    "demo または partner を指定します。同じパッケージ内のプログラムのみ起動し、外部アカウントは使用しません。"
+  ],
+  "在案卷中新建 Word 文书": ["Create a Word document in a case file", "案件ファイル内に Word 文書を新規作成"],
+  "新建文书的 path、sha256 与 size。": [
+    "The new document's path, sha256 and size.",
+    "新規文書の path、sha256、size。"
+  ],
+  "path 为案内相对路径，base64 为有效 DOCX。拒绝覆盖已有文件。仅工作区本人可用。": [
+    "path is relative to the case; base64 must be a valid DOCX. Existing files cannot be overwritten. Workspace owner only.",
+    "path は案件内の相対パス、base64 は有効な DOCX である必要があります。既存ファイルの上書きは拒否されます。ワークスペース本人のみ利用できます。"
+  ],
+  "检查已保存文书的交付风险": [
+    "Inspect delivery risks in a saved document",
+    "保存済み文書の提出リスクを確認"
+  ],
+  "返回 path、sha256、fileId、status、risks 和 scope。": [
+    "Returns path, sha256, fileId, status, risks and scope.",
+    "path、sha256、fileId、status、risks、scope を返します。"
+  ],
+  "仅检查当前身份和版本，离线且不解析外链；结果不证明清洁或发送。仅工作区本人可用。": [
+    "Checks only the current identity and version, offline and without resolving external links. The result does not prove the document is clean or was sent. Workspace owner only.",
+    "現在の身分とバージョンのみをオフラインで確認し、外部リンクは解析しません。結果は問題がないことや送信を証明しません。ワークスペース本人のみ利用できます。"
+  ],
+  "列出案卷内的 Word 文书": ["List Word documents in a case file", "案件ファイル内の Word 文書を一覧表示"],
+  "含 files 数组的对象，各项包含案内相对 path。": [
+    "An object with a files array, each containing a case-relative path.",
+    "files 配列を含むオブジェクト。各項目に案件内の相対 path を含みます。"
+  ],
+  "读取案卷内的 Word 文书": ["Read a Word document in a case file", "案件ファイル内の Word 文書を読み取る"],
+  "含 path、sha256、base64、size 与 fileId 的对象。": [
+    "An object containing path, sha256, base64, size and fileId.",
+    "path、sha256、base64、size、fileId を含むオブジェクト。"
+  ],
+  "path 为案内相对路径，内容须为有效 DOCX。仅工作区本人可用。": [
+    "path is relative to the case and content must be a valid DOCX. Workspace owner only.",
+    "path は案件内の相対パスで、内容は有効な DOCX である必要があります。ワークスペース本人のみ利用できます。"
+  ],
+  "保存 Word 文书或生成副本": ["Save a Word document or create a copy", "Word 文書を保存またはコピーを作成"],
+  "保存结果含 path、sha256、size、externalChanged 和 kind，其他字段随保存方式变化。": [
+    "The save result includes path, sha256, size, externalChanged and kind; other fields depend on the save method.",
+    "保存結果には path、sha256、size、externalChanged、kind が含まれ、その他のフィールドは保存方法によって異なります。"
+  ],
+  "普通保存与 final 需传上次读取的 expectedFileId。saveCopy 为 true 可在原件变化或缺失时另存，final 为 true 复制已存版本，两者不可同时为 true。所有方式均须提供有效 DOCX 的 base64。仅工作区本人可用。": [
+    "Normal save and final require expectedFileId from the last read. With saveCopy=true, save a copy when the original has changed or is missing; final=true copies the saved version. Both cannot be true at once. All methods require valid DOCX base64. Workspace owner only.",
+    "通常保存と final には前回読み取った expectedFileId が必要です。saveCopy=true では原本が変更または欠落した場合に別名保存でき、final=true では保存済みバージョンをコピーします。両方を同時に true にすることはできません。すべての方法で有効な DOCX の base64 が必要です。ワークスペース本人のみ利用できます。"
+  ],
+  "检查并保留已保存文书快照": [
+    "Inspect and retain a saved document snapshot",
+    "保存済み文書のスナップショットを確認して保持"
+  ],
+  "返回快照 path、sha256、size、kind 和 inspection。": [
+    "Returns snapshot path, sha256, size, kind and inspection.",
+    "スナップショットの path、sha256、size、kind、inspection を返します。"
+  ],
+  "mode 为 final 或 internal；final 仅在检查未发现风险时可用。按身份与版本检查并保留同字节快照，不发送，不替换原稿。仅工作区本人可用。": [
+    "mode is final or internal; final is available only when inspection finds no risk. Checks identity and version and retains a byte-identical snapshot; does not send or replace the original. Workspace owner only.",
+    "mode は final または internal です。final は確認でリスクが見つからない場合のみ利用できます。身分とバージョンを確認し、同一バイトのスナップショットを保持します。送信や原稿の置換はしません。ワークスペース本人のみ利用できます。"
+  ],
+  "查看 Word 文书状态": ["View Word document status", "Word 文書の状態を表示"],
+  "含 path、sha256、size 与 fileId 的对象。": [
+    "An object containing path, sha256, size and fileId.",
+    "path、sha256、size、fileId を含むオブジェクト。"
+  ],
+  "path 为案内相对路径。仅工作区本人可用。": [
+    "path is relative to the case. Workspace owner only.",
+    "path は案件内の相対パスです。ワークスペース本人のみ利用できます。"
+  ],
+  "查看 Word 文书历史版本": ["View Word document version history", "Word 文書のバージョン履歴を表示"],
+  "含 versions 数组的对象，各项包含 path、sha256、size 与 final。": [
+    "An object with a versions array, each containing path, sha256, size and final.",
+    "versions 配列を含むオブジェクト。各項目に path、sha256、size、final を含みます。"
+  ],
+  "path 须指向可读取的案内文书。仅工作区本人可用。": [
+    "path must point to a readable document in the case. Workspace owner only.",
+    "path は案件内の読み取り可能な文書を指す必要があります。ワークスペース本人のみ利用できます。"
+  ],
+  "清理指定版本的恢复草稿": [
+    "Delete a specified version of a recovery draft",
+    "指定バージョンの復元用下書きを削除"
+  ],
+  "含 removed 的对象，成功时为 true。": [
+    "An object containing removed, true on success.",
+    "removed を含むオブジェクト。成功時は true です。"
+  ],
+  "按草稿修订删除。仅工作区本人可用。": [
+    "Deletes by draft revision. Workspace owner only.",
+    "下書きのリビジョンに基づいて削除します。ワークスペース本人のみ利用できます。"
+  ],
+  "列出本案恢复草稿": ["List recovery drafts for this case", "この案件の復元用下書きを一覧表示"],
+  "含 drafts 数组的对象，各项包含草稿标识、路径、修订和原件身份。": [
+    "An object with a drafts array containing draft ID, path, revision and original file identity.",
+    "drafts 配列を含むオブジェクト。各項目に下書き ID、パス、リビジョン、原本の識別情報を含みます。"
+  ],
+  "案件须可写。仅工作区本人可用。": [
+    "The case must be writable. Workspace owner only.",
+    "案件が書き込み可能である必要があります。ワークスペース本人のみ利用できます。"
+  ],
+  "保存本机恢复草稿": ["Save a local recovery draft", "ローカルの復元用下書きを保存"],
+  "草稿元数据对象，含 draftId、path、revision、savedAt 及原件身份。": [
+    "A draft metadata object containing draftId, path, revision, savedAt and original file identity.",
+    "draftId、path、revision、savedAt、原本の識別情報を含む下書きメタデータオブジェクト。"
+  ],
+  "base64 为有效 DOCX。首次写入使用 revision 0，更新时使用草稿当前修订。仅工作区本人可用。": [
+    "base64 must be a valid DOCX. Use revision 0 for the first write and the draft's current revision for updates. Workspace owner only.",
+    "base64 は有効な DOCX である必要があります。初回書き込みには revision 0、更新には下書きの現在のリビジョンを使用します。ワークスペース本人のみ利用できます。"
+  ],
+  "读取指定版本的恢复草稿": [
+    "Read a specified version of a recovery draft",
+    "指定バージョンの復元用下書きを読み取る"
+  ],
+  "草稿元数据对象，含 base64 和 externalChanged。": [
+    "A draft metadata object containing base64 and externalChanged.",
+    "base64 と externalChanged を含む下書きメタデータオブジェクト。"
+  ],
+  "案件须可写。externalChanged 为 true 时须核对原件。仅工作区本人可用。": [
+    "The case must be writable. If externalChanged is true, check the original. Workspace owner only.",
+    "案件は書き込み可能である必要があります。externalChanged が true の場合は原本を確認してください。ワークスペースの本人のみ利用できます。"
+  ],
+  "提取案卷材料文字": ["Extract text from case file materials", "案件ファイルの資料からテキストを抽出"],
+  "含 path、version、text、page、pages 与 kind 的对象。": [
+    "Object containing path, version, text, page, pages, and kind.",
+    "path、version、text、page、pages、kind を含むオブジェクト。"
+  ],
+  "version 可用于防止读取换版材料。page 从 1 开始，默认为 1，非 PDF 只能指定第 1 页。空文字页不会自动 OCR。仅工作区本人可用。": [
+    "Use version to prevent reading a changed version. page starts at 1 and defaults to 1; only page 1 can be specified for non-PDF files. Empty text pages are not automatically OCRed. Workspace owner only.",
+    "version を使って版が変わった資料の読み取りを防げます。page は 1 から始まり、既定値は 1 です。PDF 以外は 1 ページのみ指定できます。テキストのないページに OCR は自動実行されません。ワークスペースの本人のみ利用できます。"
+  ],
+  "将所选文件收进案卷": [
+    "Import selected files into the case file",
+    "選択したファイルを案件ファイルに取り込む"
+  ],
+  "含 saved 和 rejected 数组的对象，saved 项包含 path、created、version 与 size。": [
+    "Object containing saved and rejected arrays; saved items include path, created, version, and size.",
+    "saved と rejected の配列を含むオブジェクト。saved の各項目には path、created、version、size が含まれます。"
+  ],
+  "sources 为文件绝对路径数组，revision 为案卷当前修订。从预览继续时可传原 items 为 expected，sources 只包含对应路径且顺序一致。须逐项核对结果。仅工作区本人可用。": [
+    "sources is an array of absolute file paths; revision is the current case file revision. When continuing from a preview, pass the original items as expected; sources must contain only the corresponding paths in the same order. Check each result. Workspace owner only.",
+    "sources はファイルの絶対パスの配列、revision は案件ファイルの現在のリビジョンです。プレビューから続行する場合は元の items を expected として渡し、sources には対応するパスのみを同じ順序で指定します。結果を一件ずつ確認してください。ワークスペースの本人のみ利用できます。"
+  ],
+  "预览待收取的文件": ["Preview files to import", "取り込むファイルをプレビュー"],
+  "含 items 和 rejected 数组的对象。": [
+    "Object containing items and rejected arrays.",
+    "items と rejected の配列を含むオブジェクト。"
+  ],
+  "sources 为 1 至 100 个文件绝对路径。预览会逐项返回可收取信息或拒绝原因。仅工作区本人可用。": [
+    "sources contains 1 to 100 absolute file paths. The preview returns import information or a rejection reason for each item. Workspace owner only.",
+    "sources は 1～100 件のファイルの絶対パスです。プレビューは各項目の取り込み情報または拒否理由を返します。ワークスペースの本人のみ利用できます。"
+  ],
+  "列出案卷目录内容": ["List case file directory contents", "案件ファイルのディレクトリ内容を一覧表示"],
+  "含 entries、total、offset、limit、truncated 与 skipped 的对象。": [
+    "Object containing entries, total, offset, limit, truncated, and skipped.",
+    "entries、total、offset、limit、truncated、skipped を含むオブジェクト。"
+  ],
+  "path 默认案卷根目录。offset 默认 0，limit 默认 100 且最多 200。仅工作区本人可用。": [
+    "path defaults to the case file root. offset defaults to 0; limit defaults to 100 and is capped at 200. Workspace owner only.",
+    "path の既定値は案件ファイルのルートです。offset の既定値は 0、limit の既定値は 100、上限は 200 です。ワークスペースの本人のみ利用できます。"
+  ],
+  "获取案卷项目的系统路径": [
+    "Get the system path of a case file item",
+    "案件ファイル項目のシステムパスを取得"
+  ],
+  "含系统路径 path 的对象。": [
+    "Object containing the system path as path.",
+    "システムパス path を含むオブジェクト。"
+  ],
+  "输入 path 为案内相对路径。仅工作区本人可用。": [
+    "Input path is relative to the case file. Workspace owner only.",
+    "入力 path は案件ファイルからの相対パスです。ワークスペースの本人のみ利用できます。"
+  ],
+  "在案卷中新建文件夹": ["Create a folder in the case file", "案件ファイルにフォルダーを作成"],
+  "含新文件夹相对 path 的对象。": [
+    "Object containing the new folder's relative path.",
+    "新しいフォルダーの相対 path を含むオブジェクト。"
+  ],
+  "父目录须已存在，一次新建一层。仅工作区本人可用。": [
+    "The parent directory must exist. Create one level at a time. Workspace owner only.",
+    "親ディレクトリが存在する必要があります。一度に作成できるのは 1 階層です。ワークスペースの本人のみ利用できます。"
+  ],
+  "预检案卷文件移动计划": ["Preflight a case file move plan", "案件ファイルの移動計画を事前確認"],
+  "含 items 和 canApply 的对象，各项包含路径、版本、问题及标注状态。": [
+    "Object containing items and canApply; each item includes paths, versions, problems, and annotation status.",
+    "items と canApply を含むオブジェクト。各項目にはパス、バージョン、問題、注釈の状態が含まれます。"
+  ],
+  "案件须可写。items 为 1 至 1000 项，每项须含案内相对 path、target 和 version。仅工作区本人可用。": [
+    "The case must be writable. items contains 1 to 1000 entries, each with case-relative path, target, and version. Workspace owner only.",
+    "案件は書き込み可能である必要があります。items は 1～1000 件で、各項目に案件内の相対 path、target、version が必要です。ワークスペースの本人のみ利用できます。"
+  ],
+  "读取案卷材料": ["Read case file material", "案件ファイルの資料を読み取る"],
+  "含 path、name、extension、size、version、kind、text 与 base64 的对象。": [
+    "Object containing path, name, extension, size, version, kind, text, and base64.",
+    "path、name、extension、size、version、kind、text、base64 を含むオブジェクト。"
+  ],
+  "path 为案内相对路径。返回内容随材料类型变化。仅工作区本人可用。": [
+    "path is relative to the case file. Returned content varies by material type. Workspace owner only.",
+    "path は案件ファイルからの相対パスです。返される内容は資料の種類によって異なります。ワークスペースの本人のみ利用できます。"
+  ],
+  "移动案卷文件并接续标注": [
+    "Move case files and carry annotations forward",
+    "案件ファイルを移動し注釈を引き継ぐ"
+  ],
+  "含 items 数组的对象，各项包含路径、版本、moved 和 problem，涉及标注时可含 annotationsMoved。": [
+    "Object containing an items array; each item includes paths, versions, moved, and problem, and may include annotationsMoved when annotations are involved.",
+    "items 配列を含むオブジェクト。各項目にはパス、バージョン、moved、problem が含まれ、注釈がある場合は annotationsMoved を含むことがあります。"
+  ],
+  "items 每项须含案内相对 path、target 和 version。先用 file.plan 核对 canApply。执行时重新检查，文件移动和标注接续可能部分成功。仅工作区本人可用。": [
+    "Each items entry must contain case-relative path, target, and version. First check canApply with file.plan. Checks run again on execution; file moves and annotation transfers may partially succeed. Workspace owner only.",
+    "items の各項目には案件内の相対 path、target、version が必要です。先に file.plan で canApply を確認してください。実行時に再確認され、ファイル移動と注釈の引き継ぎは一部のみ成功する場合があります。ワークスペースの本人のみ利用できます。"
+  ],
+  "搜索案卷文件名和可提取文字": [
+    "Search case file names and extractable text",
+    "案件ファイルの名前と抽出可能なテキストを検索"
+  ],
+  "含 hits、total、offset、limit、scanned、skipped 与 truncated 的对象。": [
+    "Object containing hits, total, offset, limit, scanned, skipped, and truncated.",
+    "hits、total、offset、limit、scanned、skipped、truncated を含むオブジェクト。"
+  ],
+  "query 须为非空文字。offset 默认 0，limit 默认 100 且最多 200。仅工作区本人可用。": [
+    "query must be nonempty text. offset defaults to 0; limit defaults to 100 and is capped at 200. Workspace owner only.",
+    "query は空でないテキストが必要です。offset の既定値は 0、limit の既定値は 100、上限は 200 です。ワークスペースの本人のみ利用できます。"
+  ],
+  "本人确认一次本机模拟收案": [
+    "Confirm one local simulated intake as the workspace owner",
+    "本人がローカルの模擬受任を 1 件確認"
+  ],
+  "已收件或需查回执的办理单。": [
+    "A filing form marked received or requiring receipt verification.",
+    "受領済みまたは受領確認が必要な手続票。"
+  ],
+  "仅演示区本人。核对整张办理单后传 confirm=true。先落盘请求号，再写入独立的本机模拟收件箱。simulateInterruption=true 模拟收件后响应丢失，此时仅用 filing.reconcile 查回执。": [
+    "Demo workspace owner only. Check the entire filing form and pass confirm=true. The request ID is persisted first, then written to a separate local simulated inbox. simulateInterruption=true simulates a lost response after receipt; use only filing.reconcile to check the receipt.",
+    "デモ領域の本人のみ。手続票全体を確認して confirm=true を渡します。先にリクエスト番号を保存し、独立したローカルの模擬受信箱に書き込みます。simulateInterruption=true は受領後の応答消失を模擬します。この場合は filing.reconcile のみで受領を確認してください。"
+  ],
+  "撤销尚未提交的模拟办理单": ["Cancel an unsubmitted simulated filing form", "未提出の模擬手続票を取り消す"],
+  "保留历史的已撤销办理单。": [
+    "The cancelled filing form with its history retained.",
+    "履歴が保持された取消済み手続票。"
+  ],
+  "仅演示区本人。confirm=true。只允许撤销待核草稿，不能撤回已收件或结果未明的办理。": [
+    "Demo workspace owner only. confirm=true. Only drafts awaiting review can be cancelled; received filings or filings with an unknown outcome cannot be withdrawn.",
+    "デモ領域の本人のみ。confirm=true。確認待ちの下書きのみ取り消せます。受領済みまたは結果不明の手続は取り戻せません。"
+  ],
+  "查看模拟律所办理单与回执": [
+    "View simulated law firm filing forms and receipts",
+    "模擬法律事務所の手続票と受領記録を表示"
+  ],
+  "本案办理单数组，最近准备的在前。": [
+    "Array of filing forms for this case, most recently prepared first.",
+    "この案件の手続票の配列。作成が新しい順です。"
+  ],
+  "仅工作区本人可在演示区读取。空数组表示尚未准备。": [
+    "Only the workspace owner can read this in the demo workspace. An empty array means none have been prepared.",
+    "デモ領域ではワークスペースの本人のみ読み取れます。空の配列は未作成を示します。"
+  ],
+  "准备本案律所收案核对单": [
+    "Prepare a law firm intake checklist for this case",
+    "この案件の法律事務所受任確認票を準備"
+  ],
+  "待核办理单，含 filingId、stamp、snapshot 和 status。": [
+    "Filing form awaiting review, containing filingId, stamp, snapshot, and status.",
+    "確認待ちの手続票。filingId、stamp、snapshot、status を含みます。"
+  ],
+  "仅演示区本人。attachments 为 1–6 份案卷相对 path、version。收费由本人填写。相同请求重放不新建，未核完须先处理原单。不会发送。": [
+    "Demo workspace owner only. attachments contains 1–6 case file relative paths and versions. The workspace owner enters the fees. Replaying the same request creates no new form; resolve an unfinished review first. Nothing is sent.",
+    "デモ領域の本人のみ。attachments は 1～6 件の案件ファイル内の相対 path と version です。費用は本人が入力します。同じリクエストの再実行では新しい票を作成せず、未確認の元の票を先に処理する必要があります。送信は行いません。"
+  ],
+  "按原办理号核对本机模拟回执": [
+    "Check the local simulated receipt by the original filing ID",
+    "元の手続番号でローカルの模擬受領を確認"
+  ],
+  "办理单与核对后的模拟收件回执。": [
+    "The filing form and verified simulated receipt.",
+    "手続票と確認済みの模擬受領記録。"
+  ],
+  "仅演示区本人。查不到时保留待核状态，不会重新提交。": [
+    "Demo workspace owner only. If no receipt is found, the form remains awaiting review; it is not resubmitted.",
+    "デモ領域の本人のみ。見つからない場合は確認待ちの状態を維持し、再提出しません。"
+  ],
+  "将已核回执登记为一条模拟工作记录": [
+    "Record a verified receipt as a simulated work record",
+    "確認済みの受領記録を模擬作業記録として登録"
+  ],
+  "原案中回执对应的记录编号与请求号。": [
+    "The record ID and request ID corresponding to the receipt in the original case.",
+    "元の案件で受領記録に対応する記録番号とリクエスト番号。"
+  ],
+  "仅演示区本人。传当前案卷 revision 和 confirm=true。受托、签约、收费和律所正式立案状态均不改变。": [
+    "Demo workspace owner only. Pass the current case file revision and confirm=true. Engagement, contract, payment, and the law firm's formal intake status remain unchanged.",
+    "デモ領域の本人のみ。現在の案件ファイルの revision と confirm=true を渡します。受任、契約、費用、法律事務所の正式な受任状態は変更されません。"
+  ],
+  "创建单案受托授权": ["Create a delegated grant for one case", "単一案件の委任権限を作成"],
+  "包含 grantId、token 和 expires 的授权对象。": [
+    "Grant object containing grantId, token, and expires.",
+    "grantId、token、expires を含む権限オブジェクト。"
+  ],
+  "案卷须已接管且可核对。scope 为 read 或 record，hours 为 1 至 720 的整数。token 仅在创建时返回，应妥善保管。": [
+    "The case file must be taken over and available for verification. scope is read or record; hours is an integer from 1 to 720. token is returned only on creation and must be protected.",
+    "案件ファイルは引き継ぎ済みで確認可能である必要があります。scope は read または record、hours は 1～720 の整数です。token は作成時のみ返されるため、安全に保管してください。"
+  ],
+  "列出当前有效授权": ["List currently active grants", "現在有効な権限を一覧表示"],
+  "有效授权数组，包含 grantId、label、案卷 id、scope 和 expires。": [
+    "Array of active grants containing grantId, label, case file id, scope, and expires.",
+    "grantId、label、案件ファイルの id、scope、expires を含む有効な権限の配列。"
+  ],
+  "撤回受托授权": ["Revoke a delegated grant", "委任権限を取り消す"],
+  "包含 grantId 和 revoked 的对象。": [
+    "Object containing grantId and revoked.",
+    "grantId と revoked を含むオブジェクト。"
+  ],
+  "授权助理准备一张模拟收案核对单": [
+    "Authorize an assistant to prepare a simulated intake checklist",
+    "助理に模擬受任確認票の準備を許可"
+  ],
+  "返回一次性可见的 token、grantId、service 和 expires。": [
+    "Returns token, grantId, service, and expires; the token is visible only once.",
+    "token、grantId、service、expires を返します。token は一度だけ表示されます。"
+  ],
+  "仅演示区本人。先用 connector.get 核对服务及绑定修订。限定案卷、程序、版本与材料，1 至 24 个整小时。仅交给指定助理的受保护环境变量，切勿写入提示词。": [
+    "Demo workspace owner only. First use connector.get to check the service and binding revision. Restrict the case file, proceeding, version, and materials; duration is 1 to 24 whole hours. Pass only through a protected environment variable to the designated assistant; never put it in a prompt.",
+    "デモ領域の本人のみ。先に connector.get でサービスとバインディングのリビジョンを確認します。案件ファイル、手続、バージョン、資料を限定し、期間は 1～24 時間の整数です。指定した助理の保護された環境変数にのみ渡し、プロンプトには絶対に書かないでください。"
+  ],
+  "检查本案的有效模拟收案交接": [
+    "Check active simulated intake handoffs for this case",
+    "この案件の有効な模擬受任引き継ぎを確認"
+  ],
+  "只列仍有效的授权范围与到期时间，不返回凭证。": [
+    "Lists only active grant scopes and expiry times; no credentials are returned.",
+    "有効な権限の範囲と有効期限のみを一覧表示し、認証情報は返しません。"
+  ],
+  "撤销一项收案交接": ["Revoke an intake handoff", "受任引き継ぎを取り消す"],
+  "停止后续调用。已经准备的核对单仍须本人处理。": [
+    "Stops subsequent calls. The workspace owner must still handle any checklist already prepared.",
+    "以後の呼び出しを停止します。準備済みの確認票は引き続き本人が処理する必要があります。"
+  ],
+  "批量更新案卷文件标注": ["Batch update case file annotations", "案件ファイルの注釈を一括更新"],
+  "含 updated 数量的对象。": [
+    "Object containing the updated count.",
+    "更新件数 updated を含むオブジェクト。"
+  ],
+  "items 每项须含 path、version、revision、favorite、tags、groups 和 note，按完整标注替换。批量冲突时整批拒绝。仅工作区本人可用。": [
+    "Each items entry must contain path, version, revision, favorite, tags, groups, and note; annotations are replaced in full. A conflict rejects the entire batch. Workspace owner only.",
+    "items の各項目には path、version、revision、favorite、tags、groups、note が必要で、注釈全体を置き換えます。一括処理で競合があれば全件拒否します。ワークスペースの本人のみ利用できます。"
+  ],
+  "重新关联文件标注": ["Relink file annotations", "ファイルの注釈を再関連付け"],
+  "含 updated 数量的对象，成功时为 1。": [
+    "Object containing the updated count, which is 1 on success.",
+    "更新件数 updated を含むオブジェクト。成功時は 1 です。"
+  ],
+  "path 和 target 为案内相对路径。跨路径关联须核对原文件状态与内容版本，同路径关联须确认新版本。仅工作区本人可用。": [
+    "path and target are case-relative paths. For different paths, check the original file status and content version; for the same path, confirm the new version. Workspace owner only.",
+    "path と target は案件内の相対パスです。異なるパスへの関連付けでは元ファイルの状態と内容のバージョンを確認し、同じパスでは新しいバージョンを確認してください。ワークスペースの本人のみ利用できます。"
+  ],
+  "扫描案卷文件与标注": ["Scan case files and annotations", "案件ファイルと注釈をスキャン"],
+  "含 items、views、skipped 与 truncated 的对象。": [
+    "Object containing items, views, skipped, and truncated.",
+    "items、views、skipped、truncated を含むオブジェクト。"
+  ],
+  "deep 为布尔值，默认 false。仅工作区本人可用。": [
+    "deep is a boolean and defaults to false. Workspace owner only.",
+    "deep は真偽値で、既定値は false です。ワークスペースの本人のみ利用できます。"
+  ],
+  "删除案卷筛选视图": ["Delete a case file filter view", "案件ファイルの絞り込みビューを削除"],
+  "使用视图当前 revision。仅工作区本人可用。": [
+    "Use the view's current revision. Workspace owner only.",
+    "ビューの現在の revision を使用します。ワークスペースの本人のみ利用できます。"
+  ],
+  "保存案卷筛选视图": ["Save a case file filter view", "案件ファイルの絞り込みビューを保存"],
+  "新建视图的 revision 为 0。filter 须含字符串 query、tag、group、extension、scope 和布尔值 favorite。仅工作区本人可用。": [
+    "A new view has revision 0. filter must contain string values query, tag, group, extension, scope and boolean favorite. Workspace owner only.",
+    "新しいビューの revision は 0 です。filter には文字列の query、tag、group、extension、scope と真偽値の favorite が必要です。ワークスペースの本人のみ利用できます。"
+  ],
+  "接管已连接的只读旧案": [
+    "Take over a connected read-only legacy case",
+    "接続済みの読み取り専用旧案件を引き継ぐ"
+  ],
+  "接管后的案卷对象，包含修订和首个程序。": [
+    "The case file object after takeover, including its revision and first proceeding.",
+    "引き継ぎ後の案件ファイルオブジェクト。リビジョンと最初の手続を含みます。"
+  ],
+  "仅适用于未接管且目录可写的旧案，revision 须为 0。client 可以是空字符串。相同意图重试复用 requestId。": [
+    "Only for legacy cases not yet taken over with a writable directory; revision must be 0. client may be an empty string. Reuse requestId when retrying the same intent.",
+    "未引き継ぎでディレクトリが書き込み可能な旧案件のみ対象です。revision は 0 である必要があります。client は空文字列でも構いません。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "连接现有案卷目录": ["Connect an existing case file directory", "既存の案件ファイルディレクトリを接続"],
+  "连接后的案卷对象，旧目录尚未接管时为只读且 revision 为 0。": [
+    "The connected case file object; an untaken-over legacy directory is read-only with revision 0.",
+    "接続後の案件ファイルオブジェクト。未引き継ぎの旧ディレクトリは読み取り専用で revision は 0 です。"
+  ],
+  "path 为现有绝对目录，演示区不支持连接。相同意图重试复用 requestId。": [
+    "path is an existing absolute directory; connections are not supported in the demo workspace. Reuse requestId when retrying the same intent.",
+    "path は既存の絶対ディレクトリです。デモ領域では接続できません。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "创建案卷和首个程序": ["Create a case file and its first proceeding", "案件ファイルと最初の手続を作成"],
+  "新建的案卷对象，包含案卷路径、修订和首个程序。": [
+    "The new case file object, including its path, revision, and first proceeding.",
+    "新しい案件ファイルオブジェクト。案件ファイルのパス、リビジョン、最初の手続を含みます。"
+  ],
+  "client 可以是空字符串。baseDir 为已有的绝对目录，演示区不接受该字段。相同意图重试复用 requestId。": [
+    "client may be an empty string. baseDir is an existing absolute directory and is not accepted in the demo workspace. Reuse requestId when retrying the same intent.",
+    "client は空文字列でも構いません。baseDir は既存の絶対ディレクトリで、デモ領域では指定できません。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "删除原案正式日程": ["Delete a formal calendar event from the original case", "元の案件の正式な予定を削除"],
+  "更新后的案卷对象。删除最后一条日程后 events 可省略。": [
+    "The updated case file object. events may be omitted after the last event is deleted.",
+    "更新後の案件ファイルオブジェクト。最後の予定を削除すると events は省略される場合があります。"
+  ],
+  "event 须包含日程 id 和当前日程 revision。顶层 revision 是案卷修订。相同意图重试复用 requestId。": [
+    "event must contain the event id and current event revision. The top-level revision is the case file revision. Reuse requestId when retrying the same intent.",
+    "event には予定の id と現在の予定の revision が必要です。トップレベルの revision は案件ファイルのリビジョンです。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "保存原案正式日程": ["Save a formal calendar event for the original case", "元の案件の正式な予定を保存"],
+  "更新后的案卷对象，events 包含保存的正式日程。": [
+    "The updated case file object; events contains the saved formal event.",
+    "更新後の案件ファイルオブジェクト。events に保存した正式な予定が含まれます。"
+  ],
+  "event 包含 revision、branchId、title、kind、start 和 end，可带 notes 与 remindAt。新建时 event.revision 为 0 且 event.id 可省略，更新时须提供 event.id 和当前日程 revision。kind 为庭审或期限。相同意图重试复用 requestId。": [
+    "event contains revision, branchId, title, kind, start, and end, and may include notes and remindAt. For creation, event.revision is 0 and event.id may be omitted; for updates, provide event.id and the current event revision. kind is a hearing or deadline. Reuse requestId when retrying the same intent.",
+    "event には revision、branchId、title、kind、start、end が含まれ、notes と remindAt も指定できます。新規作成時は event.revision が 0 で event.id を省略できます。更新時は event.id と現在の予定の revision が必要です。kind は期日または期限です。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "读取指定案卷": ["Read a specified case file", "指定した案件ファイルを読み取る"],
+  "案卷对象，包含 id、revision、branches 和 records。有正式日程时包含 events。": [
+    "Case file object containing id, revision, branches, and records; includes events when formal events exist.",
+    "id、revision、branches、records を含む案件ファイルオブジェクト。正式な予定がある場合は events も含みます。"
+  ],
+  "受托身份只能读取授权案卷，路径会被隐藏。": [
+    "A delegated identity can read only the authorized case file; paths are hidden.",
+    "委任された権限では許可された案件ファイルのみ読み取れ、パスは非表示になります。"
+  ],
+  "列出可见案卷": ["List visible case files", "表示可能な案件ファイルを一覧表示"],
+  "案卷对象数组，包含修订、程序、记录和可写状态。": [
+    "Array of case file objects including revisions, proceedings, records, and writable status.",
+    "リビジョン、手続、記録、書き込み可否を含む案件ファイルオブジェクトの配列。"
+  ],
+  "受托身份只可查看获授权的案卷，路径会被隐藏。": [
+    "A delegated identity can view only authorized case files; paths are hidden.",
+    "委任された権限では許可された案件ファイルのみ閲覧でき、パスは非表示になります。"
+  ],
+  "确认案卷重新定位": ["Confirm case file relocation", "案件ファイルの再配置を確定"],
+  "更新路径后的案卷对象。": [
+    "The case file object with its path updated.",
+    "パス更新後の案件ファイルオブジェクト。"
+  ],
+  "从预览结果原样传入路径、摘要和 targetIdentity，后者可能为 null。身份状态为 unknown 时须经本人核实并传 acceptUnverified 为 true。仅个人工作区可用，相同意图重试复用 requestId。": [
+    "Pass the paths, digest, and targetIdentity unchanged from the preview; targetIdentity may be null. If the identity status is unknown, the workspace owner must verify it and pass acceptUnverified as true. Personal workspace only; reuse requestId when retrying the same intent.",
+    "プレビュー結果のパス、ダイジェスト、targetIdentity をそのまま渡します。targetIdentity は null の場合があります。識別状態が unknown の場合は本人が確認し、acceptUnverified に true を渡す必要があります。個人ワークスペースのみ。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "预览移动后案卷的重新定位": [
+    "Preview relocation of a moved case file",
+    "移動後の案件ファイルの再配置をプレビュー"
+  ],
+  "预览对象，包含原路径、目标路径、台账摘要、目标目录身份和身份核验状态。": [
+    "Preview object containing the original path, target path, ledger digest, target directory identity, and identity verification status.",
+    "元のパス、対象パス、台帳のダイジェスト、対象ディレクトリの識別情報と識別確認状態を含むプレビューオブジェクト。"
+  ],
+  "仅个人工作区可用。原目录须已不存在，目标须与已接管案卷的身份、修订和内容一致。": [
+    "Personal workspace only. The original directory must no longer exist, and the target must match the identity, revision, and contents of the taken-over case file.",
+    "個人ワークスペースのみ。元のディレクトリが存在せず、対象が引き継ぎ済み案件ファイルの識別情報、リビジョン、内容と一致する必要があります。"
+  ],
+  "更新案卷信息": ["Update case file information", "案件ファイルの情報を更新"],
+  "status 可取 active、watching 或 archived。engagement 可更新 contract、payment 和 firm 的办理状态。相同意图重试复用 requestId。": [
+    "status may be active, watching, or archived. engagement can update the processing status of contract, payment, and firm. Reuse requestId when retrying the same intent.",
+    "status は active、watching、archived を指定できます。engagement では contract、payment、firm の処理状態を更新できます。同じ意図の再試行では requestId を再利用します。"
+  ],
+  "原子提交专项选定行列": [
+    "Atomically commit selected project rows and columns",
+    "プロジェクトの選択行と列をアトミックに確定"
+  ],
+  "更新后的专项。": ["The updated project.", "更新後のプロジェクト。"],
+  "提交已保存的预览；冲突需重新读取，同参数重试复用 requestId。新增行不关联案卷。": [
+    "Commit a saved preview; reread on conflict. Reuse requestId when retrying with the same parameters. Added rows are not linked to case files.",
+    "保存済みプレビューを確定します。競合時は再読み込みしてください。同じパラメーターの再試行では requestId を再利用します。追加行は案件ファイルに関連付けられません。"
+  ],
+  "预览专项选定行列的原值和新值": [
+    "Preview original and new values for selected project rows and columns",
+    "プロジェクトの選択行と列の変更前後の値をプレビュー"
+  ],
+  "字段变更、新增行计数及 previewId；不修改专项。": [
+    "Field changes, added row count, and previewId; does not modify the project.",
+    "フィールドの変更、追加行数、previewId。プロジェクトは変更しません。"
+  ],
+  "changes 为 rowId 和 values 对象数组；additions 为 id、code、name、values 对象数组。仅接受本项目行与可见字段。": [
+    "changes is an array of objects with rowId and values; additions is an array of objects with id, code, name, and values. Only this project's rows and visible fields are accepted.",
+    "changes は rowId と values を持つオブジェクトの配列、additions は id、code、name、values を持つオブジェクトの配列です。このプロジェクトの行と表示フィールドのみ受け付けます。"
+  ],
+  "创建专项清册": ["Create a project register", "プロジェクト台帳を作成"],
+  "新建的完整专项对象，包含 id 和 revision。": [
+    "The complete newly created project object, including id and revision.",
+    "id と revision を含む新規作成された完全なプロジェクトオブジェクト。"
+  ],
+  "fields 和 rows 须符合专项字段及行结构。client、kind 和 category 可以为空字符串。相同参数重试复用 requestId。": [
+    "fields and rows must match the project field and row structures. client, kind, and category may be empty strings. Reuse requestId when retrying with the same parameters.",
+    "fields と rows はプロジェクトのフィールドと行の構造に従う必要があります。client、kind、category は空文字列でも構いません。同じパラメーターの再試行では requestId を再利用します。"
+  ],
+  "导出专项清册选定行": [
+    "Export selected rows from a project register",
+    "プロジェクト台帳の選択行をエクスポート"
+  ],
+  "包含 path、revision、rowCount 和 size 的导出结果。": [
+    "Export result containing path, revision, rowCount, and size.",
+    "path、revision、rowCount、size を含むエクスポート結果。"
+  ],
+  "path 须为尚不存在的本机绝对 XLSX 路径。导出编号、标题和可见字段。": [
+    "path must be an absolute local XLSX path that does not already exist. Exports the number, title, and visible fields.",
+    "path はまだ存在しないローカルの絶対 XLSX パスである必要があります。番号、タイトル、表示フィールドをエクスポートします。"
+  ],
+  "读取完整专项清册": ["Read a complete project register", "プロジェクト台帳全体を読み取る"],
+  "完整专项对象，包含 revision、fields、rows 和 updatedAt。": [
+    "Complete project object containing revision, fields, rows, and updatedAt.",
+    "revision、fields、rows、updatedAt を含む完全なプロジェクトオブジェクト。"
+  ],
+  "列出专项清册摘要": ["List project register summaries", "プロジェクト台帳の概要を一覧表示"],
+  "专项摘要数组，包含 id、revision、rowCount、missingCount 和 closedCount。": [
+    "Array of project summaries containing id, revision, rowCount, missingCount, and closedCount.",
+    "id、revision、rowCount、missingCount、closedCount を含むプロジェクト概要の配列。"
+  ],
+  "修改专项清册中的一行": ["Modify one row in a project register", "プロジェクト台帳の 1 行を変更"],
+  "更新后的完整专项对象。": [
+    "The updated complete project object.",
+    "更新後の完全なプロジェクトオブジェクト。"
+  ],
+  "values 按字段 ID 合并到该行，设置 closed 可改变办结状态。相同参数重试复用 requestId。": [
+    "values is merged into the row by field ID; setting closed can change its completion status. Reuse requestId when retrying with the same parameters.",
+    "values はフィールド ID ごとに行へマージされ、closed を設定すると完了状態を変更できます。同じパラメーターの再試行では requestId を再利用します。"
+  ],
+  "预览 XLSX 工作簿": ["Preview an XLSX workbook", "XLSX ワークブックをプレビュー"],
+  "包含 sheets 的对象，选择 sheet 后另含表头、行值和行号。": [
+    "Object containing sheets; after selecting sheet, also contains headers, row values, and row numbers.",
+    "sheets を含むオブジェクト。sheet の選択後はヘッダー、行の値、行番号も含みます。"
+  ],
+  "base64 是简单 XLSX 文件的编码，文件大小上限为 2 MiB。先获取工作表列表，再指定 sheet 读取表格。": [
+    "base64 encodes a simple XLSX file with a maximum file size of 2 MiB. Get the sheet list first, then specify sheet to read the table.",
+    "base64 はシンプルな XLSX ファイルのエンコードです。ファイルサイズの上限は 2 MiB です。先にシート一覧を取得し、sheet を指定して表を読み取ります。"
+  ],
+  "确认冻结未发送的报送版本": [
+    "Confirm and freeze an unsent submission version",
+    "未送信の報告版の凍結を確認"
+  ],
+  "已冻结版本；同一预演重试返回同一版本。": [
+    "The frozen version; retrying the same preview returns the same version.",
+    "凍結された版。同じプレビューの再試行では同じ版が返されます。"
+  ],
+  "导出冻结报送": ["Export a frozen submission", "凍結済み報告をエクスポート"],
+  "冻结内容的 Excel 输出回执。": [
+    "Excel output receipt for the frozen content.",
+    "凍結内容の Excel 出力記録。"
+  ],
+  "仅创建不存在的绝对 .xlsx 路径，单元格均为文本。": [
+    "Creates only a nonexistent absolute .xlsx path; all cells are text.",
+    "存在しない絶対 .xlsx パスにのみ作成します。すべてのセルはテキストです。"
+  ],
+  "复查冻结报送": ["Review a frozen submission", "凍結済み報告を再確認"],
+  "指定专项内的完整冻结快照。": [
+    "The complete frozen snapshot within the specified project.",
+    "指定したプロジェクト内の完全な凍結スナップショット。"
+  ],
+  "列出专项历次报送": ["List a project's past submissions", "プロジェクトの過去の報告を一覧表示"],
+  "按版本倒序排列的报送摘要。": [
+    "Submission summaries in descending version order.",
+    "バージョンの降順に並んだ報告概要。"
+  ],
+  "预演专项报送快照": [
+    "Preview a project submission snapshot",
+    "プロジェクトの報告スナップショットを事前確認"
+  ],
+  "服务端生成的预演和单次确认凭据。": [
+    "Server-generated preview and one-time confirmation credential.",
+    "サーバーが生成したプレビューと一回限りの確認用認証情報。"
+  ],
+  "仅冻结可见字段和选定行，确认前重新核对项目和缺卷状态。": [
+    "Only visible fields and selected rows are frozen. Recheck the project and missing case file status before confirming.",
+    "表示フィールドと選択行のみ凍結します。確認前にプロジェクトと案件ファイルの不足状態を再確認してください。"
+  ],
+  "保存完整专项清册": ["Save a complete project register", "プロジェクト台帳全体を保存"],
+  "保存后的完整专项对象，revision 和 updatedAt 已更新。": [
+    "The saved complete project object, with revision and updatedAt updated.",
+    "revision と updatedAt が更新された保存後の完全なプロジェクトオブジェクト。"
+  ],
+  "在最新 project.get 结果顶层加入新的 requestId 并保留原 revision 和 updatedAt。相同参数重试复用 requestId。": [
+    "Add a new requestId at the top level of the latest project.get result and retain the original revision and updatedAt. Reuse requestId when retrying with the same parameters.",
+    "最新の project.get 結果のトップレベルに新しい requestId を追加し、元の revision と updatedAt を保持します。同じパラメーターの再試行では requestId を再利用します。"
+  ],
+  "按请求号查询案卷回执": [
+    "Query a case file receipt by request ID",
+    "リクエスト番号で案件ファイルの処理記録を照会"
+  ],
+  "回执对象，包含案卷 id、requestId、revision、op 和原 result。": [
+    "Receipt object containing case file id, requestId, revision, op, and the original result.",
+    "案件ファイルの id、requestId、revision、op、元の result を含む処理記録オブジェクト。"
+  ],
+  "受托身份只能查询授权案卷的工作记录回执。专项和个人日历的请求回执不通过此操作查询。": [
+    "A delegated identity can query only work record receipts for its authorized case file. Project and personal calendar request receipts cannot be queried here.",
+    "委任された権限では、許可された案件ファイルの作業記録の処理記録のみ照会できます。プロジェクトと個人カレンダーのリクエスト処理記録はこの操作では照会できません。"
+  ],
+  "查看最近一次提醒核对状态": ["View the latest reminder check status", "直近のリマインダー確認状態を表示"],
+  "包含 enabled、scheduled、pending、problem、events 和 message 的对象。": [
+    "Object containing enabled, scheduled, pending, problem, events, and message.",
+    "enabled、scheduled、pending、problem、events、message を含むオブジェクト。"
+  ],
+  "状态来自本机最近的核对结果，已排入系统不代表已送达。演示区不安排系统提醒。": [
+    "Status comes from the latest local check. Scheduled with the system does not mean delivered. The demo workspace does not schedule system reminders.",
+    "状態はローカルの直近の確認結果に基づきます。システムに登録済みでも配信済みとは限りません。デモ領域ではシステムリマインダーを設定しません。"
+  ],
+  "舍弃本人复核草稿": ["Discard the workspace owner's review draft", "本人の確認用下書きを破棄"],
+  "删除结果。": ["Deletion result.", "削除結果。"],
+  "按草稿 revision 防并发覆盖。": [
+    "Use the draft revision to prevent concurrent overwrites.",
+    "下書きの revision を使って同時変更による上書きを防ぎます。"
+  ],
+  "读取本人案件复核草稿": [
+    "Read the workspace owner's case review draft",
+    "本人の案件確認用下書きを読み取る"
+  ],
+  "草稿及原件状态数组。": ["Draft and array of original material statuses.", "下書きと原本の状態の配列。"],
+  "仅本人；已提交草稿不再恢复。": [
+    "Workspace owner only; submitted drafts are not restored.",
+    "本人のみ。提出済みの下書きは復元されません。"
+  ],
+  "保存本人复核草稿": ["Save the workspace owner's review draft", "本人の確認用下書きを保存"],
+  "草稿 ID 与新 revision。": ["Draft ID and new revision.", "下書き ID と新しい revision。"],
+  "新建 revision 为 0，草稿绑定不可更改；保存不是提交。": [
+    "A new draft has revision 0; its binding cannot be changed. Saving is not submission.",
+    "新規の revision は 0 で、下書きのバインディングは変更できません。保存は提出ではありません。"
+  ],
+  "查看本人案件总表视图": ["View the workspace owner's case overview views", "本人の案件一覧ビューを表示"],
+  "revision、views 和 defaultId。": ["revision, views, and defaultId.", "revision、views、defaultId。"],
+  "仅本人，按工作区隔离。": [
+    "Workspace owner only; isolated by workspace.",
+    "本人のみ。ワークスペースごとに分離されます。"
+  ],
+  "保存本人案件总表视图": ["Save the workspace owner's case overview views", "本人の案件一覧ビューを保存"],
+  "更新后的完整视图集合和 revision。": [
+    "The updated complete view collection and revision.",
+    "更新後の完全なビュー集合と revision。"
+  ],
+  "仅本人；完整替换前先读取并核对 revision。搜索词仅在明确保存视图时写入。": [
+    "Workspace owner only; read and check revision before replacing the whole collection. Search terms are written only when explicitly saving a view.",
+    "本人のみ。全体を置き換える前に revision を読み取って確認してください。検索語はビューを明示的に保存した場合のみ書き込まれます。"
+  ],
+  "读取本工作区上次工作位置": [
+    "Read the last work location in this workspace",
+    "このワークスペースの前回の作業位置を読み取る"
+  ],
+  "revision、tabs 和 active。": ["revision, tabs, and active.", "revision、tabs、active。"],
+  "仅本人；只保存相对文件定位和版本，不保存正文。": [
+    "Workspace owner only; saves only relative file locations and versions, not content.",
+    "本人のみ。相対ファイル位置とバージョンのみ保存し、本文は保存しません。"
+  ],
+  "保存本工作区的工作位置": [
+    "Save the work location in this workspace",
+    "このワークスペースの作業位置を保存"
+  ],
+  "更新后的工作位置及 revision。": [
+    "The updated work location and revision.",
+    "更新後の作業位置と revision。"
+  ],
+  "仅本人；先读取 revision，并发修改时拒绝覆盖。": [
+    "Workspace owner only; read revision first. Concurrent changes reject the overwrite.",
+    "本人のみ。先に revision を読み取ってください。同時変更がある場合は上書きを拒否します。"
+  ],
+  "查看侧栏入口和最近更新的显示偏好": [
+    "View sidebar entry and recent updates display preferences",
+    "サイドバー項目と最近の更新の表示設定を表示"
+  ],
+  "revision、可选入口 available、收进更多的 hidden 和最近更新开关 showRecent。": [
+    "revision, optional entries available, entries hidden in More, and the recent updates toggle showRecent.",
+    "revision、選択可能な項目 available、「その他」に収納された hidden、最近の更新の切り替え showRecent。"
+  ],
+  "仅限本人。个人区与演示区分开。收起入口不会改变权限、提醒或首页。": [
+    "Workspace owner only. Personal and demo workspaces are separate. Hiding entries does not change permissions, reminders, or the home page.",
+    "本人のみ。個人領域とデモ領域は別です。項目を収納しても権限、リマインダー、ホーム画面は変わりません。"
+  ],
+  "将业务入口收进更多或放回侧栏": [
+    "Move business entries into More or back to the sidebar",
+    "業務項目を「その他」に収納するかサイドバーに戻す"
+  ],
+  "更新后的完整侧栏偏好，未改变内容则沿用原 revision。": [
+    "The complete updated sidebar preferences; the original revision is retained if nothing changed.",
+    "更新後の完全なサイドバー設定。内容に変更がなければ元の revision を維持します。"
+  ],
+  "仅限本人。先读取 settings.sidebar.get。hidden 为完整的收起入口 ID 数组，传 [] 全部显示。showRecent 为布尔值。至少提供一项，未传的保持不变。": [
+    "Workspace owner only. Read settings.sidebar.get first. hidden is the complete array of hidden entry IDs; pass [] to show all. showRecent is a boolean. Supply at least one; omitted values remain unchanged.",
+    "本人のみ。先に settings.sidebar.get を読み取ってください。hidden は収納する項目 ID の完全な配列で、[] を渡すとすべて表示します。showRecent は真偽値です。少なくとも一方を指定し、省略した値は変更されません。"
+  ],
+  "登记工作记录并更新程序": [
+    "Register a work record and update the proceeding",
+    "作業記録を登録して手続を更新"
+  ],
+  "更新后的案卷对象，新增记录位于 records 中。": [
+    "The updated case file object; the new record is in records.",
+    "更新後の案件ファイルオブジェクト。新しい記録は records に含まれます。"
+  ],
+  "minutes 为非负整数。reference 须包含案内相对路径 path 和当前文件版本 version。review 需包含 action 和 subject，并提供 reference。退回或通过须带 parentId，退回还须带 owner 和 reviewAt。受托登记仅允许 id、branchId、revision、requestId、note、minutes 和 reviewAt。相同意图重试复用 requestId。": [
+    "minutes is a nonnegative integer. reference must contain case-relative path and current file version. review must contain action and subject and provide reference. Return or approval requires parentId; return also requires owner and reviewAt. Delegated registration permits only id, branchId, revision, requestId, note, minutes, and reviewAt. Reuse requestId when retrying the same intent.",
+    "minutes は 0 以上の整数です。reference には案件内の相対 path と現在のファイル version が必要です。review には action と subject、および reference が必要です。差し戻しまたは承認には parentId が必要で、差し戻しには owner と reviewAt も必要です。委任による登録では id、branchId、revision、requestId、note、minutes、reviewAt のみ許可されます。同じ意図の再試行では requestId を再利用します。"
+  ]
+}

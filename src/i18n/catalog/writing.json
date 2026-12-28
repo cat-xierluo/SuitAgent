@@ -1,0 +1,388 @@
+{
+  "摘录与复核": ["Excerpts & review", "抜粋とレビュー"],
+  "意见及历次处理保留在工作记录": [
+    "Comments and decisions remain in the work log",
+    "意見と対応履歴は作業記録に残ります"
+  ],
+  "打开原位置": ["Open source", "元の箇所を開く"],
+  "可继续核对": ["Ready to review", "確認を再開できます"],
+  "原复核已处理，需重核": ["Review handled; check again", "元のレビューは処理済みです。再確認してください"],
+  "案卷只读，需重核": ["Case is read-only; check again", "案件は読み取り専用です。再確認してください"],
+  "原件变化或无法读取，需重核": [
+    "Source changed or unavailable; check again",
+    "原本が変更されたか読み取れません。再確認してください"
+  ],
+  "在阅卷时选取文字或关联原页，即可留下摘录、提出复核。": [
+    "Select text or link a source page to save an excerpt or request review.",
+    "閲覧中に文字を選択するか原本ページを関連付けると、抜粋やレビューを作成できます。"
+  ],
+  "已通过": ["Approved", "承認済み"],
+  "查看原文": ["View source", "原文を見る"],
+  "尚未保存草稿": ["Draft not yet saved", "下書きは未保存です"],
+  "已保存于本机 · 未提交": ["Saved locally · Not submitted", "ローカルに保存済み・未提出"],
+  "未选取精确引文，无法保存可恢复草稿": [
+    "Select an exact quote to save a recoverable draft",
+    "復元可能な下書きには正確な引用を選択してください"
+  ],
+  "等待保存草稿…": ["Waiting to save draft…", "下書きの保存待ち…"],
+  "正在保存草稿…": ["Saving draft…", "下書きを保存中…"],
+  "草稿未保存，请重试、另存或放弃本次输入": [
+    "Draft not saved. Retry, save a copy, or discard your input.",
+    "下書きを保存できません。再試行、別名保存、または入力を破棄してください"
+  ],
+  "草稿不存在或来源不匹配，请回到成果与复核重新读取。": [
+    "Draft missing or source mismatch. Return to results and review to reload.",
+    "下書きがないか出典が一致しません。成果とレビューに戻り、再読込してください。"
+  ],
+  "意见尚未保存，请重试、另存或放弃本次输入。": [
+    "Comments not saved. Retry, save a copy, or discard your input.",
+    "意見は未保存です。再試行、別名保存、または入力を破棄してください。"
+  ],
+  "请选择原案程序并填写标题": [
+    "Select a case procedure and enter a title",
+    "案件の手続を選び、タイトルを入力してください"
+  ],
+  "请填写具体意见。": ["Enter specific comments.", "具体的な意見を入力してください。"],
+  "请填写接手人与回看日。": ["Enter an assignee and follow-up date.", "担当者と確認日を入力してください。"],
+  "退回记录": ["Return record", "差戻し記録"],
+  "案内摘录": ["Case excerpt", "案件内の抜粋"],
+  "复核记录": ["Review record", "レビュー記録"],
+  "引用原文": ["Quote source", "原文を引用"],
+  "收起复核": ["Close review", "レビューを閉じる"],
+  "待核文字": ["Text to verify", "確認対象の文章"],
+  "案卷状态已变化，以下意见尚未保存，请复制留存后再处理。": [
+    "The case status changed. Copy the unsaved comments below before proceeding.",
+    "案件の状態が変わりました。以下の未保存の意見をコピーしてから対応してください。"
+  ],
+  "舍弃未保存意见": ["Discard unsaved comments", "未保存の意見を破棄"],
+  "原复核已处理": ["Original review handled", "元のレビューは処理済み"],
+  "案卷只读": ["Case is read-only", "案件は読み取り専用"],
+  "原件已换版或无法读取": ["Source changed or unavailable", "原本が変更されたか読み取れません"],
+  "请到原位置重新核对。草稿仍保存在本机，意见如下：": [
+    "Recheck the source. The draft remains on this device:",
+    "元の箇所で再確認してください。下書きはローカルに保存されています："
+  ],
+  "舍弃此草稿": ["Discard this draft", "この下書きを破棄"],
+  "正在读取草稿…": ["Loading draft…", "下書きを読込中…"],
+  "找到多份同一位置的草稿，请选择一份继续：": [
+    "Multiple drafts found for this location. Select one:",
+    "同じ箇所に複数の下書きがあります。選択してください："
+  ],
+  "空意见": ["No comments", "意見なし"],
+  "重试读取": ["Retry loading", "読込を再試行"],
+  "放弃本次输入并退出": ["Discard input and exit", "入力を破棄して終了"],
+  "将按已打开的新版重提。旧摘录仅留在历史记录。": [
+    "Resubmit against the open version. The old excerpt remains in history.",
+    "開いている新版に基づき再提出します。旧抜粋は履歴に残ります。"
+  ],
+  "原件已换版，旧意见保留。核对左侧新版后，可沿原复核记录接续。": [
+    "The source changed; prior comments remain. Check the new version on the left to continue the review.",
+    "原本が更新されました。旧意見は保持されます。左の新版を確認してレビューを続けられます。"
+  ],
+  "原件已换版，旧意见保留。请重新选取新版原文，再新建复核。": [
+    "The source changed; prior comments remain. Select text in the new version to start a review.",
+    "原本が更新されました。旧意見は保持されます。新版の原文を選び、新たにレビューを作成してください。"
+  ],
+  "已选择新版，请重新核对并编辑后保存": [
+    "New version selected. Recheck and edit before saving.",
+    "新版を選択しました。再確認し、編集してから保存してください"
+  ],
+  "重新关联当前版本": ["Link current version", "現在の版に再リンク"],
+  "提请复核": ["Request review", "レビューを依頼"],
+  "仅存摘录": ["Save excerpt only", "抜粋のみ保存"],
+  "退回补充": ["Return for revision", "補足を求めて差戻す"],
+  "复核通过": ["Approve review", "レビューを承認"],
+  "证明内容或备注": ["Evidence or notes", "立証内容または備考"],
+  "复核意见": ["Review comments", "レビュー意見"],
+  "写下需要补充或收窄的内容…": ["Describe what needs revision…", "補足・絞り込みが必要な内容を入力…"],
+  "记录这处材料的意义…": ["Describe the significance of this material…", "この資料の意味を入力…"],
+  "接手人": ["Assignee", "担当者"],
+  "姓名或岗位": ["Name or role", "氏名または役割"],
+  "回看日": ["Follow-up date", "確認日"],
+  "确认后续安排": ["Confirm next steps", "今後の予定を確認"],
+  "填入接手人要办的事": ["Enter the assignee’s next step", "担当者の次の対応を入力"],
+  "确认退回": ["Confirm return", "差戻しを確定"],
+  "确认通过": ["Confirm approval", "承認を確定"],
+  "提交复核": ["Submit for review", "レビューに提出"],
+  "保存摘录": ["Save excerpt", "抜粋を保存"],
+  "重试保存草稿": ["Retry saving draft", "下書きの保存を再試行"],
+  "另存为一份新草稿": ["Save as a new draft", "新しい下書きとして保存"],
+  "舍弃已保存草稿": ["Discard saved draft", "保存済みの下書きを破棄"],
+  "仅在本案登记，不发送文件或消息。": [
+    "Recorded in this case only; no files or messages are sent.",
+    "この案件に記録するのみで、ファイルやメッセージは送信しません。"
+  ],
+  "案内文书编辑器": ["Case document editor", "案件文書エディター"],
+  "移除本机恢复副本": ["Remove local recovery copy", "ローカルの復元用コピーを削除"],
+  "移除后将无法恢复这份未保存的修改。案卷原件保持不变。": [
+    "Removing this copy prevents recovery of its unsaved changes. The original remains unchanged.",
+    "削除すると未保存の変更は復元できません。案件の原本は変更されません。"
+  ],
+  "另存编辑副本": ["Save an editable copy", "編集用コピーを別名保存"],
+  "放弃未保存的修改": ["Discard unsaved changes", "未保存の変更を破棄"],
+  "原件将保留。副本可能丢失批注、修订或复杂排版。": [
+    "The original remains intact. The copy may lose comments, revisions, or complex formatting.",
+    "原本は保持されます。コピーではコメント、変更履歴、複雑な書式が失われる場合があります。"
+  ],
+  "将重新读取案卷中现有的工作稿。尚未保存的文字会丢失。": [
+    "The existing working document will be reloaded. Unsaved text will be lost.",
+    "案件内の作業文書を再読込します。未保存の文章は失われます。"
+  ],
+  "仍然另存": ["Save copy anyway", "それでも別名保存"],
+  "确认放弃": ["Discard changes", "破棄を確定"],
+  "案内文书": ["Case documents", "案件文書"],
+  "定稿前检查": ["Check before finalizing", "確定前チェック"],
+  "发送已保存版本及选中文本至复核面板；不会生成 Word 修订": [
+    "Send the saved version and selection to review; no Word revisions are created",
+    "保存済みの版と選択箇所をレビューに送ります。Word の変更履歴は作成しません"
+  ],
+  "送交复核": ["Send for review", "レビューに送る"],
+  "把已保存稿件中的一处选段和 PDF 原页交给研究助理": [
+    "Send a selection from the saved document and its PDF source page to the research assistant",
+    "保存済み文書の選択箇所と PDF 原本ページを調査アシスタントに渡します"
+  ],
+  "交助理核对选段": ["Ask assistant to check selection", "選択箇所の確認を依頼"],
+  "阅读": ["Read", "閲覧"],
+  "请选择或新建 DOCX 文书": ["Select or create a DOCX document", "DOCX 文書を選択または新規作成"],
+  "可定稿：未发现阻止留版的已检查风险": [
+    "Ready to finalize: no blocking risks found in the checks",
+    "確定可能：確認した範囲に保存を妨げるリスクはありません"
+  ],
+  "待清理": ["Cleanup needed", "要整理"],
+  "只作内部留版": ["Internal snapshot only", "内部保存のみ"],
+  "其他待核内容": ["Other items to check", "その他の確認事項"],
+  "文档属性中含作者、公司或最后修改者等信息，请在 Word / WPS 的文档属性中核查是否适合交付。": [
+    "Document properties include author, company or last editor. Check them in Word / WPS before delivery.",
+    "文書のプロパティに作成者、会社、最終更新者などが含まれます。Word / WPS で納品に適するか確認してください。"
+  ],
+  "留版是当前已保存文件的同字节快照，不会清除内容或发送。": [
+    "A snapshot preserves the exact saved bytes. It does not remove or send content.",
+    "保存版は現在の保存済みファイルと同一バイトのコピーです。内容の削除や送信は行いません。"
+  ],
+  "重新检查": ["Check again", "再チェック"],
+  "保留定稿快照": ["Keep final snapshot", "確定版を保存"],
+  "仅保留内部快照": ["Keep internal snapshot only", "内部版のみ保存"],
+  "恢复编辑": ["Resume editing", "編集を再開"],
+  "主窗口已切换案件；这里仍保留上一个案件的文书。请先保存，再切换。": [
+    "The main window changed cases; this document belongs to the previous case. Save before switching.",
+    "メイン画面の案件が切り替わりました。この文書は前の案件のものです。保存してから切り替えてください。"
+  ],
+  "切换到当前案件": ["Switch to current case", "現在の案件に切替"],
+  "确认另存副本": ["Save a copy", "コピーの保存を確定"],
+  "文件已在外部变化或无法读取。当前编辑内容仍保留。": [
+    "The file changed externally or cannot be read. Your edits remain available.",
+    "ファイルが外部で変更されたか読み取れません。編集中の内容は保持されています。"
+  ],
+  "重载外部版本": ["Reload external version", "外部の版を再読込"],
+  "对照外部稿": ["Compare external version", "外部の版と比較"],
+  "另存当前内容": ["Save current content as a copy", "現在の内容を別名保存"],
+  "案件文书": ["Case documents", "案件文書"],
+  "新建文书相对路径": ["Relative path for new document", "新規文書の相対パス"],
+  "新文书.docx 或已有目录/新文书.docx": [
+    "New document.docx or folder/New document.docx",
+    "新規文書.docx または既存フォルダ/新規文書.docx"
+  ],
+  "新建空白文书": ["Create blank document", "空白文書を新規作成"],
+  "暂无 DOCX 文书。可新建空白文书。": [
+    "No DOCX documents yet. Create a blank document.",
+    "DOCX 文書はありません。空白文書を作成できます。"
+  ],
+  "历史版本": ["Version history", "版の履歴"],
+  "保存更新工作稿原路径，同时保留变更前版本；定稿仅留存在本案，不会发送。外部程序仍可修改或删除历史文件，请另做备份。": [
+    "Saving updates the working document and keeps its previous version. Final snapshots stay in this case and are not sent. Other programs can modify or delete history; keep a separate backup.",
+    "保存すると作業文書を更新し、変更前の版を保持します。確定版は案件内に保存され、送信されません。外部アプリで履歴が変更・削除される場合があるため、別途バックアップしてください。"
+  ],
+  "对照": ["Compare", "比較"],
+  "文本对照": ["Text comparison", "テキスト比較"],
+  "外部版本": ["External version", "外部の版"],
+  "当前内容": ["Current content", "現在の内容"],
+  "打开案内文书": ["Open case document", "案件文書を開く"],
+  "选择已有 DOCX，或从空白文书开始。": [
+    "Select an existing DOCX or start with a blank document.",
+    "既存の DOCX を選ぶか、空白文書から始めます。"
+  ],
+  "选择或新建": ["Select or create", "選択または新規作成"],
+  "内部批注": ["Internal comments", "内部コメント"],
+  "修订或删除内容": ["Revisions or deleted content", "変更履歴または削除内容"],
+  "正文或其他文档部件中的隐藏设置": [
+    "Hidden settings in document content or parts",
+    "本文や文書内の非表示設定"
+  ],
+  "样式定义含隐藏设置，是否应用及继承关系需在 Word / WPS 中核查": [
+    "Styles contain hidden settings; check application and inheritance in Word / WPS",
+    "スタイル定義に非表示設定があります。適用・継承を Word / WPS で確認してください"
+  ],
+  "文档设置中的文档变量可能含内部信息": [
+    "Document variables may contain internal information",
+    "文書変数に内部情報が含まれる可能性があります"
+  ],
+  "外部链接或引用": ["External links or references", "外部リンクまたは参照"],
+  "复杂结构、对象或其他内容": [
+    "Complex structures, objects, or other content",
+    "複雑な構造、オブジェクト、その他の内容"
+  ],
+  "部分结构或格式无法安全检查": [
+    "Some structures or formatting cannot be checked safely",
+    "一部の構造や書式を安全に確認できません"
+  ],
+  "复核草稿读取失败：{error}": [
+    "Failed to load review drafts: {error}",
+    "レビューの下書きを読み込めません：{error}"
+  ],
+  "未提交的复核草稿 · {action}": ["Unsubmitted review draft · {action}", "未提出のレビュー下書き・{action}"],
+  "已交给 {owner} · {date} 回看 · 未向外发送": [
+    "Assigned to {owner} · Follow up {date} · Not sent externally",
+    "{owner} に引継ぎ・{date} に確認・外部送信なし"
+  ],
+  "引用原件": ["Source document", "引用元の原本"],
+  " · 物理第 {page} 页": [" · Physical page {page}", "・物理ページ {page}"],
+  "版本 {version}": ["Version {version}", "版 {version}"],
+  "交给 {owner} · {date} 回看": ["Assigned to {owner} · Follow up {date}", "{owner} に引継ぎ・{date} に確認"],
+  "草稿不能自动套用：": ["Draft cannot be applied automatically:", "下書きを自動適用できません："],
+  "原件读取失败：{error}。请关闭后重试。": [
+    "Could not read source: {error}. Close and try again.",
+    "原本を読み取れません：{error}。閉じてから再試行してください。"
+  ],
+  "{status}。草稿不是提交，仅保存在本工作区。": [
+    "{status}. The draft is not submitted and remains in this workspace only.",
+    "{status}。下書きは未提出で、このワークスペース内にのみ保存されます。"
+  ],
+  "提交": ["Submitted", "提出"],
+  "通过": ["Approved", "承認"],
+  "已定位任务选段 · ": ["Task selection located · ", "依頼の選択箇所を特定・"],
+  " · 只读": [" · Read-only", "・読み取り専用"],
+  "检查版本：{path} · {version}。{scope}": [
+    "Checked version: {path} · {version}. {scope}",
+    "確認した版：{path}・{version}。{scope}"
+  ],
+  "发现：{risks}。请在 Word / WPS 原稿中处理后保存，重载并重新检查。": [
+    "Found: {risks}. Resolve these in the original in Word / WPS, save, reload, and check again.",
+    "検出：{risks}。Word / WPS の原稿で対応して保存し、再読込して再チェックしてください。"
+  ],
+  "本机恢复副本 · {path} · {date}": [
+    "Local recovery copy · {path} · {date}",
+    "ローカル復元用コピー・{path}・{date}"
+  ],
+  "为避免丢失原文内容，不能覆盖。可另存编辑副本，或使用 Finder 中的 Word / WPS 接手原稿；副本可能不保留原有修订或批注。": [
+    "To protect the source, it cannot be overwritten. Save an editable copy or open the original in Word / WPS from Finder. The copy may not retain revisions or comments.",
+    "原文を保護するため上書きできません。編集用コピーを保存するか、Finder から Word / WPS で原稿を開いてください。コピーには変更履歴やコメントが残らない場合があります。"
+  ],
+  "定稿 · ": ["Final · ", "確定版・"],
+  "内部留版 · ": ["Internal snapshot · ", "内部版・"],
+  "左：{path}　右：当前编辑内容。按段落位置对照；不代表 Word 修订，格式、图片和表格结构差异未显示。": [
+    "Left: {path}　Right: current content. Compared by paragraph position; this is not Word revision tracking. Formatting, images, and table structure differences are not shown.",
+    "左：{path}　右：現在の編集内容。段落位置で比較しており、Word の変更履歴ではありません。書式、画像、表の構造の差異は表示されません。"
+  ],
+  "正文过大，无法进行文本对照": [
+    "Document is too large to compare as text",
+    "本文が大きすぎるためテキスト比較できません"
+  ],
+  "文书缺少正文": ["Document has no body", "文書に本文がありません"],
+  "正文无法解析": ["Could not parse document body", "本文を解析できません"],
+  "本机恢复库暂时无法读取。请先核对本地存储。": [
+    "Cannot read local recovery storage. Check local storage first.",
+    "ローカル復元ストレージを読み取れません。ストレージを確認してください。"
+  ],
+  "正在暂存": ["Saving recovery copy", "復元用コピーを保存中"],
+  "暂存尚未就绪，请先保存。": [
+    "Recovery storage is not ready. Save the document first.",
+    "復元用ストレージの準備ができていません。先に保存してください。"
+  ],
+  "已暂存到本机": ["Recovery copy saved locally", "復元用コピーをローカルに保存済み"],
+  "本机暂存失败，请及时保存或另存。{error}": [
+    "Could not save recovery copy. Save the document or a copy. {error}",
+    "復元用コピーを保存できません。保存または別名保存してください。{error}"
+  ],
+  "先前的本机恢复副本未清理，请在文书列表中核对。": [
+    "An earlier recovery copy was not removed. Check the document list.",
+    "以前の復元用コピーを削除できませんでした。文書一覧で確認してください。"
+  ],
+  "已恢复本机暂存": ["Local recovery copy restored", "ローカルの復元用コピーを復元済み"],
+  "请先保存当前稿件或放弃修改，再打开另一份文书。": [
+    "Save or discard changes before opening another document.",
+    "別の文書を開く前に、現在の変更を保存または破棄してください。"
+  ],
+  "加载期间文书又有修改，已保留当前内容；请保存后再切换。": [
+    "The document changed while loading. Current edits were retained; save before switching.",
+    "読込中に文書が変更されました。現在の内容は保持されています。保存してから切り替えてください。"
+  ],
+  "工作稿已换版，未使用原任务的选段。请核对当前稿件或从助理任务核定已保存的改稿。": [
+    "The working document changed; the original task selection was not used. Check the current document or confirm the saved revision in assistant tasks.",
+    "作業文書が更新されたため、元の依頼の選択箇所は使用しませんでした。現在の文書を確認するか、アシスタントのタスクから保存済みの修正稿を確認してください。"
+  ],
+  "仍保留原文书的未保存修改。请先保存，再切换案件或文书。": [
+    "Unsaved changes remain in the original document. Save before switching cases or documents.",
+    "元の文書に未保存の変更があります。保存してから案件や文書を切り替えてください。"
+  ],
+  "请输入案件内的文书相对路径": [
+    "Enter a document path relative to the case",
+    "案件内の文書の相対パスを入力してください"
+  ],
+  "空白文书已创建于 {path}；加载期间当前文书有新修改，未切换。": [
+    "Blank document created at {path}. Current document changed while loading, so it was not switched.",
+    "空白文書を {path} に作成しました。読込中に現在の文書が変更されたため、切り替えていません。"
+  ],
+  "已创建空白文书": ["Blank document created", "空白文書を作成しました"],
+  "请先检查当前已保存版本。": [
+    "Check the current saved version first.",
+    "現在の保存済みの版を先にチェックしてください。"
+  ],
+  "已保留定稿快照，未发送": ["Final snapshot saved; not sent", "確定版を保存しました。送信はしていません"],
+  "已保留内部快照，未发送": ["Internal snapshot saved; not sent", "内部版を保存しました。送信はしていません"],
+  "编辑器尚未准备好，请稍后重试。": [
+    "The editor is not ready. Try again shortly.",
+    "エディターの準備ができていません。しばらくしてから再試行してください。"
+  ],
+  "无法确认保存后的文件身份，当前编辑内容仍保留。": [
+    "Could not verify the saved file identity. Current edits remain available.",
+    "保存後のファイルの同一性を確認できません。編集中の内容は保持されています。"
+  ],
+  "已另存副本": ["Copy saved", "コピーを保存しました"],
+  "已保存原路径，变更前版本已保留": [
+    "Saved to the original path; previous version retained",
+    "元のパスに保存し、変更前の版を保持しました"
+  ],
+  "选区过长，请缩小到一段后再交办。": [
+    "Selection is too long. Select one passage before assigning.",
+    "選択範囲が長すぎます。一段落に絞ってから依頼してください。"
+  ],
+  "文书已发生变化，请先保存再送交复核。": [
+    "The document changed. Save before sending for review.",
+    "文書が変更されています。保存してからレビューに送ってください。"
+  ],
+  "文件已在外部变化，请先重载或另存后再复核。": [
+    "The file changed externally. Reload or save a copy before review.",
+    "ファイルが外部で変更されました。再読込または別名保存してからレビューしてください。"
+  ],
+  "请先选择工作稿中的一段文字。": [
+    "Select a passage in the working document first.",
+    "作業文書の文章を選択してください。"
+  ],
+  "文书无法打开，原文件未更改。": [
+    "Could not open document. The original file was not changed.",
+    "文書を開けません。元のファイルは変更されていません。"
+  ],
+  "未能唯一定位交办选段，请回任务核对版本和原文。": [
+    "Could not uniquely locate the assigned selection. Check the version and source in the task.",
+    "依頼された選択箇所を一意に特定できません。タスクで版と原文を確認してください。"
+  ],
+  "草稿读取失败：{error}": ["Failed to load draft: {error}", "下書きを読み込めません：{error}"],
+  "已登记，刷新失败，请重新打开案卷核对。": [
+    "Recorded, but refresh failed. Reopen the case to check.",
+    "記録しましたが更新できません。案件を開き直して確認してください。"
+  ],
+  "已退回给{owner}，回看已登记。未发送通知。": [
+    "Returned to {owner}; follow-up recorded. No notification sent.",
+    "{owner} に差戻し、確認を記録しました。通知は送信していません。"
+  ],
+  "已通过复核，文稿尚未定稿": [
+    "Review approved; the document is not yet final",
+    "レビューを承認しました。文書は未確定です"
+  ],
+  "已记为待复核": ["Marked for review", "レビュー待ちとして記録しました"],
+  "摘录已随案卷保存": ["Excerpt saved with the case", "抜粋を案件に保存しました"],
+  "仅检查支持的 DOCX 包结构；不证明内容、排版或收件对象正确，也不代表已发送。": [
+    "Only supported DOCX package structures are checked. This does not verify content, formatting, or recipients, and does not mean the document was sent.",
+    "対応する DOCX パッケージの構造のみを確認します。内容、書式、送付先の正しさや送信済みであることを保証するものではありません。"
+  ]
+}

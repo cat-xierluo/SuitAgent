@@ -1,0 +1,423 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
+import { SuitAgent } from '../sdk/suitagent.mjs'
+import { createServer } from 'node:http'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const cli =
+  process.env.SUITAGENT_CLI ||
+  resolve('target/debug', process.platform === 'win32' ? 'suitagent.exe' : 'suitagent')
+const bind = ({ id, taskId, revision }) => ({ id, taskId, revision })
+const profileBind = ({ id, revision }) => ({ id, revision })
+const connectionBind = (p) => ({ connectionId: p.id, connectionRevision: p.revision })
+
+function client(t) {
+  const home = mkdtempSync(join(tmpdir(), 'suitagent-connection-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  async function call(op, params = {}, { token, fail = false } = {}) {
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: home, SUITAGENT_HOME: home }
+    delete env.SUITAGENT_GRANT
+    if (token) env.SUITAGENT_GRANT = token
+    const result = await new Promise((accept, reject) => {
+      const child = spawn(cli, ['--demo', op, '-'], { env, stdio: ['pipe', 'pipe', 'pipe'] })
+      let stdout = '',
+        stderr = ''
+      child.stdout.setEncoding('utf8').on('data', (s) => {
+        stdout += s
+      })
+      child.stderr.setEncoding('utf8').on('data', (s) => {
+        stderr += s
+      })
+      child.on('error', reject)
+      child.on('close', (code) => accept({ code, stdout, stderr }))
+      child.stdin.end(JSON.stringify(params))
+    })
+    if (fail) {
+      assert.equal(result.code, 2, `${op} should fail`)
+      assert.equal(result.stdout, '')
+      const error = JSON.parse(result.stderr).error
+      assert.ok(error)
+      return error
+    }
+    assert.equal(result.code, 0, `${op}: ${result.stderr}`)
+    return JSON.parse(result.stdout).result
+  }
+  return { call, home }
+}
+
+async function server(t, protocol, models = ['demo-model']) {
+  const requests = []
+  let mode = 'ok'
+  const server = createServer(async (req, res) => {
+    let raw = ''
+    for await (const part of req) raw += part
+    requests.push({ method: req.method, url: req.url, body: raw ? JSON.parse(raw) : null })
+    if (mode === 'redirect' && req.url !== '/redirect-target') {
+      res.writeHead(302, { location: '/redirect-target' }).end('fictional-sensitive-response')
+      return
+    }
+    if (mode === 'error') {
+      res.writeHead(500).end('fictional-sensitive-response')
+      return
+    }
+    let body
+    if (req.method === 'GET') {
+      body =
+        protocol === 'gemini'
+          ? { models: [{ name: 'models/demo-model', supportedGenerationMethods: ['generateContent'] }] }
+          : { data: models.map((id) => ({ id })) }
+    } else {
+      body = {
+        chat: {
+          model: requests.at(-1).body?.model || 'demo-model',
+          choices: [{ finish_reason: 'stop', message: { content: '虚构答复' } }],
+        },
+        responses: {
+          model: 'demo-model',
+          status: 'completed',
+          output: [
+            {
+              type: 'message',
+              role: 'assistant',
+              status: 'completed',
+              content: [{ type: 'output_text', text: '虚构答复' }],
+            },
+          ],
+        },
+        anthropic: {
+          model: 'demo-model',
+          stop_reason: 'end_turn',
+          content: [{ type: 'text', text: '虚构答复' }],
+        },
+        gemini: {
+          modelVersion: 'demo-model',
+          candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '虚构答复' }] } }],
+        },
+      }[protocol]
+    }
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+  })
+  await new Promise((accept) => server.listen(0, '127.0.0.1', accept))
+  t.after(() => new Promise((accept, reject) => server.close((err) => (err ? reject(err) : accept()))))
+  return {
+    baseUrl: `http://127.0.0.1:${server.address().port}/v1`,
+    requests,
+    setMode: (value) => {
+      mode = value
+    },
+  }
+}
+
+async function setup(t, protocol, models) {
+  const { call } = client(t)
+  const fixture = await server(t, protocol, models)
+  const settings = {
+    kind: 'api',
+    name: `fixture-${protocol}`,
+    preset: 'custom',
+    protocol,
+    baseUrl: fixture.baseUrl,
+    keyMode: 'none',
+    model: '',
+  }
+  const profile = await call('connection.save', settings)
+  const [matter] = await call('matter.list')
+  const ledger = () => readFileSync(join(matter.path, '案卷台账.json'), 'utf8')
+  return { call, fixture, settings, profile, matter, ledger }
+}
+
+test(
+  '岗位推荐可共用一个服务。指定型号只用于本次预览，不能替换已确认的型号或更改默认值',
+  { timeout: 200000 },
+  async (t) => {
+    const { call, fixture, profile, matter, ledger } = await setup(t, 'chat', ['demo-model', 'writing-model'])
+    const before = ledger()
+    let p = await call('connection.select', { ...profileBind(profile), model: 'demo-model' })
+    p = await call('connection.models', { ...profileBind(p), confirm: true })
+    assert.ok(p.models.includes('writing-model') && p.models.includes('demo-model'))
+    const original = await call('connection.routes')
+    assert.deepEqual(original.routes, [])
+    const input = {
+      revision: original.revision,
+      roleId: 'research',
+      profileId: p.id,
+      profileRevision: p.revision,
+      model: 'demo-model',
+      confirm: true,
+    }
+    await call('connection.route', { ...input, model: 'missing' }, { fail: true })
+    const first = await call('connection.route', input)
+    await call('connection.route', { ...input, roleId: 'writer' }, { fail: true })
+    const next = await call('connection.route', {
+      ...input,
+      roleId: 'writer',
+      model: 'writing-model',
+      revision: first.revision,
+    })
+    const current = await call('connection.routes')
+    assert.deepEqual(current, next)
+    assert.equal(current.routes.find((r) => r.roleId === 'writer').model, 'writing-model')
+    assert.equal(current.routes.find((r) => r.roleId === 'research').model, 'demo-model')
+    assert.ok(current.routes.every((r) => r.state === 'ready'))
+    const read = await call('grant.create', { id: matter.id, scope: 'read', label: '演示', hours: 1 })
+    for (const [op, args] of [
+      ['connection.routes', {}],
+      ['connection.route', { ...input, revision: current.revision }],
+    ]) {
+      await call(op, args, { token: read.token, fail: true })
+    }
+    const task = await call('agent.assign', {
+      id: matter.id,
+      branchId: matter.branches.find((b) => !b.done).id,
+      roleId: 'writer',
+      requestId: 'role-model-fixture',
+      prompt: '起草一份虚构要点',
+    })
+    const base = { ...bind(task), ...connectionBind(p) }
+    const full = { ...base, modelOverride: 'writing-model' }
+    const count = fixture.requests.length
+    await call('connection.preview', { ...base, modelOverride: 'not-in-directory' }, { fail: true })
+    const preview = await call('connection.preview', full)
+    assert.equal(preview.model, full.modelOverride)
+    assert.equal(preview.body.model, preview.model)
+    const approval = { approvalId: preview.approvalId, sourceStamp: preview.sourceStamp, confirm: true }
+    await call('connection.generate', { ...base, ...approval }, { fail: true })
+    await call('connection.generate', { ...base, ...approval, modelOverride: 'demo-model' }, { fail: true })
+    assert.equal(fixture.requests.length, count)
+    const fresh = await call('connection.preview', full)
+    const cleared = await call('connection.route', {
+      revision: current.revision,
+      roleId: 'writer',
+      profileId: null,
+      confirm: true,
+    })
+    assert.ok(cleared.routes.every((r) => r.roleId !== 'writer'))
+    const result = await call('connection.generate', {
+      ...full,
+      sourceStamp: fresh.sourceStamp,
+      approvalId: fresh.approvalId,
+      confirm: true,
+    })
+    assert.equal(result.status, 'review')
+    assert.deepEqual(fixture.requests.at(-1).body, fresh.body)
+    assert.equal(fixture.requests.length, count + 1)
+    assert.equal((await call('connection.list')).profiles.find((v) => v.id === p.id).model, 'demo-model')
+    assert.equal(ledger(), before)
+    await call('connection.select', { ...profileBind(p), model: 'writing-model' })
+    assert.equal((await call('connection.routes')).routes[0].state, 'changed')
+  },
+)
+
+test('Python 创建并预览，Node 只发送一次，按案读回待复核结果', async (t) => {
+  const gateway = await server(t, 'chat')
+  const { call, home } = client(t)
+  const before = await call('matter.list')
+  const env = { ...process.env, SUITAGENT_HOME: home, SUITAGENT_CLI: cli }
+  delete env.SUITAGENT_GRANT
+  // Never put the preview, credentials or matter data in the process arguments.
+  const prepare = `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from suitagent import SuitAgent
+c = SuitAgent(demo=True)
+m = c.matters()[0]
+p = c.call('connection.save', dict(kind='api', name='SDK fixture', protocol='chat',
+    baseUrl=sys.argv[2], keyMode='none', model='demo-model'))
+t = c.call('agent.assign', dict(id=m['id'], branchId=m['branches'][0]['id'],
+    roleId='research', prompt='demo', requestId='sdk-preview'))
+args = dict(id=m['id'], taskId=t['taskId'], revision=t['revision'],
+    connectionId=p['id'], connectionRevision=p['revision'])
+print(json.dumps([args, c.preview_connection(args)]))
+`
+  const python = spawnSync('python3', ['-B', '-c', prepare, resolve('sdk'), gateway.baseUrl], {
+    env,
+    encoding: 'utf8',
+    timeout: 30000,
+  })
+  if (python.error?.code === 'ENOENT') return t.skip('python3 unavailable')
+  assert.ifError(python.error)
+  assert.equal(python.status, 0, python.stderr)
+  const [args, preview] = JSON.parse(python.stdout)
+  assert.equal(gateway.requests.length, 0)
+  assert.equal(preview.uncertain, false)
+  const params = { ...args, approvalId: preview.approvalId, sourceStamp: preview.sourceStamp, confirm: true }
+  const previous = process.env.SUITAGENT_GRANT
+  delete process.env.SUITAGENT_GRANT
+  try {
+    const sdk = new SuitAgent({ executable: cli, home, demo: true })
+    const task = await sdk.generateConnection(params)
+    assert.equal(task.status, 'review')
+    assert.equal((await call('agent.list', { id: args.id })).tasks[0].taskId, task.taskId)
+    await assert.rejects(sdk.generateConnection(params), (e) => e.reason === 'check_delivery')
+  } finally {
+    if (previous !== undefined) process.env.SUITAGENT_GRANT = previous
+  }
+  assert.deepEqual(gateway.requests, [{ method: 'POST', url: '/v1/chat/completions', body: preview.body }])
+  assert.deepEqual(await call('matter.list'), before)
+})
+
+for (const protocol of ['chat', 'responses', 'anthropic', 'gemini']) {
+  test(`${protocol}: 目录、无案情试答和按案预览后一次发送`, async (t) => {
+    const { call, fixture, profile, matter, ledger } = await setup(t, protocol)
+    const before = ledger()
+    const originalMatters = (await call('app.snapshot')).matters
+    await call('connection.models', profileBind(profile), { fail: true })
+    assert.equal(fixture.requests.length, 0)
+    let p = await call('connection.models', { ...profileBind(profile), confirm: true })
+    assert.deepEqual(p.models, ['demo-model'])
+    assert.equal(p.model, 'demo-model')
+    assert.equal(fixture.requests[0].method, 'GET')
+    assert.equal(fixture.requests[0].url, '/v1/models')
+    await call('connection.test', profileBind(p), { fail: true })
+    p = await call('connection.test', { ...profileBind(p), confirm: true })
+    assert.equal(p.status, 'verified')
+    const probe = fixture.requests[1]
+    assert.equal(probe.method, 'POST')
+    assert.ok(JSON.stringify(probe.body).includes('仅回复 OK'))
+    assert.ok(!JSON.stringify(probe.body).includes(matter.name))
+    const ref = matter.records.find((r) => r.reference?.page === 2).reference
+    const task = await call('agent.assign', {
+      id: matter.id,
+      branchId: matter.branches.find((b) => !b.done).id,
+      roleId: 'research',
+      requestId: `protocol-${protocol}`,
+      prompt: '虚构签收事实',
+      reference: ref,
+    })
+    const args = { ...bind(task), ...connectionBind(p) }
+    const count = fixture.requests.length
+    const preview = await call('connection.preview', args)
+    assert.equal(fixture.requests.length, count)
+    assert.ok(preview.prompt.includes('虚构签收事实'))
+    assert.ok(preview.sources.length > 0)
+    assert.equal(preview.model, 'demo-model')
+    const send = { ...args, approvalId: preview.approvalId, sourceStamp: preview.sourceStamp, confirm: true }
+    await call('connection.generate', { ...send, confirm: false }, { fail: true })
+    assert.equal(fixture.requests.length, count)
+    const attempts = await Promise.allSettled([
+      call('connection.generate', send),
+      call('connection.generate', send),
+    ])
+    assert.equal(attempts.filter((a) => a.status === 'fulfilled').length, 1)
+    assert.equal(attempts.filter((a) => a.status === 'rejected').length, 1)
+    const done = attempts.find((a) => a.status === 'fulfilled').value
+    assert.equal(done.status, 'review')
+    assert.match(done.output, /虚构答复/)
+    assert.equal(fixture.requests.length, count + 1)
+    const actual = fixture.requests.at(-1)
+    const routes = {
+      chat: '/v1/chat/completions',
+      responses: '/v1/responses',
+      anthropic: '/v1/messages',
+      gemini: '/v1/models/demo-model:generateContent',
+    }
+    assert.equal(actual.url, routes[protocol])
+    assert.equal(actual.url, new URL(preview.destination).pathname)
+    assert.deepEqual(actual.body, preview.body)
+    await call('connection.generate', send, { fail: true })
+    assert.equal(fixture.requests.length, count + 1)
+    assert.equal(ledger(), before)
+    assert.equal((await call('matter.get', { id: matter.id })).revision, matter.revision)
+    assert.deepEqual((await call('app.snapshot')).matters, originalMatters)
+  })
+}
+
+test('取消、换版、连接变更、受托授权和替换预览均不能发出旧批准', async (t) => {
+  const { call, fixture, profile, matter, ledger } = await setup(t, 'chat')
+  let p = await call('connection.select', { ...profileBind(profile), model: 'demo-model' })
+  const before = ledger()
+  const path = '虚构材料.txt'
+  writeFileSync(join(matter.path, path), '虚构材料第一版。')
+  const { version } = await call('file.read', { id: matter.id, path })
+  const task = await call('agent.assign', {
+    id: matter.id,
+    branchId: matter.branches.find((b) => !b.done).id,
+    roleId: 'research',
+    requestId: 'approval-boundaries',
+    prompt: '核查虚构材料',
+    reference: { path, version },
+  })
+  let args = { ...bind(task), ...connectionBind(p) }
+  const send = (a, preview) => ({
+    ...a,
+    approvalId: preview.approvalId,
+    sourceStamp: preview.sourceStamp,
+    confirm: true,
+  })
+  let preview = await call('connection.preview', args)
+  assert.equal((await call('connection.dismiss', { approvalId: preview.approvalId })).dismissed, true)
+  await call('connection.generate', send(args, preview), { fail: true })
+  preview = await call('connection.preview', args)
+  const newer = await call('connection.preview', args)
+  await call('connection.generate', send(args, preview), { fail: true })
+  p = await call('connection.select', { ...profileBind(p), model: 'other-model' })
+  await call('connection.generate', send(args, newer), { fail: true })
+  args = { ...bind(task), ...connectionBind(p) }
+  preview = await call('connection.preview', args)
+  writeFileSync(join(matter.path, path), '虚构材料第二版。')
+  await call('connection.generate', send(args, preview), { fail: true })
+  const grant = await call('grant.create', { id: matter.id, label: '虚构协作', scope: 'record', hours: 1 })
+  for (const op of [
+    'connection.list',
+    'connection.models',
+    'connection.test',
+    'connection.preview',
+    'connection.generate',
+    'connection.dismiss',
+  ]) {
+    await call(op, { ...args, ...send(args, preview) }, { token: grant.token, fail: true })
+  }
+  await call('grant.revoke', { grantId: grant.grantId })
+  await call('connection.preview', args, { token: grant.token, fail: true })
+  await call('agent.review', { ...bind(task), action: 'cancel' })
+  await call('connection.generate', send(args, preview), { fail: true })
+  assert.equal(fixture.requests.length, 0)
+  assert.equal(ledger(), before)
+})
+
+test('跳转与上游失败不自动重试，错误不暴露上游响应', async (t) => {
+  const { call, fixture, profile } = await setup(t, 'chat')
+  fixture.setMode('redirect')
+  let error = await call('connection.models', { ...profileBind(profile), confirm: true }, { fail: true })
+  assert.match(error, /跳转/)
+  assert.doesNotMatch(error, /fictional-sensitive-response/)
+  assert.equal(fixture.requests.length, 1)
+  assert.equal(fixture.requests[0].url, '/v1/models')
+  fixture.setMode('error')
+  error = await call('connection.models', { ...profileBind(profile), confirm: true }, { fail: true })
+  assert.match(error, /HTTP 500/)
+  assert.doesNotMatch(error, /fictional-sensitive-response/)
+  assert.equal(fixture.requests.length, 2)
+})
+
+test('上次答复不明，重新预览并再次明确确认才允许发送', async (t) => {
+  const { call, fixture, profile, matter, ledger } = await setup(t, 'chat')
+  const before = ledger()
+  const p = await call('connection.select', { ...profileBind(profile), model: 'demo-model' })
+  const task = await call('agent.assign', {
+    id: matter.id,
+    branchId: matter.branches.find((b) => !b.done).id,
+    requestId: 'uncertain-1',
+    roleId: 'research',
+    prompt: '核实虚构材料',
+  })
+  const args = { ...bind(task), ...connectionBind(p) }
+  const send = ({ approvalId, sourceStamp }) => ({ ...args, approvalId, sourceStamp, confirm: true })
+  const preview = await call('connection.preview', args)
+  assert.equal(preview.uncertain, false)
+  fixture.setMode('error')
+  await call('connection.generate', send(preview), { fail: true })
+  assert.equal(fixture.requests.length, 1)
+  fixture.setMode('ok')
+  const retry = await call('connection.preview', args)
+  assert.equal(retry.uncertain, true)
+  await call('connection.generate', send(retry), { fail: true })
+  assert.equal(fixture.requests.length, 1)
+  const output = await call('connection.generate', { ...send(retry), acknowledgeUncertain: true })
+  assert.equal(output.status, 'review')
+  assert.equal(fixture.requests.length, 2)
+  assert.equal(ledger(), before)
+})

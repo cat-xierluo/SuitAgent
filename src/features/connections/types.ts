@@ -1,0 +1,70 @@
+export type Protocol = 'chat' | 'responses' | 'anthropic' | 'gemini'
+export type KeyMode = 'none' | 'session' | 'system'
+export interface Preset {
+  id: string
+  name: string
+  baseUrl: string
+  protocol: Protocol
+  hint: string
+}
+export interface Detected {
+  id: string
+  label: string
+  path: string
+  canRun: boolean
+  detail: string
+}
+export interface Profile {
+  id: string
+  revision: number
+  kind: 'api' | 'harness'
+  name: string
+  preset: string
+  baseUrl: string
+  protocol: Protocol | 'harness'
+  keyMode: KeyMode
+  hasKey: boolean
+  keyState: 'none' | 'systemReference' | 'session' | 'missing'
+  model: string
+  models: string[]
+  status: 'saved' | 'listed' | 'verified'
+  verifiedAt?: string | null
+  harnessId?: string
+  path?: string
+  detail?: string
+  servedModel?: string | null
+}
+export function ready(p?: Profile) {
+  return !!p && (p.kind === 'harness' || (!!p.model && (p.keyMode === 'none' || p.hasKey)))
+}
+export function usable(p?: Profile, model = p?.model || '') {
+  return !!p && (p.kind === 'harness' || (!!model.trim() && (p.keyMode === 'none' || p.hasKey)))
+}
+export function selectable(p: Profile) {
+  return usable(p, p.model || p.models[0] || '')
+}
+export interface ConnectionOptions {
+  profiles: Profile[]
+  onConnections: () => void
+  reloadProfiles: () => Promise<void>
+  requestState: (sending: boolean) => void
+}
+export interface Connections {
+  profiles: Profile[]
+  presets: Preset[]
+  secureSupported: boolean
+}
+
+export interface Route {
+  roleId: 'manager' | 'research' | 'writer'
+  profileId: string
+  profileRevision: number
+  name: string
+  protocol: string
+  model: string
+  state: 'ready' | 'changed' | 'removed' | 'unavailable'
+}
+export interface Routes {
+  revision: number
+  routes: Route[]
+}

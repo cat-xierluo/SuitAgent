@@ -1,0 +1,261 @@
+{
+  "自动识别": ["Automatic", "自動判別"],
+  "操作未完成，请检查配置后重试。": [
+    "Action failed. Check the configuration and try again.",
+    "操作できませんでした。設定を確認して再試行してください。"
+  ],
+  "接入设置还有未保存的修改，放弃后无法恢复。": [
+    "Unsaved connection changes will be lost.",
+    "接続設定の未保存の変更は破棄されます。"
+  ],
+  "请填写名称。": ["Enter a name.", "名前を入力してください。"],
+  "请使用 HTTPS 地址，或使用明确的本机回环 HTTP 地址。": [
+    "Use HTTPS or an explicit local loopback HTTP address.",
+    "HTTPS またはローカルループバックの HTTP アドレスを使用してください。"
+  ],
+  "仅本机回环地址可以不使用密钥。": [
+    "A key is required except for local loopback addresses.",
+    "キーなしで使えるのはローカルループバックのみです。"
+  ],
+  "当前系统不支持系统凭据存储。": [
+    "System credential storage is not supported here.",
+    "このシステムは認証情報の保存に対応していません。"
+  ],
+  "请重新填写密钥。更换地址、供应商或存储方式后需要重新填写。": [
+    "Re-enter the key after changing the address, provider or storage method.",
+    "アドレス、提供元、保存方法を変更した場合はキーを再入力してください。"
+  ],
+  "已保存。保存不会连接模型服务。": [
+    "Saved. Saving does not connect to the service.",
+    "保存しました。保存時にサービスへ接続しません。"
+  ],
+  "确认读取": ["Confirm fetch", "取得を確認"],
+  "将向 {address} 请求模型目录。": [
+    "The model catalog will be requested from {address}. ",
+    "{address} からモデル一覧を取得します。"
+  ],
+  "使用已配置的密钥。": ["The configured key will be used. ", "設定済みのキーを使用します。"],
+  "不会发送案情。": ["No case information will be sent.", "案件情報は送信されません。"],
+  "模型目录已读取，请核对选中的模型。可通过试答检查连通性。": [
+    "Catalog loaded. Check the selected model; run a test to verify connectivity.",
+    "一覧を取得しました。モデルを確認し、試行で接続を確認できます。"
+  ],
+  "请填写模型名称。": ["Enter a model name.", "モデル名を入力してください。"],
+  "模型选择已保存。": ["Model selection saved.", "モデルの選択を保存しました。"],
+  "确认试答": ["Confirm test", "試行を確認"],
+  "程序默认模型": ["Program default model", "プログラムの既定モデル"],
+  "仅发送“仅回复 OK”的连接测试，不包含案情，可能产生费用。": [
+    "Only a test asking for “OK” is sent, without case information. Charges may apply.",
+    "「OK」のみを求めるテストを送信します。案件情報は含まず、料金が発生する場合があります。"
+  ],
+  "试答成功，服务返回型号 {model}。": [
+    "Test succeeded. The service reported model {model}.",
+    "試行に成功しました。サービスの応答モデル：{model}。"
+  ],
+  "试答成功。": ["Test succeeded.", "試行に成功しました。"],
+  "将移除「{name}」和关联凭据。已交回的历史结果保留。": [
+    "Remove “{name}” and its credentials? Returned results will remain.",
+    "「{name}」と関連する認証情報を削除します。返却済みの結果は残ります。"
+  ],
+  "已移除。": ["Removed.", "削除しました。"],
+  "配置模型服务和本机助理，交办时选择使用的方式。": [
+    "Configure model services and local assistants for tasks.",
+    "モデルサービスとローカルアシスタントを設定し、タスクで選択します。"
+  ],
+  "演示区单独保存配置，读取模型和试答仍会发出真实请求。": [
+    "Demo settings are separate, but fetching models and tests send real requests.",
+    "デモの設定は別に保存されますが、モデル取得と試行は実際に通信します。"
+  ],
+  "本机网关也可能转发到外部服务。发送案情前，请先核对预览。": [
+    "A local gateway may forward requests externally. Review the preview before sending case information.",
+    "ローカルゲートウェイも外部へ転送する場合があります。案件情報の送信前にプレビューを確認してください。"
+  ],
+  "已保存的接入": ["Saved connections", "保存済みの接続"],
+  "保存、读取目录和试答是三个独立步骤。": [
+    "Saving, fetching the catalog and testing are separate steps.",
+    "保存、一覧取得、試行は別々の操作です。"
+  ],
+  "{v0} 项": ["{v0} items", "{v0} 件"],
+  "读取中…": ["Loading…", "読み込み中…"],
+  "还没有接入配置": ["No connections yet", "接続がまだありません"],
+  "选一个服务预填地址与协议，或在下方启用已安装的助理。": [
+    "Choose a service to prefill its address and protocol, or enable an installed assistant below.",
+    "サービスを選んでアドレスとプロトコルを入力するか、下でインストール済みのアシスタントを有効にしてください。"
+  ],
+  "模型名称尚未保存。": ["Model name has unsaved changes.", "モデル名は未保存です。"],
+  "撤销更改": ["Discard changes", "変更を取り消す"],
+  "试答成功": ["Test passed", "試行成功"],
+  "目录可用": ["Catalog available", "一覧取得済み"],
+  "本机助理": ["Local assistant", "ローカルアシスタント"],
+  "系统凭据 · 调用时读取": ["System credentials · read when used", "システム認証情報・使用時に取得"],
+  "当前会话": ["Current session", "現在のセッション"],
+  "无密钥": ["No key", "キーなし"],
+  "本机程序": ["Local program", "ローカルプログラム"],
+  " · 使用默认模型": [" · default model", " · 既定モデル"],
+  " · 尚未选择模型": [" · no model selected", " · モデル未選択"],
+  "密钥不可用，请编辑并重新填写。": [
+    "Key unavailable. Edit and re-enter it.",
+    "キーを利用できません。編集して再入力してください。"
+  ],
+  "输入或选择模型名称": ["Enter or select a model name", "モデル名を入力または選択"],
+  "保存模型": ["Save model", "モデルを保存"],
+  "浏览模型目录": ["Browse model catalog", "モデル一覧を見る"],
+  "首页使用": ["Use on home", "ホームで使用"],
+  "读取模型": ["Fetch models", "モデルを取得"],
+  "试答": ["Test", "試行"],
+  "仅检测已安装程序，不会执行。外接程序使用自己的登录与权限，请只启用信任的程序。": [
+    "Only detect installed programs; none will run. External programs use their own sign-in and permissions. Enable trusted programs only.",
+    "インストール済みのプログラムを検出するだけで実行しません。外部プログラムは独自のログインと権限を使用します。信頼できるものだけを有効にしてください。"
+  ],
+  "检测中…": ["Detecting…", "検出中…"],
+  "刷新检测": ["Detect again", "再検出"],
+  "未发现可用的本机助理。": ["No local assistants found.", "利用可能なローカルアシスタントはありません。"],
+  "已发现": ["Detected", "検出済み"],
+  "不可启用": ["Unavailable", "有効化不可"],
+  "启用": ["Enable", "有効にする"],
+  "编辑接入": ["Edit connection", "接続を編集"],
+  "添加模型服务": ["Add model service", "モデルサービスを追加"],
+  "启用本机助理": ["Enable local assistant", "ローカルアシスタントを有効化"],
+  "模型服务": ["Model service", "モデルサービス"],
+  "修改尚未保存。": ["Changes not saved.", "変更は未保存です。"],
+  "服务商": ["Provider", "提供元"],
+  "自定义": ["Custom", "カスタム"],
+  "方便识别的名称": ["A recognizable name", "識別しやすい名前"],
+  "服务地址": ["Service address", "サービスアドレス"],
+  "请检查地址、接口协议与服务商是否一致。": [
+    "Check that the address, protocol and provider match.",
+    "アドレス、プロトコル、提供元が一致するか確認してください。"
+  ],
+  " · 本机地址": [" · local address", " · ローカルアドレス"],
+  "接口协议": ["Protocol", "プロトコル"],
+  "密钥存储": ["Key storage", "キーの保存先"],
+  "当前会话暂存": ["Current session only", "現在のセッションのみ"],
+  "系统凭据": ["System credentials", "システム認証情報"],
+  "（不可用）": [" (unavailable)", "（利用不可）"],
+  "无密钥（仅本机回环）": ["No key (local loopback only)", "キーなし（ローカルループバックのみ）"],
+  "密钥": ["Key", "キー"],
+  "已配置，留空沿用原密钥": ["Configured; leave blank to keep", "設定済み。変更しない場合は空欄"],
+  "填写密钥": ["Enter key", "キーを入力"],
+  "密钥不会回显。更换地址、供应商或存储方式时需重新填写。": [
+    "The key is not displayed. Re-enter it after changing the address, provider or storage method.",
+    "キーは表示されません。アドレス、提供元、保存方法を変更した場合は再入力してください。"
+  ],
+  "模型名称": ["Model name", "モデル名"],
+  "也可保存后读取或手动填写": ["Fetch after saving, or enter manually", "保存後に取得、または手入力"],
+  "留空使用程序默认值": ["Leave blank for program default", "空欄でプログラムの既定値を使用"],
+  "保存不会发送测试请求": ["Saving does not send a test request", "保存時にテストは送信しません"],
+  "确认启用": ["Confirm enable", "有効化を確認"],
+  "已收到答复，请刷新助理任务。不要再次发送。": [
+    "Response received. Refresh assistant tasks. Do not send again.",
+    "応答を受信しました。アシスタントのタスクを更新してください。再送しないでください。"
+  ],
+  " 请先核对任务与服务记录，系统不会自动重发。": [
+    " Check the task and service records first; no automatic resend will occur.",
+    " まずタスクとサービスの記録を確認してください。自動再送はしません。"
+  ],
+  "接入方式": ["Connection", "接続先"],
+  "选择模型服务或本机助理": [
+    "Choose a model service or local assistant",
+    "モデルサービスまたはローカルアシスタントを選択"
+  ],
+  "接入已移除": ["Connection removed", "接続は削除されました"],
+  "（请检查设置）": [" (check settings)", "（設定を確認）"],
+  "准备预览…": ["Preparing preview…", "プレビューを準備中…"],
+  "等待答复…": ["Waiting for response…", "応答を待機中…"],
+  "预览发送": ["Preview before sending", "送信前にプレビュー"],
+  "还可交给模型服务或本机助理": [
+    "You can also use a model service or local assistant",
+    "モデルサービスやローカルアシスタントにも依頼できます"
+  ],
+  "前往设置 · 模型与 Agent": ["Open settings · Models & Agents", "設定を開く・モデルとエージェント"],
+  "设置模型与 Agent": ["Configure models & agents", "モデルとエージェントを設定"],
+  " 设置接入": [" Set up connection", " 接続を設定"],
+  "已按「{role}」推荐预选，可为本次改选。": [
+    "The recommendation for “{role}” is selected. You can change it for this task.",
+    "「{role}」の推奨を選択しました。今回のみ変更できます。"
+  ],
+  "{role}的推荐暂不可用，请本人重新选择。": [
+    "The recommendation for {role} is unavailable. Please select a service.",
+    "{role}の推奨は利用できません。ご本人が選び直してください。"
+  ],
+  "未能读取岗位推荐，请本人选择服务。": [
+    "Could not load the role recommendation. Please select a service.",
+    "役割の推奨を読み込めませんでした。ご本人がサービスを選んでください。"
+  ],
+  "服务可能已更改或不可用，请重新选择，或前往设置检查。": [
+    "The service may have changed or be unavailable. Select again or check settings.",
+    "サービスが変更されたか利用できません。選び直すか設定を確認してください。"
+  ],
+  "确认发送内容": ["Review before sending", "送信内容を確認"],
+  "· 发送前核对": ["· Review before sending", "· 送信前に確認"],
+  "即将启动此程序并把下方文本交给它。它拥有独立权限，可能使用默认登录或联网。": [
+    "This program will start and receive the text below. It has its own permissions and may use a default login or network.",
+    "このプログラムを起動し、以下のテキストを渡します。独自の権限があり、既定のログインやネットワークを使用する場合があります。"
+  ],
+  "请核对接收地址。本机网关也可能转发至外部服务。": [
+    "Check the destination. A local gateway may forward requests externally.",
+    "送信先を確認してください。ローカルゲートウェイも外部へ転送する場合があります。"
+  ],
+  "对方可能记录内容并计费。": [
+    "The recipient may retain content and charge for use.",
+    "送信先が内容を記録し、料金を請求する場合があります。"
+  ],
+  "上次请求未能确认结果，可能已经送达。请先核对服务记录，再决定是否重新发送。": [
+    "The previous request may have been delivered. Check service records before deciding to resend.",
+    "前回のリクエストは届いている可能性があります。再送する前にサービスの記録を確認してください。"
+  ],
+  "引用材料": ["Referenced materials", "参照資料"],
+  "传给本机程序的全文": ["Full text for the local program", "ローカルプログラムに渡す全文"],
+  "系统指令": ["System instruction", "システム指示"],
+  "任务与案情原文": ["Task and case text", "タスクと案件の原文"],
+  "查看完整请求正文": ["View full request", "リクエスト全文を見る"],
+  "已提交，请等待答复…": ["Sent. Waiting for response…", "送信済み。応答を待機中…"],
+  "仅本次有效 · 交回后由你复核": [
+    "This request only · review the response yourself",
+    "今回のみ有効・返却後にご本人が確認"
+  ],
+  "确认再次发送": ["Confirm resend", "再送を確認"],
+  "确认发送": ["Confirm send", "送信を確認"],
+  "搜索已读取的模型": ["Search loaded models", "取得済みモデルを検索"],
+  "搜索型号": ["Search models", "モデルを検索"],
+  "本次型号": ["Model for this task", "今回のモデル"],
+  "选择型号": ["Choose model", "モデルを選択"],
+  "请选择型号": ["Select a model", "モデルを選んでください"],
+  " · 服务默认": [" · service default", " · サービス既定"],
+  "没有匹配型号。可在服务设置中手填默认模型或读取目录。": [
+    "No matching models. Enter a default or fetch the catalog in service settings.",
+    "一致するモデルがありません。サービス設定で既定モデルを入力するか一覧を取得してください。"
+  ],
+  "读取岗位设置失败：": ["Could not load role settings:", "役割設定を読み込めませんでした："],
+  "保存未完成，原有输入保留。若设置已在别处更改，请取消后重新选择：": [
+    "Not saved; your input is retained. If settings changed elsewhere, cancel and select again:",
+    "保存できませんでした。入力は保持されています。別の場所で設定が変更された場合は、キャンセルして選び直してください："
+  ],
+  "岗位默认模型": ["Default models by role", "役割ごとの既定モデル"],
+  "交办时推荐，可为本次改选；发送前仍需核对。": [
+    "Recommended for tasks; change for each request. Review before sending.",
+    "タスクで推奨されます。今回のみ変更でき、送信前に確認します。"
+  ],
+  "{v0} · {v1} · {v2}": ["{v0} · {v1} · {v2}", "{v0} · {v1} · {v2}"],
+  "未设置，交办时选择": ["Not set; choose when assigning", "未設定。タスクで選択"],
+  "服务已更改": ["Service changed", "サービスが変更されました"],
+  "服务已移除": ["Service removed", "サービスが削除されました"],
+  "服务不可用": ["Service unavailable", "サービスを利用できません"],
+  "，请重新选择。": ["; please select again.", "。選び直してください。"],
+  "设置「{role}」": ["Set up “{role}”", "「{role}」を設定"],
+  "推荐服务": ["Recommended service", "推奨サービス"],
+  "不设置": ["Not set", "設定しない"],
+  "服务已更改或移除，请重新选择。": [
+    "Service changed or removed. Select again.",
+    "サービスが変更または削除されました。選び直してください。"
+  ],
+  "使用该程序已配置的模型：": ["Configured model for this program: ", "このプログラムに設定されたモデル："],
+  "确认更改「{role}」的推荐为 {choice}？已有任务不受影响。": [
+    "Change the recommendation for “{role}” to {choice}? Existing tasks are unaffected.",
+    "「{role}」の推奨を {choice} に変更しますか？既存のタスクには影響しません。"
+  ],
+  "确认更改": ["Confirm change", "変更を確認"],
+  "保存设置": ["Save settings", "設定を保存"],
+  "服务返回型号 {model}": ["Model reported by service: {model}", "サービスの応答モデル：{model}"],
+  "将使用 {protocol} · {address}": ["Will use {protocol} · {address}", "使用予定：{protocol} · {address}"]
+}
