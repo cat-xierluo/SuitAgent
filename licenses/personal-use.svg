@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="195" height="22" viewBox="0 0 195 22" role="img" aria-labelledby="title">
+  <title id="title">Personal Use License · v1.1</title>
+  <path fill="#243754" d="M4 0h146v22H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Z"/>
+  <path fill="#205bc2" d="M150 0h41a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-41Z"/>
+  <g fill="#fff" font-family="Verdana,Arial,sans-serif" text-anchor="middle" font-size="12">
+    <text x="75" y="15">Personal Use License</text>
+    <text x="172.5" y="15" font-weight="bold">v1.1</text>
+  </g>
+</svg>

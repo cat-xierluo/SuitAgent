@@ -5,13 +5,10 @@
     "一つのワークスペースで案件と記録を管理し、アシスタントと一緒に業務を進められます。"
   ],
   "使用许可与署名": ["License and credits", "利用許諾とクレジット"],
-  "SuitAgent 个人使用与律师执业许可证 1.0": [
-    "SuitAgent Individual Use and Legal Practice License 1.0",
-    "SuitAgent 個人利用・弁護士業務ライセンス 1.0"
-  ],
-  "律师个人可免费用于收费办案。律所统一部署、多人共享或多租户使用须另获书面许可。禁止集成到商业产品或对外提供软件服务。": [
-    "Individual lawyers may use SuitAgent free of charge for paid legal work. Firm-wide deployment, shared use or multi-tenancy requires a separate written license. Commercial product integration and offering the software as a service are prohibited.",
-    "弁護士個人は有償案件にも無料で利用できます。事務所単位の導入、共同利用、マルチテナント利用には別途書面による許諾が必要です。商用製品への組み込みやソフトウェアのサービス提供は禁止されています。"
+  "个人使用许可证": ["Personal Use License", "個人利用ライセンス"],
+  "律师个人可免费用于收费办案。律所统一部署、团队共享、多租户须事先取得机构书面许可。公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可。": [
+    "Individual lawyers may use SuitAgent free of charge for paid legal work. Firm-wide deployment, team sharing and multi-tenancy require prior written organizational permission. Product integration, white-label sales and commercial SaaS require prior written commercial permission.",
+    "弁護士個人は有償案件にも無料で利用できます。事務所単位の導入、チーム共有、マルチテナント利用には事前に組織利用の書面許諾が必要です。製品への組み込み、他社ブランドでの販売、商用 SaaS には事前に商用利用の書面許諾が必要です。"
   ],
   "软件更新": ["Software updates", "ソフトウェア更新"],
   "检查更新": ["Check for updates", "更新を確認"],

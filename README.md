@@ -1,16 +1,16 @@
 # SuitAgent
 
-> **律师个人收费办案可免费使用 · [许可全文](LICENSE)**
->
-> **个人免费**　个人非商业自用和律师本人执业均可。律所统一接案、收费、开票不影响律师个人使用，律师可以交付文书和报告。同所律师各自独立安装、使用个人工作区也可以。
->
-> **机构另行授权**　律所或团队统一部署、共用工作区、集中管理或多租户使用前，须另获[书面许可](https://github.com/cat-xierluo)。
->
-> **禁止产品集成**　科技公司等不得把代码或模块集成到商业产品中，也不得贴牌、转售、再分发或封装为对外软件服务。机构内部使用许可也不授予这些权利。
->
-> **Free for individual lawyers, including paid legal work.** Personal noncommercial use is also free. Organizational, shared or multi-tenant use requires a separate written license. Commercial product integration, redistribution and offering the software as a service are prohibited.
+[![Personal Use License](licenses/personal-use.svg)](LICENSE)　[个人使用许可证 / Personal Use License](LICENSE) · v1.1
 
-**0.8.1 · 桌面版源码 · 个人许可修订版 P1**　用一个本机工作区管理诉讼案件和非诉事项。打开案件总表看进展、卡点和下一步。进入单案后，一审、保全和执行可以分别推进，工作记录可以回到材料原页。
+**个人免费**　个人非商业自用和律师本人收费办案均可免费使用。律所统一接案、收费或配发电脑不影响律师个人使用。
+
+**另行许可**　律所统一部署、团队共享、多租户须事先取得机构书面许可。公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可。[申请授权](https://github.com/cat-xierluo)
+
+**Free individual use**　Personal noncommercial use and paid legal work by individual lawyers are free. A firm may handle engagements and billing or provide a computer without affecting that permission.
+
+**Separate licenses**　Firm-wide deployment, team sharing and multi-tenancy require prior written organizational permission. Product integration, white-label sales and commercial SaaS require prior written commercial permission. [Request a license](https://github.com/cat-xierluo)
+
+**0.8.1 · 桌面版源码 · 许可修订版 P2**　用一个本机工作区管理诉讼案件和非诉事项。打开案件总表看进展、卡点和下一步。进入单案后，一审、保全和执行可以分别推进，工作记录可以回到材料原页。
 
 > **从旧版过来？** 主分支现已切换为独立桌面应用。原有 Claude Code 工作流和说明保留在[旧版快照](https://github.com/cat-xierluo/SuitAgent/tree/e7af7164dd4ed65cfd41251582c390f39e2e6933)。请先单独备份旧案卷、配置和本地修改，在新目录克隆桌面版。两个版本的目录结构不同，旧版资料不会自动迁移。
 
@@ -77,15 +77,21 @@ npm run test:native
 
 请把真实案卷、工作区、凭证和日志放在代码仓库之外。模型输出和关键期限应由经办人独立复核。应用关闭后改动的日程需要重新打开核对。
 
-## 授权与版本
+## 授权与版本 / Licensing and versions
 
-Copyright © 2026 cat-xierluo。此修订版自有部分采用 [SuitAgent 个人使用与律师执业许可证 1.0](LICENSE)。代码公开可读。请按取得副本时随附的许可判断可用范围，先前已合法取得的权利继续有效。第三方材料按[各自的许可](THIRD_PARTY_NOTICES.md)使用。详见[变更记录](CHANGELOG.md)。
+Copyright © 2026 cat-xierluo · [个人使用许可证 / Personal Use License](LICENSE) · v1.1 · [中英文全文 / Full terms in Chinese and English](LICENSE)
 
-| 使用场景 | 本版授权 |
+| 使用场景 / Use case | 所需许可 / Permission |
 | --- | --- |
-| 律师用个人电脑或律所配发的电脑，在独立工作区办理收费案件，向客户交付法律意见 | 个人免费 |
-| 同所律师各用自己的工作区，通过现有文件系统交换具体文书、案卷材料 | 个人免费 |
-| 律所集中部署或管理 SuitAgent、共用工作区或开通多租户，即使只在内网使用 | 须事先另获机构书面许可 |
-| 提取阅卷、文书、案管或智能助理模块，嵌入商业产品或封装成对外 API、MCP 或机器人 | 禁止，机构内部使用许可也不包含这些权利 |
+| 律师个人在独立工作区办理收费案件、向客户交付文书<br>Individual lawyer handling paid matters and delivering documents from a separate workspace | 个人免费<br>Free individual use |
+| 同所律师各自独立使用，通过已有文件系统交换具体材料<br>Colleagues working independently and exchanging case files | 个人免费<br>Free individual use |
+| 律所统一部署、团队共用实例或工作区、多租户部署<br>Firm-wide installation, shared instances or workspaces, multi-tenant deployment | 事先取得机构书面许可<br>Prior written organizational permission |
+| 将模块集成到公司产品、换皮或贴牌销售、提供商业 SaaS、对外 API、MCP 或机器人<br>Product integration, rebranding or white-label sales, commercial SaaS, APIs, MCP services or bots for others | 事先取得商业书面许可<br>Prior written commercial permission |
 
-请通过[维护者主页](https://github.com/cat-xierluo)联系机构授权事宜。请勿在公开讨论中提供案件材料或登录信息。
+律所获准内部使用后，无须仅因办理收费案件再申请商业许可。一份书面授权可以明确覆盖两类用途。只持有机构内部使用许可，不自动取得产品集成、销售、分发或托管权。许可范围以书面授权为准。
+
+A firm licensed for internal use needs no additional commercial license merely because it handles paid matters. One written agreement may expressly cover both categories. Internal organizational permission alone does not grant integration, sales, distribution or hosting rights. The written grant determines the scope.
+
+请以所获副本随附的许可修订为准。[P1 原许可](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE)及其他既有合法授权不受影响。[第三方材料](THIRD_PARTY_NOTICES.md)适用各自的条款。请通过[维护者主页](https://github.com/cat-xierluo)联系，勿在公开渠道提交案卷、个人身份信息或凭证。
+
+Check the license supplied with your copy. Rights lawfully obtained under the [P1 license](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE) or other earlier licenses are unaffected. [Third-party materials](THIRD_PARTY_NOTICES.md) retain their own terms. [Contact the maintainer](https://github.com/cat-xierluo) without posting case files, identity information or credentials in public.

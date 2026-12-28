@@ -1,131 +1,250 @@
-SuitAgent 个人使用与律师执业许可证 1.0
-SuitAgent Individual Use and Legal Practice License 1.0
-
+Personal Use License
+个人使用许可证
+Version 1.1 / 版本 1.1
+LicenseRef-SuitAgent-Personal-1.1
 Copyright © 2026 cat-xierluo
-2026-12-28 · 0.8.1 个人许可修订版 P1 起适用
-LicenseRef-SuitAgent-Individual-Practice-1.0
+2026-12-28 · SuitAgent 0.8.1 P2
 
-许可要点
+律师个人可免费用于收费办案。机构使用和产品商业化均须事先取得相应书面许可。
+Individual lawyers may use SuitAgent free of charge for paid legal work.
+Organizational use and software commercialization both require appropriate
+prior written permission.
 
-个人学习和非商业自用免费。律师本人使用 SuitAgent 办理收费案件免费。
-律所或团队统一部署、多人共享或多租户使用，须事先另获书面许可。
-禁止将本软件或其中受保护的部分集成到商业产品，或作为软件服务对外提供。
-律师可以交付法律服务成果。客户取得这些成果，不因此取得软件使用权。
+[简体中文]
 
-一、适用范围
+1. 适用范围和版本
 
-本许可适用于明确随附或引用本许可、且许可人有权许可的 SuitAgent 代码和材料，
-包括桌面应用、命令行工具、SDK、配置、提示词、模板、文档、图形及示例中
-依法受保护的自有部分。许可人为上述权利的持有人或其授权代表。
-第三方内容按各自条款处理，见 THIRD_PARTY_NOTICES.md 及相关文件。
+1.1 本许可证适用于随附或明确引用本许可证的 SuitAgent 自有部分，包括桌面应用、命令行
+工具、SDK、代码、配置、提示词、模板、文档、图形及示例中依法受保护的内容。许可人为有
+权授予相应权利的权利人或其授权代表。
 
-请以取得副本时随附的许可和版本记录判断权利。相同的软件版本号可能对应
-不同的许可修订。本许可不追溯变更、限制或撤销已依法取得的其他许可。
+1.2 源码公开可读。请以取得副本时随附的许可和修订标识为准。同一软件版本号可对应不同许
+可修订。本许可证不追溯变更、限制或撤销已依法取得的其他许可。
 
-二、个人免费许可
+2. 免费的个人使用
 
-在遵守本许可的条件下，许可人授予自然人一项全球范围、免费、非独占、
-不可转让、不可再许可的有限许可。你可以为个人使用，在独立的工作环境
-中下载、复制、安装、构建、运行、备份和私下修改本软件。请保留许可
-和权利标识。本许可在相应权利保护期内有效，依第六条终止的除外。
+2.1 在遵守本许可证的前提下，许可人授予自然人一项全球范围、免费、非独占、不可转让、不
+可再许可的有限许可。你可以在自己的独立使用环境中下载、复制、安装、构建、运行、备份和
+私下修改本软件，用于本条允许的用途。请保留许可和权利标识。除依第六条终止外，许可在相
+应权利的保护期内有效。
 
-1. 自然人可以为个人学习、研究、试验、处理自己的法律事务等非商业目的使用。
-2. 律师可以把本软件作为本人的执业工具，办理本人承办或参与的收费或免费
-   案件及非诉业务，包括法律咨询、研究、阅卷、起草文书和管理案卷。
-   律师收取执业报酬，或者由所在律所统一接受委托、签约、收费、开票和
-   归档，均不影响这项免费许可。本许可不改变律师依法执业和收费的要求。
-3. 律师可以向客户、法院、同事、所在律所等交付、交换和归档具体业务的
-   文书、意见、报告、报表等成果，包括正常使用内置模板所生成的具体文书。
-   可以就相应法律服务收费。不得以交付成果为名提供软件、可复用的模板库、
-   源码或供他人直接操作的功能。
-4. 本人可以在上述范围内通过自己的 CLI、脚本、智能助理或 MCP 调用软件。
-   同一律所的多名律师各自独立安装、独立管理、各自使用自己的工作区，
-   不因在同一律所执业或共同办理一宗案件而当然构成机构部署。
-5. 仅使用律所配发或统一维护的电脑，或通过律所现有文件系统交换具体
-   文书和案卷材料，不构成机构部署。律所集中部署或管理 SuitAgent 本身、
-   共享软件工作区或办案数据库的，适用第三条。
+2.2 自然人可以为个人学习、研究、试验、处理自己的法律事务等非商业目的免费使用本软件。
 
-三、须另获书面许可的机构使用
+2.3 律师本人可以免费使用本软件办理收费或免费的诉讼和非诉业务，包括咨询、研究、阅卷、
+案卷管理及文书起草。可以就法律服务收费。律师取得执业报酬，或由律所统一接受委托、签约、
+收费、开票、归档，均不影响该项许可。本许可证不改变依法执业和收费的要求。
 
-律所、团队、企业或其他组织以机构名义使用、评估或部署本软件，须事先
-取得许可人单独书面授权。下列情形包括在内，不论是否收费、是否在本地
-运行、是否给每位使用者分配独立账号，也不论是否使用修改版。
+2.4 律师可以向客户、法院、同事及所在律所等交付、交换和归档具体业务的文书、意见、报告
+及报表，包括正常使用内置模板生成的具体文书。接收成果不等于获得软件使用权。将软件、可
+复用模板库、源代码或供他人操作的软件功能一并提供时，须依第四条取得许可。
 
-1. 机构统一部署或运维本软件，为成员提供共用实例、集中管理的账号、
-   共享工作区、共享办案数据库、跨人员权限管理或多租户服务。
-2. 多人共用同一账号、实例或工作区，供团队协作、集中分案或汇总管理。
-   仅交换法律服务成果及通常的案卷材料，仍适用第二条。
-3. 由外部服务商代建或代管上述机构系统。机构授权须明确覆盖相应部署
-   及服务范围，不得推定服务商取得商品化、转售或再许可权。
+2.5 本人可在上述范围内使用自己的脚本、CLI、智能助理或 MCP 调用软件。同所律师各自独立
+安装、管理和使用个人工作区，共同承办案件、使用律所配发或维护的电脑，或经现有文件系统
+交换具体案卷材料，本身均不构成机构部署。
 
-机构许可仅在其书面约定的范围内有效。把共用系统拆成多个个人账号，
-不能替代机构许可。申请机构授权可通过 https://github.com/cat-xierluo
-联系许可人。请勿在公开渠道提交案卷、身份信息或凭证。
+3. 机构及团队使用须事先取得书面许可
 
-四、禁止商业产品集成和对外提供软件
+3.1 律所、团队、企业或其他组织以机构名义评估、使用或部署本软件，须事先取得许可人明确
+覆盖相应用途的书面许可。律所统一部署、集中管理软件、团队共享、多人共用账号、实例、工
+作区或办案数据库，以及多租户部署均在此列。
 
-个人许可和机构内部使用许可均不授予以下权利。科技公司、法律科技厂商、
-其他组织及个人均不得实施下列行为。
+3.2 即使仅在内网或本地运行、免费使用、按人开设账号或采用修改版，上述要求仍适用。委托
+第三方代建或代管时，书面许可须明确覆盖服务商及其工作范围。机构内部使用许可不自动授予
+第四条的商业利用权。
 
-1. 将本软件或受保护的代码、模块、界面素材、提示词、模板等复制、移植、
-   改编、嵌入或集成到商业产品、法律科技平台、插件、SDK 或对客解决方案。
-2. 直接或间接向第三方提供本软件的功能，包括托管应用、SaaS、API、
-   机器人、MCP 服务或通过代理程序转接调用。律师按第二条自行使用工具
-   并交付具体法律服务成果，不属于向第三方提供软件功能。
-3. 出售、出租、转授权、白标、打包预装、公开分发或向他人交付源码、
-   安装包、镜像、改编版本或含有受保护部分的其他软件副本。
+4. 产品集成、分发及对外服务须事先取得书面许可
 
-改名换标、拆分模块、修改代码、免费试用、引流、捆绑或附赠均不改变
-上述限制。除第二条明确允许的律师执业外，本许可不授权其他经营性使用。
+4.1 公司、法律科技厂商、其他组织或个人实施下列行为，须事先取得许可人明确覆盖相应行为
+的商业书面许可。取得许可后，可在核准范围内实施。
 
-五、权利保留和例外
+4.2 产品集成。将本软件或其受保护的代码、模块、图形、提示词或模板等复制、移植、改编或
+集成到公司产品、商业软件、法律科技平台、插件、SDK 或客户解决方案中。
 
-未明确授予的权利由各权利人保留。不得擅自去除或遮蔽版权、许可及署名，
-不得冒用项目名称、标志或维护者身份暗示合作、背书或授权。
-许可人不因本许可取得你输入的资料、案件信息或独立形成的工作成果的权利。
-第三方内容仍受其适用条款约束。
+4.3 换皮销售和分发。以更名、换标、贴牌、白标或预装等形式销售，或出租、转售、再许可、
+分发源代码、安装包、镜像、修改版或包含受保护部分的其他软件副本。
 
-个人可在项目托管平台规则允许的范围内查看、派生仓库并向原项目提交修改
-供审阅。托管平台依其条款另行授予的权利不受影响。公开可见或可派生仓库
-本身不授予商业产品集成、机构部署或另行分发的许可。提交贡献不会自动
-转让著作权。贡献中的权利和其他授权依适用的平台条款及单独协议确定。
+4.4 商业 SaaS 和对外软件服务。通过托管应用、SaaS、网站、API、机器人、MCP、代理程序等
+直接或间接向第三方提供软件功能。律师按第二条交付具体法律服务成果，仍属免费许可范围。
 
-本许可不限制法律保障的权利、适用的法定例外或未使用本项目受保护表达的
-独立开发。已取得单独书面授权的，在该授权明确约定的范围内按其约定执行。
+4.5 拆分模块、修改代码、免费试用、引流、捆绑或附赠不免除上述要求。除第二条允许的用途
+和第三条已获许可的机构内部使用外，其他经营性使用须事先取得相应商业书面许可。律所依第
+三条获准在内部使用本软件，无须仅因办理收费案件另取商业许可。若同时实施第 4.2 至 4.4
+款所列行为，书面许可还须明确覆盖这些行为。
 
-六、违约和责任
+5. 授权范围与保留权利
 
-超出许可范围的使用不受本许可授权。严重违反本许可的，许可人有权依法
-终止本许可并要求停止侵害。终止后应停止依据本许可使用软件，并依法处理
-无权继续持有的副本。其他有效授权、法定留存义务和用户资料不受影响。
+5.1 同时涉及第三条和第四条时，一份书面授权可明确覆盖两类用途。仅取得其中一项许可，不
+当然取得另一项。具体范围和条件以许可人的书面授权为准。未明确授予的权利由相应权利人保
+留。
 
-在法律允许的范围内，软件按现状提供，不保证无错误或适用于特定目的。
-请独立核实事实、期限和生成内容，并自行保护数据。依法不得排除或限制的
-责任不受影响。
+5.2 未经相应授权，不得去除或遮蔽版权、许可和署名信息，或使用项目名称、标志及维护者身
+份暗示合作、背书或授权。许可人不因本许可证取得你的资料、案件信息或独立形成的工作成果
+的权利。
 
-English summary
+5.3 第三方内容适用各自条款，详见 THIRD_PARTY_NOTICES.md 及相关文件。本许可证不限制法
+定权利、适用的法定例外，或未使用本项目受保护表达的独立开发。
 
-This is a source-available release. The Chinese terms above govern.
-Individuals may use the software free of charge for personal noncommercial
-purposes. Individual lawyers may also use it free of charge for paid or unpaid
-legal work in their own workspaces. A firm may handle engagement, billing,
-invoicing and archiving. Lawyers may share and deliver matter-specific work
-products, including documents prepared from the built-in templates.
-Independent use by colleagues at the same firm is permitted, including on
-firm-managed devices. Sharing case files or finished documents does not by
-itself turn independent use into an organizational deployment.
+5.4 在托管平台条款允许的范围内，可以查看、派生仓库并向原项目提交修改供审阅。平台另行
+授予的权利不受影响。公开可见或可派生本身不授予机构部署、商业集成或其他分发权。贡献不
+会自动转让著作权，相关权利依适用的平台条款及单独协议确定。
 
-Organizational use, centrally managed installations, shared workspaces and
-multi-tenant deployments require a separate prior written license, even if
-provided free of charge. Contact https://github.com/cat-xierluo.
+6. 终止、责任和联系
 
-Commercial product integration is prohibited. Neither the individual license
-nor an internal organizational license permits vendors or others to embed
-protected components, rebrand, redistribute or offer the software to others
-as a service, including via an API, bot or MCP. Personal automation for the
-permitted uses is allowed.
+6.1 超出授权范围的使用不受本许可证授权。严重违反本许可证时，许可人有权依法终止本许可
+证并要求停止侵害。终止后应停止依据本许可证使用软件，并依法处理无权继续持有的副本。其
+他有效授权、法定留存义务和用户资料不受影响。
 
-Keep all notices. Third-party terms, rights already granted under other
-licenses, platform rights and statutory exceptions remain unaffected.
-The licensor does not acquire your data or independent work product.
-The software is supplied as is to the extent permitted by law.
+6.2 在法律允许的范围内，软件按现状提供，不保证无错误或适用于特定目的。请独立核实事实、
+期限和生成内容，并自行保护数据。依法不得排除或限制的责任不受影响。
+
+6.3 中文和英文为同一许可证的完整文本。两种文本如有不一致，以中文为准。申请机构或商业
+许可，请通过 https://github.com/cat-xierluo 联系许可人。请勿在公开渠道提交案卷、身份
+信息或凭证。
+
+[English]
+
+1. Scope and version
+
+1.1 This license applies only to SuitAgent's own protected materials that
+are supplied with or expressly reference this license and that the licensor
+is authorized to license. These include the desktop application, command-line
+tools, SDK, code, configurations, prompts, templates, documentation, graphics
+and examples. The licensor is the relevant rights holder or its authorized
+representative.
+
+1.2 The source code is available for inspection. The license and revision
+supplied with your copy identify the applicable terms. Copies with the same
+software version number may carry different license revisions. This license
+does not retroactively change, limit or revoke rights lawfully obtained under
+other licenses.
+
+2. Free individual use
+
+2.1 Subject to these terms, the licensor grants individuals a worldwide,
+royalty-free, non-exclusive, non-transferable and non-sublicensable limited
+license. In your own separate environment, you may download, copy, install,
+build, run, back up and privately modify the software for the uses allowed in
+this section. Keep all license and rights notices. The grant lasts for the
+term of the relevant rights unless terminated under Section 6.
+
+2.2 Individuals may use the software free of charge for personal noncommercial
+purposes, including learning, research, experimentation and handling their own
+legal affairs.
+
+2.3 Individual lawyers may use the software free of charge for paid or unpaid
+legal work, both contentious and non-contentious, including advice, research,
+document review, matter management and drafting. They may charge for their
+legal services. Neither compensation for their work nor the firm's handling of
+engagements, contracts, fees, invoices or archiving affects this grant.
+Applicable rules on legal practice and billing remain unchanged.
+
+2.4 Lawyers may deliver, exchange and archive matter-specific documents,
+opinions, reports and statements with clients, courts, colleagues, their firm
+and other recipients. This includes completed documents generated using
+built-in templates. Receipt of work product grants no rights to the software.
+Providing the software, reusable template libraries, source code or
+functionality for others to operate requires a license under Section 4.
+
+2.5 Individuals may use their own scripts, CLI, AI assistants or MCP to
+operate the software for the purposes above. Where lawyers at the same firm
+independently install and manage the software and use separate personal
+workspaces, working on the same matter, using firm-issued or firm-maintained
+computers, or exchanging case files through an existing file system does not
+by itself constitute organizational deployment.
+
+3. Prior written permission for organizational and team use
+
+3.1 Law firms, teams, companies and other organizations must obtain the
+licensor's prior written permission covering their intended organizational
+evaluation, use or deployment. This includes firm-wide installation,
+centralized management of the software, team sharing, shared accounts,
+instances, workspaces or matter databases, and multi-tenant deployment.
+
+3.2 These requirements apply even to local, intranet-only, free or modified
+deployments and to deployments with separate accounts for each user. If a
+third party sets up or operates the system, written permission must cover that
+provider and its activities. Internal organizational permission does not
+automatically grant the commercial rights described in Section 4.
+
+4. Prior written permission for integration, distribution and services to
+others
+
+4.1 Companies, legal technology vendors, other organizations and individuals
+must obtain a written commercial license from the licensor before undertaking
+the activities below. Once licensed, they may carry out those activities
+within the expressly authorized scope.
+
+4.2 Product integration. Copying, porting, adapting or integrating the
+software or its protected code, modules, graphics, prompts, templates or other
+components into a company's products, commercial software, legal technology
+platforms, plugins, SDKs or customer solutions.
+
+4.3 Rebranding and distribution. Selling under a different name or visual
+identity, private-label or white-label sales, sales with preinstallation, or
+renting, reselling, sublicensing or distributing source code, installers,
+images, modified versions or other software copies containing protected
+components.
+
+4.4 Commercial SaaS and software services for others. Providing software
+functionality to third parties directly or indirectly through hosted
+applications, SaaS, websites, APIs, bots, MCP, proxies or similar means.
+Lawyers delivering matter-specific legal work product under Section 2 remain
+covered by the free license.
+
+4.5 Splitting modules, modifying code, offering free trials, attracting
+customers, bundling or giving the software away does not waive these
+requirements. Other business uses require prior written commercial
+permission unless they are allowed by Section 2 or covered by an internal
+use license under Section 3.
+A firm licensed for internal use under Section 3 does not need a separate
+commercial license merely because it handles paid matters. If it also
+engages in activities listed in Sections 4.2 to 4.4, its written permission
+must expressly cover those activities.
+
+5. Scope of permission and reserved rights
+
+5.1 Where both Sections 3 and 4 apply, one written agreement may expressly
+cover both categories. Permission for one does not by itself include the
+other. The licensor's written authorization governs the specific scope and
+conditions. All rights not expressly granted are reserved by the respective
+rights holders.
+
+5.2 Without appropriate permission, do not remove or obscure copyright,
+license or attribution notices, or use the project name, marks or maintainer's
+identity to imply affiliation, endorsement or authorization. This license
+gives the licensor no rights to your data, case information or independently
+created work product.
+
+5.3 Third-party materials remain subject to their own terms. See
+THIRD_PARTY_NOTICES.md and the referenced files. This license does not
+restrict statutory rights, applicable legal exceptions or independent
+development that does not use protected expression from this project.
+
+5.4 You may view or fork the repository and submit changes to the original
+project for review as permitted by the hosting platform's terms. Rights
+granted separately by that platform are unaffected. Visibility or the ability
+to fork does not itself authorize organizational deployment, commercial
+integration or further distribution. Contributions do not automatically
+transfer copyright. Applicable platform terms and separate agreements govern
+those rights.
+
+6. Termination, liability and contact
+
+6.1 Use outside the authorized scope is not licensed. In the event of a
+material breach, the licensor may terminate this license and seek cessation of
+infringement in accordance with law. Upon termination, stop using the software
+under this license and handle any copies you are no longer entitled to retain
+as required by law. Other valid permissions, legal retention duties and user
+data are unaffected.
+
+6.2 To the extent permitted by law, the software is provided as is, without
+any warranty that it is error-free or fit for a particular purpose.
+Independently verify facts, deadlines and generated content, and protect your
+data. Nothing here excludes or limits liability where the law does not permit
+it.
+
+6.3 The Chinese and English texts are complete versions of the same license.
+In the event of a discrepancy, the Chinese text prevails. To request
+organizational or commercial permission, contact the licensor via
+https://github.com/cat-xierluo. Do not post case files, identity information
+or credentials in public channels.

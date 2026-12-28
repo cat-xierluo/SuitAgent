@@ -1,6 +1,8 @@
 # 第三方声明
 
-SuitAgent 0.8.1 个人许可修订版 P1 的自有部分适用[个人使用与律师执业许可证](LICENSE)。第三方软件、字体和图标保留各自许可。本页区分仓库内随附的材料和构建时解析的依赖。具体包名、版本、来源与完整性信息请查 [Cargo.lock](Cargo.lock) 和 [package-lock.json](package-lock.json)。
+SuitAgent 0.8.1 P2 的自有部分适用 [个人使用许可证](LICENSE) 1.1。第三方软件、字体和图标保留各自许可。本页区分仓库内随附的材料和构建时解析的依赖。具体包名、版本、来源与完整性信息请查 [Cargo.lock](Cargo.lock) 和 [package-lock.json](package-lock.json)。
+
+The [Personal Use License](LICENSE) (version 1.1) covers the project's own materials in 0.8.1 P2. Third-party software, fonts and icons remain under their respective licenses. See [Cargo.lock](Cargo.lock) and [package-lock.json](package-lock.json) for dependency versions and sources.
 
 ## 随附材料
 
@@ -20,12 +22,14 @@ SuitAgent 0.8.1 个人许可修订版 P1 的自有部分适用[个人使用与�
 | PDF 渲染与检索 | pdfjs-dist 6.5.438、pdf-extract 0.7.12、lopdf 0.34.0 | PDF.js 为 Apache-2.0，两项 Rust 库为 MIT |
 | 本机数据库 | rusqlite 0.32.1、libsqlite3-sys 0.30.1 | Rust 接口为 MIT，内置 SQLite 另见 [SQLite 的说明](https://sqlite.org/copyright.html) |
 
-## 取得分发授权后需核对的事项
+## 取得分发授权后需核对的事项 / Redistribution
 
-个人许可不包含再分发权。另获分发授权后，仍须按目标平台核对实际包含的代码、资源和运行库，提供相应的源码、版权声明、许可证及适用的 NOTICE。请同时核对以下内容。
+个人许可和机构内部使用许可不自动包含再分发权。取得明确覆盖分发的书面许可后，仍须按目标平台核对实际包含的代码、资源和运行库，提供相应的源码、版权声明、许可证及适用的 NOTICE。请同时核对以下内容。
 
 - Word 编辑器及其依赖的 `THIRD_PARTY_NOTICES`、`licenses` 与内嵌组件，包含排版引擎、图标、格式表及解码器各自的声明。
 - PDF.js 的 worker 及实际使用的字体、字符映射、色彩配置和 WebAssembly 模块。各子目录可能有独立许可。
 - 系统接口、原生加载器、编译器运行库、修改过的 MPL 文件及所选双许可分支。根据实际交付物保留许可并履行适用的源码提供义务。
 
 本页只说明这个源码版本，不能替代针对具体安装包的分发清单。
+
+Neither personal nor internal organizational permission automatically covers redistribution. After obtaining written permission to distribute, check the components actually shipped, including editor and PDF resources, system libraries and applicable source and notice obligations. These source-release notes do not replace a package-specific inventory.

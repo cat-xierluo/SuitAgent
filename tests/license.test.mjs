@@ -10,8 +10,12 @@ const json = (file) => JSON.parse(read(file))
 
 test('桌面、npm 与各 Rust 包均指向同一份项目许可', () => {
   const terms = read('LICENSE')
-  assert.match(terms, /^SuitAgent 个人使用与律师执业许可证 1\.0/)
-  assert.match(terms, /LicenseRef-SuitAgent-Individual-Practice-1\.0/)
+  assert.deepEqual(terms.split(/\r?\n/).slice(0, 4), [
+    'Personal Use License',
+    '个人使用许可证',
+    'Version 1.1 / 版本 1.1',
+    'LicenseRef-SuitAgent-Personal-1.1',
+  ])
   assert.equal(json('package.json').license, 'SEE LICENSE IN LICENSE')
   assert.equal(json('package-lock.json').packages[''].license, json('package.json').license)
   assert.equal(
@@ -26,35 +30,72 @@ test('桌面、npm 与各 Rust 包均指向同一份项目许可', () => {
   }
 })
 
-test('律师可承办收费案件和交付成果，律所内部使用许可不授予商业集成权', () => {
-  const terms = read('LICENSE').replace(/\s/g, '')
-  assert.match(terms, /律师本人使用SuitAgent办理收费案件免费/)
-  assert.match(terms, /统一接受委托、签约、收费、开票和归档，均不影响这项免费许可/)
-  assert.match(terms, /可以就相应法律服务收费/)
-  assert.match(terms, /多名律师各自独立安装/)
-  assert.match(terms, /律所配发或统一维护的电脑.*交换具体文书和案卷材料，不构成机构部署/)
-  assert.match(terms, /多租户使用，须事先另获书面许可/)
-  assert.match(terms, /个人许可和机构内部使用许可均不授予以下权利。科技公司/)
-  assert.match(terms, /集成到商业产品、法律科技平台/)
-  assert.match(terms, /不追溯变更、限制或撤销已依法取得的其他许可/)
+test('中英文全文各有六节，条款编号、顺序和许可场景对应', () => {
+  const [header, zh, en, ...extra] = read('LICENSE')
+    .replace(/\r\n?/g, '\n')
+    .split(/\n\n\[(?:简体中文|English)\]\n\n/)
+  assert.equal(extra.length, 0)
+  assert.ok(header.includes('SuitAgent 0.8.1 P2') && zh && en)
+  const clauses = (s) => [...s.matchAll(/^(\d+\.\d*) /gm)].map((m) => m[1])
+  const ids = [2, 5, 2, 5, 4, 3].flatMap((count, i) =>
+    Array.from({ length: count + 1 }, (_, n) => i + 1 + '.' + (n || '')),
+  )
+  assert.deepEqual(clauses(zh), ids)
+  assert.deepEqual(clauses(en), ids)
+  const chinese = zh.replace(/\s/g, '')
+  const english = en.replace(/\s+/g, ' ')
+  for (const [cn, translation] of [
+    ['SuitAgent自有部分', "SuitAgent's own protected materials"],
+    ['不追溯变更、限制或撤销', 'does not retroactively change, limit or revoke'],
+    ['可以就法律服务收费', 'may charge for their legal services'],
+    ['配发或维护的电脑', 'firm-issued or firm-maintained computers'],
+    ['机构及团队使用须事先取得书面许可', 'Prior written permission for organizational and team use'],
+    ['多租户部署', 'multi-tenant deployment'],
+    ['事先取得许可人明确覆盖相应行为的商业书面许可', 'must obtain a written commercial license'],
+    ['产品集成', 'Product integration'],
+    ['换皮销售和分发', 'Rebranding and distribution'],
+    ['商业SaaS和对外软件服务', 'Commercial SaaS and software services for others'],
+    [
+      '无须仅因办理收费案件另取商业许可',
+      'does not need a separate commercial license merely because it handles paid matters',
+    ],
+    ['一份书面授权可明确覆盖两类用途', 'one written agreement may expressly cover both categories'],
+    ['以中文为准', 'the Chinese text prevails'],
+  ]) {
+    assert.ok(chinese.includes(cn), cn)
+    assert.ok(english.includes(translation), translation)
+  }
 })
 
-test('三语区分律师办案、机构授权和禁止商业产品集成，保留第三方条款入口', () => {
+test('许可名称、双语说明和徽章均指向同一修订', () => {
+  const readme = read('README.md')
+  assert.ok(readme.includes('[![Personal Use License](licenses/personal-use.svg)](LICENSE)'))
+  const badge = read('licenses/personal-use.svg')
+  assert.match(badge, /Personal Use License · v1\.1/)
+  assert.doesNotMatch(badge, /<script|<image|href=|onload=/i)
+  for (const file of ['README.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md']) {
+    const text = read(file)
+    assert.match(text, /Personal Use License/)
+    assert.match(text, /个人使用许可证/)
+    assert.match(text, /1\.1/)
+    assert.ok(text.includes('](LICENSE)'))
+  }
+  assert.match(readme, /多租户须事先取得机构书面许可/)
+  assert.match(readme, /公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可/)
+  assert.match(readme, /Personal noncommercial use and paid legal work by individual lawyers are free/)
+  assert.match(readme, /white-label sales and commercial SaaS require prior written commercial permission/)
+})
+
+test('关于页保留中英全文、三语许可说明和第三方原文', () => {
   const about = read('src/features/settings/About.tsx')
   const catalog = json('src/i18n/catalog/preferences.json')
+  assert.deepEqual(catalog['个人使用许可证'], ['Personal Use License', '個人利用ライセンス'])
+  assert.ok(about.includes("t('个人使用许可证')") && about.includes('LICENSE?raw'))
   const key = Object.keys(catalog).find((text) => text.includes('律师个人可免费用于收费办案'))
   assert.ok(key && about.includes(key))
-  assert.match(key, /多租户使用须另获书面许可。禁止集成到商业产品/)
-  assert.match(catalog[key][0], /free of charge for paid legal work.*multi-tenancy requires.*prohibited/)
-  assert.match(catalog[key][1], /有償案件にも無料.*マルチテナント.*書面.*商用製品.*禁止/)
-  const readme = read('README.md')
-  assert.match(readme, /律师个人收费办案可免费使用/)
-  const examples = readme.split('## 授权与版本')[1]
-  assert.match(examples, /律所配发的电脑.*办理收费案件.*个人免费/)
-  assert.match(examples, /多租户.*须事先另获机构书面许可/)
-  assert.match(examples, /嵌入商业产品.*禁止，机构内部使用许可也不包含这些权利/)
-  assert.doesNotMatch(examples, /以下情形需事先取得单独书面授权/)
-  assert.match(read('THIRD_PARTY_NOTICES.md'), /个人使用与律师执业许可证/)
+  assert.match(key, /事先取得机构书面许可.*事先取得商业书面许可/)
+  assert.match(catalog[key][0], /paid legal work.*prior written organizational.*prior written commercial/)
+  assert.match(catalog[key][1], /有償案件にも無料.*事前に組織利用の書面許諾.*事前に商用利用の書面許諾/)
   for (const [file, mark] of [
     ['licenses/Lucide-Feather.txt', 'Cole Bemis'],
     ['licenses/NotoSansSC-OFL.txt', 'SIL OPEN FONT LICENSE'],

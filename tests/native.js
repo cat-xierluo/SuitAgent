@@ -212,13 +212,15 @@ void (async () => {
       '设置侧栏键盘跳转首尾和循环，关于页不自动检查',
     )
     checked(
-      !!(await find('.st-licenses > p', '律师个人可免费用于收费办案')) &&
-        !!(await find('.st-licenses > p', '多租户使用须另获书面许可')) &&
-        !!(await find('.st-licenses > p', '禁止集成到商业产品')),
-      '关于页直接区分律师收费办案、机构许可与禁止产品集成',
+      (await find('.st-licenses strong')).innerText === '个人使用许可证' &&
+        !!(await find('.st-licenses > p', '律师个人可免费用于收费办案')) &&
+        !!(await find('.st-licenses > p', '多租户须事先取得机构书面许可')) &&
+        !!(await find('.st-licenses > p', '商业 SaaS 须事先取得商业书面许可')),
+      '关于页区分个人办案、机构使用和商业授权',
     )
     for (const [label, notice] of [
-      ['SuitAgent 个人使用与律师执业许可证 1.0', 'LicenseRef-SuitAgent-Individual-Practice-1.0'],
+      ['中文全文', '6.3 中文和英文为同一许可证的完整文本'],
+      ['Full text in English', '6.3 The Chinese and English texts are complete versions'],
       ['Lucide / Feather', 'Cole Bemis'],
       ['Noto Sans SC', 'SIL OPEN FONT LICENSE'],
     ]) {
@@ -253,6 +255,22 @@ void (async () => {
     }
     await setUi('en-US')
     checked(
+      (await find('.st-licenses strong')).innerText === 'Personal Use License' &&
+        all('.st-licenses summary')[0].innerText === 'Full text in English' &&
+        !!(await find('.st-licenses > p', 'prior written organizational permission')) &&
+        !!(await find('.st-licenses > p', 'prior written commercial permission')),
+      '英文关于页优先展示英文全文，含两类书面授权',
+    )
+    await click('.st-licenses summary', 'Full text in English')
+    const licenseText = await find('.st-licenses details[open] pre', '4.4 Commercial SaaS')
+    checked(
+      licenseText.closest('details').lang === 'en' &&
+        licenseText.textContent.includes('6.3 The Chinese and English texts') &&
+        !licenseText.textContent.includes('6.3 中文和英文'),
+      '英文条款独立可读至第六节',
+    )
+    await click('.st-licenses summary', 'Full text in English')
+    checked(
       (await find('.st-about', 'Check for updates')).innerText.includes('Yang Weixin') &&
         updateResult.innerText.includes(restartedSettings ? 'Cannot verify' : '77.42.1'),
       '关于页切换英文时保留并翻译本次结果',
@@ -269,6 +287,11 @@ void (async () => {
       '日文切换不改变中文交办',
     )
     await find('.st-about', '更新を確認')
+    checked(
+      (await find('.st-licenses strong')).innerText === '個人利用ライセンス' &&
+        !!(await find('.st-licenses > p', '商用利用の書面許諾')),
+      '日语提示同步更新商业授权范围',
+    )
     await moveSetting('Home', 'workspace')
     checked(!!(await find('.st-space')), '日语关于页可用键盘返回工作区设置')
     await click('#st-tab-cli')

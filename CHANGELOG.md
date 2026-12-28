@@ -1,8 +1,16 @@
 # 变更记录
 
-## 0.8.1 · 个人许可修订版 P1 · 2026-12-28
+## 0.8.1 · 许可修订版 P2 / License revision P2 · 2026-12-28
 
-本次修订为桌面版自有部分附上[个人使用与律师执业许可](LICENSE)。律师个人可免费用于收费办案，律所统一部署、多人共享或多租户使用须另获书面许可，禁止商业产品集成。许可说明已同步至项目清单、安装配置及设置中的「关于」。软件版本号仍为 0.8.1，请以所获副本附带的许可和修订标识为准。先前已依法取得的授权和第三方条款保持有效。
+[个人使用许可证](LICENSE) 1.1 提供中英文完整条款。律师本人收费办案继续免费。律所统一部署、团队共享、多租户须事先取得机构书面许可。公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可。两类用途可由同一份书面授权明确覆盖。README 和「关于」同步显示许可名称与适用范围。
+
+The [Personal Use License](LICENSE) (version 1.1) includes full Chinese and English terms. Individual lawyers may still use SuitAgent for paid matters free of charge. Firm-wide deployment, team sharing and multi-tenancy require prior written organizational permission. Product integration, white-label sales and commercial SaaS require prior written commercial permission. One written agreement may expressly cover both. The README and About page show the license name and scope.
+
+## 0.8.1 · 许可修订版 P1 / License revision P1 · 2026-12-28
+
+P1 随附[个人使用与律师执业许可证 1.0](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE)。P2 未追溯改变先前已合法取得的授权。第三方内容仍适用各自条款。
+
+P1 shipped under the [Individual Use and Legal Practice License 1.0](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE). P2 does not change rights lawfully granted under earlier licenses. Third-party materials retain their own terms.
 
 ### 桌面版功能
 

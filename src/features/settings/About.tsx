@@ -1,11 +1,18 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useState } from 'react'
 import { ArrowUpRight, RefreshCw } from '../../icons'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import license from '../../../LICENSE?raw'
 import iconsLicense from '../../../licenses/Lucide-Feather.txt?raw'
 import fontLicense from '../../../licenses/NotoSansSC-OFL.txt?raw'
 import './about.css'
+
+// Both offline texts come from the same file as the source and installer.
+const [licenseHeader, chineseTerms, englishTerms] = license
+  .replace(/\r\n?/g, '\n')
+  .split(/\n\n\[(?:简体中文|English)\]\n\n/)
+const chinese = ['中文全文', chineseTerms ? licenseHeader + '\n\n' + chineseTerms : license, 'zh-CN']
+const english = ['Full text in English', englishTerms ? licenseHeader + '\n\n' + englishTerms : license, 'en']
 
 type Update =
   | { state: 'idle' | 'checking' | 'missing' | 'unsupported' | 'invalid' | 'unavailable' }
@@ -111,21 +118,22 @@ export default function About({ version }: { version: string }) {
       </section>
       <section className="st-licenses" aria-labelledby="about-license">
         <h3 id="about-license">{t('使用许可与署名')}</h3>
-        <p>© 2026 cat-xierluo · P1</p>
+        <strong>{t('个人使用许可证')}</strong>
+        <p>© 2026 cat-xierluo · v1.1 · P2</p>
         <p>
           {t(
-            '律师个人可免费用于收费办案。律所统一部署、多人共享或多租户使用须另获书面许可。禁止集成到商业产品或对外提供软件服务。',
+            '律师个人可免费用于收费办案。律所统一部署、团队共享、多租户须事先取得机构书面许可。公司集成、换皮销售、商业 SaaS 须事先取得商业书面许可。',
           )}
         </p>
         <p className="st-source">github.com/cat-xierluo/SuitAgent</p>
         {[
-          [t('SuitAgent 个人使用与律师执业许可证 1.0'), license],
-          ['Lucide / Feather · ISC / MIT', iconsLicense],
-          ['Noto Sans SC · SIL OFL 1.1', fontLicense],
-        ].map(([label, terms]) => (
-          <details key={label}>
+          ...(locale() === 'en-US' ? [english, chinese] : [chinese, english]),
+          ['Lucide / Feather · ISC / MIT', iconsLicense, 'en'],
+          ['Noto Sans SC · SIL OFL 1.1', fontLicense, 'en'],
+        ].map(([label, terms, lang]) => (
+          <details key={label} lang={lang}>
             <summary>{label}</summary>
-            <pre tabIndex={0} lang={terms === license ? 'zh-CN' : 'en'} aria-label={label}>
+            <pre tabIndex={0} aria-label={label}>
               {terms}
             </pre>
           </details>
