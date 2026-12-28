@@ -1,7 +1,7 @@
 import { locale, t } from '../../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, Clipboard, Search, Terminal } from '../../icons'
-import catalog from '../../../sdk/commands.v1.json'
+import catalog from '../../../../sdk/commands.v1.json'
 import './cli-guide.css'
 
 type Props = {

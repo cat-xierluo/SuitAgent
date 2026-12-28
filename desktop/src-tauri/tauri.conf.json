@@ -4,7 +4,7 @@
   "version": "0.8.1",
   "identifier": "com.suitagent.casework",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "node ../node_modules/vite/bin/vite.js --config vite.config.ts",
     "devUrl": "http://127.0.0.1:14327",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
@@ -29,7 +29,7 @@
     }
   },
   "bundle": {
-    "licenseFile": "../LICENSE",
+    "licenseFile": "../../LICENSE",
     "copyright": "Copyright © 2026 cat-xierluo",
     "active": true,
     "targets": [

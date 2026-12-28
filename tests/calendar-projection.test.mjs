@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dashboardDates } from '../src/features/calendar/projection.ts'
+import { dashboardDates } from '../desktop/src/features/calendar/projection.ts'
 test('首页保留案内正式期限、跨日安排和回看，按日历的半开区间去掉已结束事项', () => {
   const b = { id: 'trial', name: '一审', due: '2026-12-29', reviewAt: '2026-12-28T10:00' }
   const m = { id: 'A', branches: [b, { ...b, id: 'ended', done: true }] }

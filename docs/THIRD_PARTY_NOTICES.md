@@ -1,12 +1,12 @@
 # 第三方声明
 
-SuitAgent 0.8.1 P2 的自有部分适用 [个人使用许可证](LICENSE) 1.1。第三方软件、字体和图标保留各自许可。本页区分仓库内随附的材料和构建时解析的依赖。具体包名、版本、来源与完整性信息请查 [Cargo.lock](Cargo.lock) 和 [package-lock.json](package-lock.json)。
+SuitAgent 0.8.1 P2 的自有部分适用 [个人使用许可证](../LICENSE) 1.1。第三方软件、字体和图标保留各自许可。本页区分仓库内随附的材料和构建时解析的依赖。具体包名、版本、来源与完整性信息请查 [Cargo.lock](../Cargo.lock) 和 [package-lock.json](../package-lock.json)。
 
-The [Personal Use License](LICENSE) (version 1.1) covers the project's own materials in 0.8.1 P2. Third-party software, fonts and icons remain under their respective licenses. See [Cargo.lock](Cargo.lock) and [package-lock.json](package-lock.json) for dependency versions and sources.
+The [Personal Use License](../LICENSE) (version 1.1) covers the project's own materials in 0.8.1 P2. Third-party software, fonts and icons remain under their respective licenses. See [Cargo.lock](../Cargo.lock) and [package-lock.json](../package-lock.json) for dependency versions and sources.
 
 ## 随附材料
 
-- **图标**　桌面版在 15 格网格上绘制[工具栏与导航图形](src/icons.tsx)。为保留图标替换前后的归属信息，随附 [Lucide 1.35.0 与 Feather 的完整通告](licenses/Lucide-Feather.txt)，包括 Lucide Icons and Contributors 的 ISC 许可和 Cole Bemis 的 MIT 许可。通告取自 [lucide-react 1.35.0](https://www.npmjs.com/package/lucide-react/v/1.35.0) 的 `LICENSE`。当前版本无需安装该包。
+- **图标**　桌面版在 15 格网格上绘制[工具栏与导航图形](../desktop/src/icons.tsx)。为保留图标替换前后的归属信息，随附 [Lucide 1.35.0 与 Feather 的完整通告](licenses/Lucide-Feather.txt)，包括 Lucide Icons and Contributors 的 ISC 许可和 Cole Bemis 的 MIT 许可。通告取自 [lucide-react 1.35.0](https://www.npmjs.com/package/lucide-react/v/1.35.0) 的 `LICENSE`。当前版本无需安装该包。
 - **虚构材料的字体**　[三个示例 PDF](examples/README.md) 嵌入 [Noto Sans SC](https://github.com/google/fonts/tree/a85815a42757630ce188fdad368c2dfc444d4773/ofl/notosanssc) 的字形子集。Copyright 2014–2021 Adobe，保留字体名称 Source。[SIL Open Font License 1.1 原文](licenses/NotoSansSC-OFL.txt)随仓库提供。脚本用 fontTools 和 ReportLab 生成 PDF。仓库不包含独立的字体安装文件。
 
 ## 构建依赖

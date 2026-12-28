@@ -2,9 +2,9 @@ import { invoke } from '@tauri-apps/api/core'
 import { useState } from 'react'
 import { ArrowUpRight, RefreshCw } from '../../icons'
 import { locale, t } from '../../i18n'
-import license from '../../../LICENSE?raw'
-import iconsLicense from '../../../licenses/Lucide-Feather.txt?raw'
-import fontLicense from '../../../licenses/NotoSansSC-OFL.txt?raw'
+import license from '../../../../LICENSE?raw'
+import iconsLicense from '../../../../docs/licenses/Lucide-Feather.txt?raw'
+import fontLicense from '../../../../docs/licenses/NotoSansSC-OFL.txt?raw'
 import './about.css'
 
 // Both offline texts come from the same file as the source and installer.

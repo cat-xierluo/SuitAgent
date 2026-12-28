@@ -5,16 +5,16 @@
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
-    "icons": "cargo tauri icon public/mark.svg --output src-tauri/icons",
-    "dev": "vite --host 127.0.0.1 --port 14327 --strictPort",
-    "build": "tsc --noEmit && vite build",
-    "check": "tsc --noEmit",
-    "format": "prettier --write src tests vite.config.ts && cargo fmt --all",
-    "format:check": "prettier --check src tests vite.config.ts && cargo fmt --all -- --check",
+    "icons": "cd desktop && cargo tauri icon public/mark.svg --output src-tauri/icons",
+    "dev": "vite --config desktop/vite.config.ts --host 127.0.0.1 --port 14327 --strictPort",
+    "build": "tsc -p desktop/tsconfig.json --noEmit && vite build --config desktop/vite.config.ts",
+    "check": "tsc -p desktop/tsconfig.json --noEmit",
+    "format": "prettier --write desktop/src tests desktop/vite.config.ts && cargo fmt --all",
+    "format:check": "prettier --check desktop/src tests desktop/vite.config.ts && cargo fmt --all -- --check",
     "test:native": "cargo build --locked -p suitagent-kernel && npm run icons && npm run build && cargo build --locked -p suitagent-desktop --features fixture-qa && node tests/native-smoke.mjs",
     "test": "node --test tests/*.test.mjs",
-    "desktop": "npm run icons && cargo tauri dev",
-    "bundle": "npm run icons && cargo tauri build"
+    "desktop": "npm run icons && cd desktop && cargo tauri dev",
+    "bundle": "npm run icons && cd desktop && cargo tauri build"
   },
   "prettier": {
     "singleQuote": true,

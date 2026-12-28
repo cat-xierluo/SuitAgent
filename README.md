@@ -1,6 +1,6 @@
 # SuitAgent
 
-[![Personal Use License](licenses/personal-use.svg)](LICENSE)　[个人使用许可证 / Personal Use License](LICENSE) · v1.1
+[![Personal Use License](docs/licenses/personal-use.svg)](LICENSE)　[个人使用许可证 / Personal Use License](LICENSE) · v1.1
 
 **个人免费**　个人非商业自用和律师本人收费办案均可免费使用。律所统一接案、收费或配发电脑不影响律师个人使用。
 
@@ -17,14 +17,14 @@
 ## 先用一宗虚构案件试办
 
 1. 在「Agent 首页」选择「用虚构案卷体验」，问“青禾案进度怎么样了？”。查看一审和保全各自的进度，也可以用 ⌘ K 或 Ctrl K 快看另一宗案子。
-2. 从「今日工作」打开核对答复稿的任务。原稿第 3 段写着买方已完成技术验收，但[回单第 2 页](examples/J1/青禾送货回单-v1-虚构样例.pdf#page=2)只确认收货数量。试着把这处表述交给研究助理复核。
+2. 从「今日工作」打开核对答复稿的任务。原稿第 3 段写着买方已完成技术验收，但[回单第 2 页](docs/examples/J1/青禾送货回单-v1-虚构样例.pdf#page=2)只确认收货数量。试着把这处表述交给研究助理复核。
 3. 从助理任务回到原件，核对来源和建议。你可以退回、交给文书助理续办，或确认后登记工作记录。案内工作稿可以从 Word 或 WPS 接着修改。两边都有改动时先核对版本。
 
 案管、阅卷和本机规则可离线使用。调用模型前，请先在[设置](docs/CONNECTIONS.md)核对服务地址、型号和本次允许发送的材料。外部服务可能留存内容并产生费用。
 
 | 入口 | 可以做什么 |
 | --- | --- |
-| 案件总表、专项管理台 | 按客户或批次查看进度，自定义字段和节点，用[虚构清册](examples/README.md)试做交办与缺卷核对 |
+| 案件总表、专项管理台 | 按客户或批次查看进度，自定义字段和节点，用[虚构清册](docs/examples/README.md)试做交办与缺卷核对 |
 | 案卷文件、阅卷与办理 | 搜索、查重、分组、标记原页。移动或改名前检查预览和已有引用 |
 | 文书写作 | 编辑 DOCX、逐段复核、检查定稿并保留版本。复杂文档请再用 Word 或 WPS 检查格式和修订 |
 | 工作日历 | 管理庭期、期限和独立日程。正式期限回原案核对，已排入系统的提醒可在退出后继续生效 |
@@ -32,11 +32,15 @@
 
 ## 从源码启动
 
+[桌面应用](desktop/) · [业务内核](crates/) · [SDK](sdk/README.md) · [测试](tests/) · [使用文档](docs/) · [变更记录](docs/CHANGELOG.md)
+
 准备 Node.js 24、Rust 和 Cargo、Tauri CLI 2 以及[对应系统的 Tauri 构建环境](https://v2.tauri.app/start/prerequisites/)。本版在 macOS 上使用 Rust 1.98 和 Tauri CLI 2.6.2 验证。SDK 测试另需 Python 3。
 
+克隆仓库后，在根目录安装依赖并启动桌面应用。
+
 ```sh
-git clone https://github.com/cat-xierluo/SuitAgent.git SuitAgent-desktop
-cd SuitAgent-desktop
+git clone https://github.com/cat-xierluo/SuitAgent.git
+cd SuitAgent
 npm ci --ignore-scripts --package-lock=true
 cargo build --locked -p suitagent-kernel
 npm run desktop
@@ -92,6 +96,6 @@ Copyright © 2026 cat-xierluo · [个人使用许可证 / Personal Use License](
 
 A firm licensed for internal use needs no additional commercial license merely because it handles paid matters. One written agreement may expressly cover both categories. Internal organizational permission alone does not grant integration, sales, distribution or hosting rights. The written grant determines the scope.
 
-请以所获副本随附的许可修订为准。[P1 原许可](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE)及其他既有合法授权不受影响。[第三方材料](THIRD_PARTY_NOTICES.md)适用各自的条款。请通过[维护者主页](https://github.com/cat-xierluo)联系，勿在公开渠道提交案卷、个人身份信息或凭证。
+请以所获副本随附的许可修订为准。[P1 原许可](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE)及其他既有合法授权不受影响。[第三方材料](docs/THIRD_PARTY_NOTICES.md)适用各自的条款。请通过[维护者主页](https://github.com/cat-xierluo)联系，勿在公开渠道提交案卷、个人身份信息或凭证。
 
-Check the license supplied with your copy. Rights lawfully obtained under the [P1 license](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE) or other earlier licenses are unaffected. [Third-party materials](THIRD_PARTY_NOTICES.md) retain their own terms. [Contact the maintainer](https://github.com/cat-xierluo) without posting case files, identity information or credentials in public.
+Check the license supplied with your copy. Rights lawfully obtained under the [P1 license](https://github.com/cat-xierluo/SuitAgent/blob/6b0177125dc6b57dff88e5f407e40202a41d168e/LICENSE) or other earlier licenses are unaffected. [Third-party materials](docs/THIRD_PARTY_NOTICES.md) retain their own terms. [Contact the maintainer](https://github.com/cat-xierluo) without posting case files, identity information or credentials in public.

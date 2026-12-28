@@ -283,7 +283,7 @@ fn main() {
                 if view.label() == "main"
                     && payload.event() == tauri::webview::PageLoadEvent::Finished
                 {
-                    view.eval(include_str!("../../tests/native.js"))
+                    view.eval(include_str!("../../../tests/native.js"))
                         .expect("QA fixture");
                 }
             })

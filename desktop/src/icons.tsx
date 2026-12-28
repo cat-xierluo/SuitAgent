@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { SVGProps } from 'react'
 
-// 15-unit grid for dot, type and block faces. Icon credits: licenses/Lucide-Feather.txt.
+// 15-unit grid for dot, type and block faces. Icon credits: docs/licenses/Lucide-Feather.txt.
 // Build each outline once, keeping long lists to a single SVG path per icon.
 type Shape = string
 function rect(x: number, y: number, w: number, h: number) {
