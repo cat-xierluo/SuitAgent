@@ -11,7 +11,7 @@
     "check": "tsc -p desktop/tsconfig.json --noEmit",
     "format": "prettier --write desktop/src tests desktop/vite.config.ts && cargo fmt --all",
     "format:check": "prettier --check desktop/src tests desktop/vite.config.ts && cargo fmt --all -- --check",
-    "test:native": "cargo build --locked -p suitagent-kernel && npm run icons && npm run build && cargo build --locked -p suitagent-desktop --features fixture-qa && node tests/native-smoke.mjs",
+    "test:native": "cargo build --locked -p suitagent-kernel && npm run icons && npm run build && cargo build --locked -p suitagent-desktop --features fixture-qa && node tests/native-smoke.mjs && node tests/native-reconnect.mjs",
     "test": "node --test tests/*.test.mjs",
     "desktop": "npm run icons && cd desktop && cargo tauri dev",
     "bundle": "npm run icons && cd desktop && cargo tauri build"

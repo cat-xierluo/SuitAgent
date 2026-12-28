@@ -247,16 +247,24 @@ export function CaseView({
       </header>
       {m.error && (
         <div className="sa-error">
-          {m.error}。{m.revision ? t('下方只展示上次成功读取的进展。') : t('原件保持不动。')}
-          {!demo && m.revision > 0 && m.error.includes('目录不可用') && !tab.dirty && !tab.unsavedLabels && (
-            <Reconnect
-              {...features}
-              matter={m}
-              onDone={() =>
-                setTab({ refKey: Date.now(), section: 'overview', decision: undefined, ref: undefined })
-              }
-            />
-          )}
+          {m.error === '案卷目录身份已变化，请核对原件及副本'
+            ? t('案卷目录身份已变化，请核对原件及副本')
+            : m.error + '。'}{' '}
+          {m.revision ? t('下方只展示上次成功读取的进展。') : t('原件保持不动。')}
+          {!demo &&
+            m.revision > 0 &&
+            (m.error.includes('目录不可用') || m.error.includes('目录身份已变化')) &&
+            !tab.dirty &&
+            !tab.unsavedLabels && (
+              <Reconnect
+                {...features}
+                matter={m}
+                mode={m.error.includes('目录不可用') ? 'relocate' : 'original'}
+                onDone={() =>
+                  setTab({ refKey: Date.now(), section: 'overview', decision: undefined, ref: undefined })
+                }
+              />
+            )}
         </div>
       )}
       <div className="sa-scroll sa-case-scroll" hidden={section !== 'overview'}>

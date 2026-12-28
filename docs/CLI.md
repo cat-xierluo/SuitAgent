@@ -201,7 +201,19 @@ suitagent --demo project.patch '{"id":"替换成专项ID","revision":1,"rowId":"
 | `file.excerpt`、`file.locate` | `id, path`。前者提取可读文字，PDF 可指定从 1 开始的 `page`，可带 `version` 防换版。后者仅返回系统路径 |
 | `file.mkdir` | `id, path`，在已存在的父目录下新建一层 |
 | `file.plan`、`file.relocate` | `id, items`。每行 `path, target, version`。仅当计划的 `canApply` 为真才继续。逐项检查 `moved` 与 `problem`，原件移动与标注接续可能部分成功 |
-| `matter.rebind.preview`、`matter.rebind` | 在个人区提供 `id, revision, path`，目标为绝对目录。确认时传入预览结果和新 `requestId`。仅在本人核实无法识别的目录身份后才加 `acceptUnverified:true` |
+| `matter.rebind.preview`、`matter.rebind` | 仅本人在个人区可用。先提供 `id, revision, path`，目标为绝对目录。确认时原样带回预览的路径、摘要和 `targetIdentity`，另给新 `requestId`。同一次确认重试沿用原号 |
+
+### 原卷移动与原位置恢复
+
+目录确实移走时，原位置须已空出。若只是 Mac 重启或重新挂载后设备号变化，请交给本人在原位置核对，不能把另一目录当成原件。本机支持持久标识的 APFS 还会比对目录编号、卷标识和创建时间。已保存的证据不符、台账冲突或存在未确认写入时，先保留现场并核实来源。
+
+| 预览返回的 `identityStatus` | 本人确认的条件 |
+| --- | --- |
+| `matched` | 核对移动后的路径和案卷。按预览确认 |
+| `unknown` | 可能是已保存卷证据匹配但设备号变化，也可能是移动时缺少旧身份。本人核实唯一原件后才可传 `acceptUnverified: true` |
+| `legacy` | 设备号变化且没有历史卷标识。软件无法证明原件。本人核实原目录、确认今后唯一工作目录后，除上述标记外还需亲自确认 `confirmOriginalId` 为本案 `id` |
+
+不要在脚本里自动补齐确认项。预览过期后重新核对。原位置恢复只更新本机绑定和回执，案卷文件与台账修订保持原样。
 
 ## 阅卷、复核与日历
 

@@ -330,5 +330,30 @@
     "今回の変更を破棄し、前回読み込んだ内容を表示しています。更新して確認してください。"
   ],
   "已放弃本次修改。": ["Changes discarded.", "今回の変更を破棄しました。"],
-  "久未跟进": ["Follow-up overdue", "フォロー遅延"]
+  "久未跟进": ["Follow-up overdue", "フォロー遅延"],
+  "核对原位置并恢复": ["Check and restore original location", "元の場所を確認して復元"],
+  "设备号已变化。请确认这是唯一原件；相同台账也可能来自副本。确认后只更新本机绑定。": [
+    "The device number changed. Confirm this is the sole original; an identical ledger could be a copy. Confirmation updates only the local binding.",
+    "デバイス番号が変わりました。唯一の原本であることを確認してください。同じ台帳でもコピーの可能性があります。確認後は本機の関連付けのみ更新します。"
+  ],
+  "请选择已登记的原案卷目录": [
+    "Choose the registered original case folder",
+    "登録済みの元の案件フォルダーを選択"
+  ],
+  "请选择与已登记位置完全相同的目录。": [
+    "Choose the exact registered folder.",
+    "登録済みの場所と完全に同じフォルダーを選択してください。"
+  ],
+  "缺少历史持久身份，无法确认是否原件。请核对所选目录是本案今后唯一的工作目录。": [
+    "Historical persistent identity is missing, so the original cannot be verified. Check that this is the sole working folder for this case.",
+    "過去の永続識別情報がないため原本か確認できません。この案件の唯一の作業フォルダーであることを確認してください。"
+  ],
+  "请输入上方案名，确认已亲自核对原件": [
+    "Enter the case name above to confirm you personally checked the original",
+    "上記の案件名を入力し、本人が原本を確認したことを確定してください"
+  ],
+  "案卷目录身份已变化，请核对原件及副本": [
+    "The case folder identity has changed. Check which folder is the original.",
+    "案件フォルダーの識別情報が変わりました。原本とコピーを確認してください"
+  ]
 }
