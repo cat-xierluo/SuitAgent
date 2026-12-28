@@ -11,6 +11,7 @@ use std::{
 };
 use uuid::Uuid;
 mod rebind;
+mod stable_identity;
 
 const FILE: &str = "案卷台账.json";
 const VERSION: u32 = 1;
@@ -568,7 +569,7 @@ fn document(bytes: &[u8]) -> R<Document> {
     validate_matter(&d.matter)?;
     Ok(d)
 }
-fn db(root: &Path) -> R<Connection> {
+fn db(root: &Path, op: &str, p: &Value) -> R<Connection> {
     if !root.is_dir() {
         return Err("工作区不存在".into());
     }
@@ -582,8 +583,22 @@ fn db(root: &Path) -> R<Connection> {
         return Err("台账数据库只读".into());
     }
     let c = Connection::open(&dbpath).map_err(err)?;
-    c.execute_batch("PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS directory_identity(matter_id TEXT PRIMARY KEY, identity TEXT NOT NULL); CREATE TABLE IF NOT EXISTS matters(id TEXT PRIMARY KEY,path TEXT NOT NULL UNIQUE, snapshot TEXT NOT NULL, hash TEXT NOT NULL); CREATE TABLE IF NOT EXISTS receipts(request_id TEXT PRIMARY KEY,intent TEXT NOT NULL,op TEXT NOT NULL,matter_id TEXT NOT NULL,revision INTEGER NOT NULL,result TEXT NOT NULL); CREATE TABLE IF NOT EXISTS pending(request_id TEXT PRIMARY KEY,intent TEXT NOT NULL,op TEXT NOT NULL,matter_id TEXT NOT NULL,revision INTEGER NOT NULL,path TEXT NOT NULL,old_hash TEXT NOT NULL,new_hash TEXT NOT NULL,content BLOB NOT NULL,result TEXT NOT NULL); CREATE TABLE IF NOT EXISTS history(matter_id TEXT NOT NULL, revision INTEGER NOT NULL, snapshot TEXT NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(matter_id,revision)); CREATE TABLE IF NOT EXISTS pending_conflicts(request_id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS history_content(matter_id TEXT NOT NULL, revision INTEGER NOT NULL, content BLOB NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(matter_id,revision));").map_err(err)?;
-    recover(&c)?;
+    c.execute_batch("PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS directory_identity(matter_id TEXT PRIMARY KEY, identity TEXT NOT NULL); CREATE TABLE IF NOT EXISTS directory_stable_identity(matter_id TEXT PRIMARY KEY, identity TEXT NOT NULL); CREATE TABLE IF NOT EXISTS matters(id TEXT PRIMARY KEY,path TEXT NOT NULL UNIQUE, snapshot TEXT NOT NULL, hash TEXT NOT NULL); CREATE TABLE IF NOT EXISTS receipts(request_id TEXT PRIMARY KEY,intent TEXT NOT NULL,op TEXT NOT NULL,matter_id TEXT NOT NULL,revision INTEGER NOT NULL,result TEXT NOT NULL); CREATE TABLE IF NOT EXISTS pending(request_id TEXT PRIMARY KEY,intent TEXT NOT NULL,op TEXT NOT NULL,matter_id TEXT NOT NULL,revision INTEGER NOT NULL,path TEXT NOT NULL,old_hash TEXT NOT NULL,new_hash TEXT NOT NULL,content BLOB NOT NULL,result TEXT NOT NULL); CREATE TABLE IF NOT EXISTS history(matter_id TEXT NOT NULL, revision INTEGER NOT NULL, snapshot TEXT NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(matter_id,revision)); CREATE TABLE IF NOT EXISTS pending_conflicts(request_id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS history_content(matter_id TEXT NOT NULL, revision INTEGER NOT NULL, content BLOB NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(matter_id,revision));").map_err(err)?;
+    // An original-location recovery must inspect pending writes before anything
+    // can replay them. Other operations retain the existing recovery behavior.
+    let original_rebind = matches!(op, "matter.rebind" | "matter.rebind.preview")
+        && c.query_row(
+            "SELECT EXISTS(SELECT 1 FROM matters WHERE id=?1 AND path=?2)",
+            params![
+                p.get("id").and_then(Value::as_str),
+                p.get("path").and_then(Value::as_str)
+            ],
+            |r| r.get::<_, bool>(0),
+        )
+        .map_err(err)?;
+    if !original_rebind {
+        recover(&c)?;
+    }
     Ok(c)
 }
 fn file_hash(path: &Path) -> R<Option<String>> {
@@ -910,7 +925,7 @@ pub fn execute(root: &Path, op: &str, p: &Value) -> R<Value> {
     if !p.is_object() {
         return Err("参数必须是对象".into());
     }
-    let c = db(root)?;
+    let c = db(root, op, p)?;
     match op {
         "matter.list" => {
             let mut stmt = c

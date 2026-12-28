@@ -897,26 +897,29 @@
     "A delegated identity can view only authorized case files; paths are hidden.",
     "委任された権限では許可された案件ファイルのみ閲覧でき、パスは非表示になります。"
   ],
-  "确认案卷重新定位": ["Confirm case file relocation", "案件ファイルの再配置を確定"],
-  "更新路径后的案卷对象。": [
-    "The case file object with its path updated.",
-    "パス更新後の案件ファイルオブジェクト。"
+  "确认案卷重新定位或恢复原位置绑定": [
+    "Confirm a case folder move or reconnect it in place",
+    "案件フォルダーの移動または元の場所での再接続を確定"
   ],
-  "从预览结果原样传入路径、摘要和 targetIdentity，后者可能为 null。身份状态为 unknown 时须经本人核实并传 acceptUnverified 为 true。仅个人工作区可用，相同意图重试复用 requestId。": [
-    "Pass the paths, digest, and targetIdentity unchanged from the preview; targetIdentity may be null. If the identity status is unknown, the workspace owner must verify it and pass acceptUnverified as true. Personal workspace only; reuse requestId when retrying the same intent.",
-    "プレビュー結果のパス、ダイジェスト、targetIdentity をそのまま渡します。targetIdentity は null の場合があります。識別状態が unknown の場合は本人が確認し、acceptUnverified に true を渡す必要があります。個人ワークスペースのみ。同じ意図の再試行では requestId を再利用します。"
+  "更新工作区绑定后的案卷对象。": [
+    "The case with its workspace binding updated.",
+    "ワークスペースの関連付けを更新した案件。"
   ],
-  "预览移动后案卷的重新定位": [
-    "Preview relocation of a moved case file",
-    "移動後の案件ファイルの再配置をプレビュー"
+  "从预览结果原样传入路径、摘要和 targetIdentity，后者可能为 null。unknown 和 legacy 状态须本人核实并传 acceptUnverified 为 true。legacy 缺少历史卷证据，另须本人确认唯一工作目录并传 confirmOriginalId 等于案卷 id，不能自动确认。仅个人工作区可用，相同意图重试复用 requestId。": [
+    "Pass the paths, digest and targetIdentity unchanged from the preview. targetIdentity may be null. For unknown or legacy, verify the folder yourself before setting acceptUnverified to true. For legacy, historical volume evidence is missing. Personally confirm the sole working folder and set confirmOriginalId to the case id. Do not automate confirmation. Personal workspace only. Reuse requestId when retrying the same operation.",
+    "プレビューのパス、ダイジェスト、targetIdentity をそのまま渡します。targetIdentity は null の場合があります。unknown と legacy は本人が確認してから acceptUnverified を true にします。legacy には過去のボリューム情報がありません。本人が唯一の作業フォルダーであることを確認し、confirmOriginalId に案件の id を指定してください。自動確認はできません。個人ワークスペースのみで使用できます。同じ操作の再試行では requestId を再利用します。"
+  ],
+  "预览案卷重新定位或原位置恢复": [
+    "Preview a case folder move or reconnect it in place",
+    "移動後の案件フォルダーの再指定または元の場所での再接続をプレビュー"
   ],
   "预览对象，包含原路径、目标路径、台账摘要、目标目录身份和身份核验状态。": [
     "Preview object containing the original path, target path, ledger digest, target directory identity, and identity verification status.",
     "元のパス、対象パス、台帳のダイジェスト、対象ディレクトリの識別情報と識別確認状態を含むプレビューオブジェクト。"
   ],
-  "仅个人工作区可用。原目录须已不存在，目标须与已接管案卷的身份、修订和内容一致。": [
-    "Personal workspace only. The original directory must no longer exist, and the target must match the identity, revision, and contents of the taken-over case file.",
-    "個人ワークスペースのみ。元のディレクトリが存在せず、対象が引き継ぎ済み案件ファイルの識別情報、リビジョン、内容と一致する必要があります。"
+  "仅本人在个人工作区可用。移位时原目录须不存在。原位置恢复仅限本机支持持久标识的 APFS，设备号变化且目录编号仍一致。身份、修订、台账和已保存的卷证据须通过核对。legacy 不能证明原件。": [
+    "Only the owner of the personal workspace can do this. A moved folder must be absent from the old location. In-place recovery requires local APFS with persistent identifiers, a changed device number and the same directory number. Verify the case, revision, ledger and any recorded volume evidence. A legacy result cannot prove the folder is the original.",
+    "個人ワークスペースの本人専用です。移動後の再指定では元の場所にフォルダーが残っていてはいけません。元の場所での復旧は永続識別子に対応するローカル APFS で、デバイス番号だけが変わりディレクトリ番号が一致する場合に限ります。案件、版、台帳、保存済みのボリューム情報を照合します。legacy は原本であることを証明できません。"
   ],
   "更新案卷信息": ["Update case file information", "案件ファイルの情報を更新"],
   "status 可取 active、watching 或 archived。engagement 可更新 contract、payment 和 firm 的办理状态。相同意图重试复用 requestId。": [

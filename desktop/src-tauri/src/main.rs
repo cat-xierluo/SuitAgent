@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod about;
 mod cli_location;
+#[cfg(feature = "fixture-qa")]
+mod fixture_dialog;
 use serde_json::{json, Value};
 use suitagent_kernel::{Identity, Reply, Workspace};
 
@@ -272,9 +274,13 @@ fn main() {
         }
         return;
     }
+    #[cfg(feature = "fixture-qa")]
+    let dialog = fixture_dialog::init();
+    #[cfg(not(feature = "fixture-qa"))]
+    let dialog = tauri_plugin_dialog::init();
     let builder = tauri::Builder::default()
         .manage(AtomicBool::new(false))
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(dialog)
         .on_window_event(|win, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if keep_window(win.app_handle()) {
@@ -290,8 +296,7 @@ fn main() {
                 if view.label() == "main"
                     && payload.event() == tauri::webview::PageLoadEvent::Finished
                 {
-                    view.eval(include_str!("../../../tests/native.js"))
-                        .expect("QA fixture");
+                    view.eval(fixture_dialog::script()).expect("QA fixture");
                 }
             })
             .invoke_handler(tauri::generate_handler![

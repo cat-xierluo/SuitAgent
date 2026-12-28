@@ -340,3 +340,371 @@ fn unknown_preview_cannot_be_confirmed_after_target_replaced() {
         .unwrap_err()
         .contains("预览"));
 }
+
+// A synthetic prior mount changes only the workspace binding, never the case.
+#[cfg(target_os = "macos")]
+#[test]
+fn apfs_original_location_requires_confirmation_and_revalidates() {
+    let w = W::new();
+    let m = w.create("原位恢复虚构案");
+    let id = m["id"].as_str().unwrap();
+    let path = PathBuf::from(m["path"].as_str().unwrap());
+    let ledger = path.join("案卷台账.json");
+    let original = fs::read(&ledger).unwrap();
+    let c = rusqlite::Connection::open(w.0.join("ledger.sqlite")).unwrap();
+    let identity: String = c
+        .query_row(
+            "SELECT identity FROM directory_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let stable: String = c
+        .query_row(
+            "SELECT identity FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .expect("test requires local APFS persistent identity");
+    let parts: Vec<_> = identity.split(':').collect();
+    let fake = format!(
+        "unix:{}:{}",
+        parts[1].parse::<u64>().unwrap() + 1000,
+        parts[2]
+    );
+    c.execute(
+        "UPDATE directory_identity SET identity=?1 WHERE matter_id=?2",
+        rusqlite::params![fake, id],
+    )
+    .unwrap();
+    assert_eq!(w.call("matter.get", json!({"id":id}))["writable"], false);
+    let pre = w.preview(&m, &path);
+    assert_eq!(pre["identityStatus"], "unknown");
+    let mut args = W::args(&pre);
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    args["acceptUnverified"] = json!(true);
+    let mut stale = args.clone();
+    stale["hash"] = json!("stale");
+    assert!(execute(&w.0, "matter.rebind", &stale).is_err());
+    stale = args.clone();
+    stale["revision"] = json!(2);
+    assert!(execute(&w.0, "matter.rebind", &stale).is_err());
+    c.execute(
+        "INSERT INTO pending VALUES('pending','intent','work.record',?1,2,?2,'a','b',x'00','{}')",
+        rusqlite::params![id, m["path"].as_str().unwrap()],
+    )
+    .unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    c.execute("DELETE FROM pending WHERE request_id='pending'", [])
+        .unwrap();
+    c.execute(
+        "UPDATE directory_stable_identity SET identity='apfs:drift' WHERE matter_id=?1",
+        [id],
+    )
+    .unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    c.execute(
+        "UPDATE directory_stable_identity SET identity=?1 WHERE matter_id=?2",
+        rusqlite::params![stable, id],
+    )
+    .unwrap();
+    fs::write(&ledger, b"changed").unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    fs::write(&ledger, &original).unwrap();
+    let hardlink = w.0.join("hardlink");
+    fs::hard_link(&ledger, &hardlink).unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    fs::remove_file(hardlink).unwrap();
+    let result = w.call("matter.rebind", args.clone());
+    assert_eq!(w.call("matter.rebind", args.clone()), result);
+    assert_eq!(fs::read(&ledger).unwrap(), original);
+    assert_eq!(w.call("matter.get", json!({"id":id}))["writable"], true);
+    args["requestId"] = json!("another");
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn apfs_legacy_manual_recovery_and_conflicts() {
+    let w = W::new();
+    let m = w.create("旧身份虚构案");
+    let other = w.create("另一虚构案");
+    let id = m["id"].as_str().unwrap();
+    let other_id = other["id"].as_str().unwrap();
+    let path = PathBuf::from(m["path"].as_str().unwrap());
+    let ledger = path.join("案卷台账.json");
+    let bytes = fs::read(&ledger).unwrap();
+    let c = rusqlite::Connection::open(w.0.join("ledger.sqlite")).unwrap();
+    let identity: String = c
+        .query_row(
+            "SELECT identity FROM directory_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let stable: String = c
+        .query_row(
+            "SELECT identity FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let pieces: Vec<_> = identity.split(':').collect();
+    let prior = format!(
+        "unix:{}:{}",
+        pieces[1].parse::<u64>().unwrap() + 1000,
+        pieces[2]
+    );
+    c.execute(
+        "UPDATE directory_identity SET identity=?1 WHERE matter_id=?2",
+        rusqlite::params![prior, id],
+    )
+    .unwrap();
+    c.execute(
+        "DELETE FROM directory_stable_identity WHERE matter_id=?1",
+        [id],
+    )
+    .unwrap();
+    // Changed device must never acquire historical evidence from the current object.
+    w.call("matter.get", json!({"id":id}));
+    let count: i64 = c
+        .query_row(
+            "SELECT count(*) FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 0);
+    let pre = w.preview(&m, &path);
+    assert_eq!(pre["identityStatus"], "legacy");
+    assert!(pre.get("confirmOriginalId").is_none());
+    let mut args = W::args(&pre);
+    args["acceptUnverified"] = json!(true);
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    args["confirmOriginalId"] = json!("wrong-case");
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    args["confirmOriginalId"] = json!(id);
+    // Evidence added after preview changes its proof even when it describes the same object.
+    c.execute(
+        "INSERT INTO directory_stable_identity(matter_id,identity) VALUES(?1,?2)",
+        rusqlite::params![id, stable],
+    )
+    .unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    c.execute(
+        "DELETE FROM directory_stable_identity WHERE matter_id=?1",
+        [id],
+    )
+    .unwrap();
+    // A different bound case cannot claim the same stable object.
+    c.execute(
+        "UPDATE directory_stable_identity SET identity=?1 WHERE matter_id=?2",
+        rusqlite::params![stable, other_id],
+    )
+    .unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    c.execute(
+        "DELETE FROM directory_stable_identity WHERE matter_id=?1",
+        [other_id],
+    )
+    .unwrap();
+    let parked = w.0.join("original");
+    fs::rename(&path, &parked).unwrap();
+    fs::create_dir(&path).unwrap();
+    fs::copy(parked.join("案卷台账.json"), path.join("案卷台账.json")).unwrap();
+    assert!(execute(&w.0, "matter.rebind", &args).is_err());
+    fs::remove_dir_all(&path).unwrap();
+    fs::rename(&parked, &path).unwrap();
+    assert_eq!(w.call("matter.rebind", args)["path"], m["path"]);
+    assert_eq!(fs::read(ledger).unwrap(), bytes);
+    let saved: String = c
+        .query_row(
+            "SELECT identity FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(saved, stable);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn stable_backfill_only_for_verified_bound_case_and_conflicts_block_reads_and_moves() {
+    let w = W::new();
+    let m = w.create("稳定身份虚构案");
+    let id = m["id"].as_str().unwrap();
+    let path = PathBuf::from(m["path"].as_str().unwrap());
+    let c = rusqlite::Connection::open(w.0.join("ledger.sqlite")).unwrap();
+    let stable: String = c
+        .query_row(
+            "SELECT identity FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    c.execute(
+        "DELETE FROM directory_stable_identity WHERE matter_id=?1",
+        [id],
+    )
+    .unwrap();
+    w.call("matter.get", json!({"id":id}));
+    let restored: String = c
+        .query_row(
+            "SELECT identity FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stable, restored);
+    // A hard-linked ledger cannot be used to backfill identity evidence.
+    c.execute(
+        "DELETE FROM directory_stable_identity WHERE matter_id=?1",
+        [id],
+    )
+    .unwrap();
+    let linked = w.0.join("虚构硬链接");
+    fs::hard_link(path.join("案卷台账.json"), &linked).unwrap();
+    w.call("matter.get", json!({"id":id}));
+    let count: i64 = c
+        .query_row(
+            "SELECT count(*) FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 0);
+    fs::remove_file(linked).unwrap();
+    w.call("matter.get", json!({"id":id}));
+    // Same inode and device, but a different volume UUID in the saved evidence.
+    let mut parts: Vec<_> = stable.split(':').collect();
+    parts[1] = "00000000000000000000000000000001";
+    let fake = parts.join(":");
+    c.execute(
+        "UPDATE directory_stable_identity SET identity=?1 WHERE matter_id=?2",
+        rusqlite::params![fake, id],
+    )
+    .unwrap();
+    assert_eq!(w.call("matter.get", json!({"id":id}))["writable"], false);
+    assert!(execute(&w.0, "matter.files", &json!({"id":id})).is_err());
+    assert!(execute(&w.0, "work.record", &json!({"id":id,"revision":1,"branchId":m["branches"][0]["id"],"note":"虚构","minutes":1,"requestId":"blocked","actor":"测试"})).is_err());
+    let moved = w.0.join("移动的虚构卷");
+    fs::rename(&path, &moved).unwrap();
+    assert!(execute(
+        &w.0,
+        "matter.rebind.preview",
+        &json!({"id":id,"revision":1,"path":moved})
+    )
+    .is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn legacy_unix_identity_can_relocate_after_upgrade_if_original_disappeared() {
+    let w = W::new();
+    let m = w.create("升级前移动的虚构案");
+    let id = m["id"].as_str().unwrap();
+    let old = PathBuf::from(m["path"].as_str().unwrap());
+    let moved = w.0.join("旧案移动后");
+    let c = rusqlite::Connection::open(w.0.join("ledger.sqlite")).unwrap();
+    let unix: String = c
+        .query_row(
+            "SELECT identity FROM directory_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    c.execute(
+        "DELETE FROM directory_stable_identity WHERE matter_id=?1",
+        [id],
+    )
+    .unwrap();
+    fs::rename(&old, &moved).unwrap();
+    // The old database is first accessed after the folder has already moved.
+    let pre = w.preview(&m, &moved);
+    assert_eq!(pre["identityStatus"], "matched");
+    let count: i64 = c
+        .query_row(
+            "SELECT count(*) FROM directory_stable_identity WHERE matter_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 0);
+    let parts: Vec<_> = unix.split(':').collect();
+    let other_device = format!("unix:{}:{}", parts[1].parse::<u64>().unwrap() + 1, parts[2]);
+    let other_inode = format!("unix:{}:{}", parts[1], parts[2].parse::<u64>().unwrap() + 1);
+    for different in [&other_device, &other_inode] {
+        c.execute(
+            "UPDATE directory_identity SET identity=?1 WHERE matter_id=?2",
+            rusqlite::params![different, id],
+        )
+        .unwrap();
+        assert!(execute(
+            &w.0,
+            "matter.rebind.preview",
+            &json!({"id":id,"revision":1,"path":moved})
+        )
+        .is_err());
+    }
+    c.execute(
+        "UPDATE directory_identity SET identity=?1 WHERE matter_id=?2",
+        rusqlite::params![unix, id],
+    )
+    .unwrap();
+    fs::create_dir(&old).unwrap();
+    assert!(execute(
+        &w.0,
+        "matter.rebind.preview",
+        &json!({"id":id,"revision":1,"path":moved})
+    )
+    .is_err());
+    assert!(execute(&w.0, "matter.rebind", &W::args(&pre)).is_err());
+    fs::remove_dir(&old).unwrap();
+    let copy = w.0.join("字节相同副本");
+    fs::create_dir(&copy).unwrap();
+    fs::copy(moved.join("案卷台账.json"), copy.join("案卷台账.json")).unwrap();
+    assert!(execute(
+        &w.0,
+        "matter.rebind.preview",
+        &json!({"id":id,"revision":1,"path":copy})
+    )
+    .is_err());
+    let ledger = moved.join("案卷台账.json");
+    let bytes = fs::read(&ledger).unwrap();
+    fs::write(&ledger, b"changed").unwrap();
+    assert!(execute(&w.0, "matter.rebind", &W::args(&pre)).is_err());
+    fs::write(&ledger, &bytes).unwrap();
+    assert_eq!(
+        w.call("matter.rebind", W::args(&pre))["path"],
+        moved.to_str().unwrap()
+    );
+}
+
+#[test]
+fn original_location_must_equal_canonical_registered_path_exactly() {
+    let w = W::new();
+    let m = w.create("路径精确核对虚构案");
+    let id = m["id"].as_str().unwrap();
+    let path = m["path"].as_str().unwrap();
+    let c = rusqlite::Connection::open(w.0.join("ledger.sqlite")).unwrap();
+    let with_slash = format!("{path}/");
+    assert!(execute(
+        &w.0,
+        "matter.rebind.preview",
+        &json!({"id":id,"revision":1,"path":with_slash})
+    )
+    .is_err());
+    // Simulate a legacy noncanonical registered path: it must not become a move.
+    c.execute(
+        "UPDATE matters SET path=?1,snapshot=json_set(snapshot,'$.path',?1) WHERE id=?2",
+        rusqlite::params![with_slash, id],
+    )
+    .unwrap();
+    let error = execute(
+        &w.0,
+        "matter.rebind.preview",
+        &json!({"id":id,"revision":1,"path":with_slash}),
+    )
+    .unwrap_err();
+    assert!(error.contains("规范路径"), "{error}");
+}

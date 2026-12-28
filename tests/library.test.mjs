@@ -129,6 +129,24 @@ test('案卷移走后拒读替代目录。重连同一原卷只更新工作区�
     requestId: 'new',
   })
   const { id, revision } = m
+  const delegated = req('grant.create', { id, scope: 'record', hours: 1, label: '虚构受托' })
+  req('matter.rebind.preview', { id, revision, path: m.path }, delegated.token, true)
+  req(
+    'matter.rebind',
+    {
+      id,
+      revision,
+      path: m.path,
+      previousPath: m.path,
+      hash: 'x',
+      targetIdentity: 'x',
+      requestId: 'no-access',
+      acceptUnverified: true,
+      confirmOriginalId: id,
+    },
+    delegated.token,
+    true,
+  )
   const name = '收件.txt'
   const p = { id, path: name }
   writeFileSync(join(m.path, name), '原来的材料')
