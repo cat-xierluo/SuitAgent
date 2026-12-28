@@ -2,7 +2,15 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { t } from '../../i18n'
 import { errorText } from '../../model'
 import type { Features } from '../../types'
-import { itemName, itemSummary, type Catalog, type Item, type Content as Document } from '../extensions'
+import {
+  checkPreview,
+  versionNote,
+  itemName,
+  itemSummary,
+  type Catalog,
+  type Item,
+  type Content as Document,
+} from '../extensions'
 import './extensions.css'
 
 type Action = 'install' | 'enable' | 'disable' | 'update' | 'rollback' | 'uninstall'
@@ -163,14 +171,27 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
     setDocument(null)
     void run(() => execute<Document>('extensions.use', { id: item.id }), setDocument)
   }
-  async function copy() {
-    if (!document) return
-    try {
-      await navigator.clipboard.writeText(document.content)
-      setNotice(t('正文已复制。'))
-    } catch (e) {
-      setError(t('复制失败，请手动选择正文。') + ' ' + errorText(e))
-    }
+  function copy() {
+    if (!document || !item || !catalog) return
+    const current = generation.current
+    void run(
+      async () => {
+        let fresh: Document
+        try {
+          fresh = await checkPreview(execute, demo, { item, catalog, content: document })
+        } catch (error) {
+          if (generation.current === current) setDocument(null)
+          throw error
+        }
+        if (generation.current !== current) return
+        try {
+          await navigator.clipboard.writeText(fresh.content)
+        } catch (error) {
+          throw new Error(t('复制失败，请手动选择正文。') + ' ' + errorText(error))
+        }
+      },
+      () => setNotice(t('正文已复制。')),
+    )
   }
   const unavailable = !item || item.kind !== 'skill'
   const cannotInstall = unavailable || !item.installable || (item.example && !demo)
@@ -331,7 +352,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                   {item.changes && (
                     <>
                       <h4>{t('版本说明')}</h4>
-                      <p>{item.changes}</p>
+                      <p>{versionNote(item, item.version, item.changes)}</p>
                     </>
                   )}
                   {item.kind === 'connector' && (
@@ -459,14 +480,15 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                       </p>
                       {plan.value.installed && plan.value.installed !== plan.value.version && (
                         <p>
-                          {t('当前版本说明')}：{plan.value.priorChanges}
+                          {t('当前版本说明')}：
+                          {versionNote(plan.item, plan.value.installed, plan.value.priorChanges)}
                         </p>
                       )}
                       {plan.action === 'uninstall' ? (
                         <p>{t('仅移除当前工作区的技能和回退版本，保留案卷与历史结果。')}</p>
                       ) : (
                         <p>
-                          {t('版本说明')}：{plan.value.changes || '—'}
+                          {t('版本说明')}：{versionNote(plan.item, plan.value.version, plan.value.changes)}
                         </p>
                       )}
                       <p>
@@ -501,7 +523,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                       </h4>
                       <p>{t('正文可复制到任务中。')}</p>
                       <pre tabIndex={0}>{document.content}</pre>
-                      <button type="button" className="sa-btn" onClick={() => void copy()}>
+                      <button type="button" className="sa-btn" disabled={busy} onClick={copy}>
                         {t('复制正文')}
                       </button>
                     </section>

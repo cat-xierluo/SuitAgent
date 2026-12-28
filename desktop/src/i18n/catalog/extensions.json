@@ -102,6 +102,8 @@
     "掲載終了。ローカルのインストールは保持されています。"
   ],
   "来源摘要": ["Source digest", "提供元のダイジェスト"],
+  "初版练习": ["Initial exercise", "練習の初版"],
+  "补充草稿区分": ["List drafts separately", "下書きを別に記載"],
   "材料清点练习": ["Materials checklist practice", "資料確認の練習"],
   "来件接口示例": ["Incoming items interface example", "受信インターフェースのサンプル"],
   "清点组合示例": ["Checklist bundle example", "資料確認セットのサンプル"],

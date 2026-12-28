@@ -231,6 +231,11 @@ void (async () => {
     }
     await click('.st-author-link', 'github.com/cat-xierluo')
     const restartedSettings = (await api('settings.sidebar.get')).hidden.includes('calendar')
+    const languageControl = '[data-testid="language"]'
+    const setUi = async (lang) => {
+      await input(languageControl, lang)
+      await wait(() => document.documentElement.lang === lang, '界面切换 ' + lang)
+    }
     const skillId = 'demo-intake-check'
     const skillRow = '[data-extension-id="demo-intake-check"]'
     const skillState = async () => (await api('extensions.list')).items.find((e) => e.id === skillId)
@@ -247,6 +252,23 @@ void (async () => {
         plan.getBoundingClientRect().width > 200 && plan.scrollWidth <= plan.clientWidth + 1,
         '预览和摘要未横向溢出',
       )
+      if (action === 'update' || action === 'rollback') {
+        for (const [lang, first, next] of [
+          ['en-US', 'Initial exercise', 'List drafts separately'],
+          ['ja-JP', '練習の初版', '下書きを別に記載'],
+        ]) {
+          await setUi(lang)
+          const notes = (await find('.ext-plan', first)).innerText
+          checked(
+            notes.includes(next) &&
+              !notes.includes('补充草稿区分') &&
+              !notes.includes('初版练习') &&
+              notes.indexOf(first) < notes.indexOf(next) === (action === 'update'),
+            lang + ' 新旧版本说明与实际变更方向一致',
+          )
+        }
+        await setUi('zh-CN')
+      }
       await click('[data-ext-action="confirm"]')
       await wait(() => !all('.ext-plan').length && !!all('.ext[aria-busy=false]')[0], '等待技能状态落盘')
       checked(!all('.ext-error').length, '技能操作完成 ' + action)
@@ -286,6 +308,30 @@ void (async () => {
       await extAction('enable', '0.1.0')
       await click('[data-ext-action="use"]')
       checked(!(await find('.ext-document', '按清单逐项比对')).innerText.includes('草稿另列'), '旧版正文')
+      const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+      const copies = []
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (text) => copies.push(text) },
+      })
+      try {
+        await click('.ext-document button', '复制正文')
+        await find('.ext [role=status]', '正文已复制')
+        checked(
+          copies.length === 1 && copies[0] === (await api('extensions.use', { id: skillId })).content,
+          '核对成功后只复制原文',
+        )
+        const external = await api('extensions.plan', { id: skillId, action: 'disable' })
+        await api('extensions.apply', { token: external.token })
+        await click('.ext-document button', '复制正文')
+        await find('.ext-error', '技能已停用')
+        checked(copies.length === 1 && !all('.ext-document').length, '另一个入口停用后清除预览且拒绝复制')
+        const resume = await api('extensions.plan', { id: skillId, action: 'enable' })
+        await api('extensions.apply', { token: resume.token })
+      } finally {
+        if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+        else delete navigator.clipboard
+      }
       await click('.ext-header button', '刷新本机目录')
       await click('.ext-tabs button', '可更新')
       await click(skillRow)
@@ -380,11 +426,6 @@ void (async () => {
         ),
       '收纳图钉有独立热区且不占用标题列',
     )
-    const languageControl = '[data-testid="language"]'
-    const setUi = async (lang) => {
-      await input(languageControl, lang)
-      await wait(() => document.documentElement.lang === lang, '界面切换 ' + lang)
-    }
     await setUi('en-US')
     checked(
       (await find('.st-licenses strong')).innerText === 'Personal Use License' &&

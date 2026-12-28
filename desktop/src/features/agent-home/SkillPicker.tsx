@@ -3,7 +3,7 @@ import { t } from '../../i18n'
 import { errorText } from '../../model'
 import type { Execute } from '../../types'
 
-import { itemName, itemSummary, type Catalog, type Item, type Content } from '../extensions'
+import { checkPreview, itemName, itemSummary, type Catalog, type Item, type Content } from '../extensions'
 
 type Preview = { catalog: Catalog; item: Item; content: Content }
 
@@ -90,29 +90,12 @@ export default function SkillPicker({
     setLoading(true)
     setMessage('')
     try {
-      const fresh = await execute<Catalog>('extensions.list', {})
-      const item = fresh.items.find(
-        (x) => x.id === preview.item.id && x.kind === 'skill' && x.enabled && (demo || !x.example),
-      )
-      if (
-        !item ||
-        item.installed !== preview.content.version ||
-        fresh.source !== preview.catalog.source ||
-        fresh.serial !== preview.catalog.serial ||
-        fresh.origin !== preview.catalog.origin ||
-        fresh.commit !== preview.catalog.commit ||
-        fresh.expired !== preview.catalog.expired
-      )
-        throw new Error(t('技能已停用或版本已变化，请重新选择。'))
-      const content = await execute<Content>('extensions.use', { id: item.id })
-      if (
-        content.id !== preview.content.id ||
-        content.version !== preview.content.version ||
-        content.name !== preview.content.name ||
-        content.sha256 !== preview.content.sha256 ||
-        content.content !== preview.content.content
-      )
-        throw new Error(t('技能已停用或版本已变化，请重新选择。'))
+      try {
+        await checkPreview(execute, demo, preview)
+      } catch (error) {
+        if (generation.current === seq) setPreview(undefined)
+        throw error
+      }
       if (generation.current !== seq) return
       const text = format(preview)
       if (action === 'append') {

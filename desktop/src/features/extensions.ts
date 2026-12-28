@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import type { Execute } from '../types'
 
 type Entry = {
   id: string
@@ -67,4 +68,45 @@ export function itemSummary(item: Item): string {
     'demo-intake-kit': '模拟清点组合，仅供查看，不运行插件。',
   }
   return summaries[item.id] ? t(summaries[item.id]) : item.summary
+}
+
+// Translate only the exact release notes shipped in the signed exercise.
+// All other notes, including later revisions, remain verbatim.
+export function versionNote(item: Item, version: string | null, notes: string | null): string {
+  if (item.example && item.id === 'demo-intake-check') {
+    if (version === '0.1.0' && notes === '初版练习') return t('初版练习')
+    if (version === '0.1.1' && notes === '补充草稿区分') return t('补充草稿区分')
+  }
+  return notes || '—'
+}
+
+export async function checkPreview(
+  execute: Execute,
+  demo: boolean,
+  preview: { catalog: Catalog; item: Item; content: Content },
+) {
+  const fresh = await execute<Catalog>('extensions.list', {})
+  const item = fresh.items.find(
+    (x) => x.id === preview.item.id && x.kind === 'skill' && x.enabled && (demo || !x.example),
+  )
+  if (
+    !item ||
+    item.installed !== preview.content.version ||
+    fresh.source !== preview.catalog.source ||
+    fresh.serial !== preview.catalog.serial ||
+    fresh.origin !== preview.catalog.origin ||
+    fresh.commit !== preview.catalog.commit ||
+    fresh.expired !== preview.catalog.expired
+  )
+    throw new Error(t('技能已停用或版本已变化，请重新选择。'))
+  const content = await execute<Content>('extensions.use', { id: item.id })
+  if (
+    content.id !== preview.content.id ||
+    content.version !== preview.content.version ||
+    content.name !== preview.content.name ||
+    content.sha256 !== preview.content.sha256 ||
+    content.content !== preview.content.content
+  )
+    throw new Error(t('技能已停用或版本已变化，请重新选择。'))
+  return content
 }
