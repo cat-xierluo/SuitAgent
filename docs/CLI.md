@@ -81,6 +81,8 @@ v1 目录在 0.7 的基础上增加 18 项，共 118 项。运行 `suitagent sch
 | 委托管理 → 交给外部助理 | 演示区本人先核案卷及程序，`handoff.create` 传 `id,branchId,revision,attachments,label,hours,service,bindingRevision`。专用凭证只返回一次，按案用 `handoff.list` 查看，`handoff.revoke` 传 `id` 和 `grantId`。具体启动方式见[受限演练](EXTERNAL.md#从一张核对单演练) |
 | 工作稿 → 交助理核对选段 | `agent.assign` 扩充可选 `correction`，配合 `agent.correction.rebind`、`agent.correction.inspect` 和 `agent.correction.record` 使用，见下文 |
 
+回传仅接受可稳定读取的普通文件；符号链接、非普通文件、读取期间变化及同一日历中重复的 METHOD 均拒绝，不改变原安排或待核列表。
+
 ### 验证一段改稿
 
 1. 用 `file.read` 核对已保存 DOCX 及其版本。交办给 `research`，把单段内可唯一定位的原文放入 `correction:{path,version,quote}`，把所据 PDF 的相对路径、版本和从 1 开始的物理页放进 `reference:{path,version,page}`。不用接力任务。交办之后的命令都传同案的 `id,taskId,revision`，每次取最新任务修订。

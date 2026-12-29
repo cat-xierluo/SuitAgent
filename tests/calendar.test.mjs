@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
-import { client } from './support.mjs'
+import { client, cli } from './support.mjs'
+import { spawnSync } from 'node:child_process'
 
 // Fixed UTC examples below assert the literal timestamps. The Shanghai test
 // separately covers offsets and a time zone change between import and review.
@@ -82,6 +83,75 @@ test('offline calendar exchange protects privacy, revisions, decisions and old m
   req('calendar.exchange.import', { path: newer }, undefined, true)
   assert.equal(req('calendar.list').find((e) => e.id === other.id).notes, '秘密备注')
 })
+
+test('calendar exchange rejects contradictory or repeated methods without importing anything', (t) => {
+  const { req, home } = client(t)
+  const saved = req('calendar.save', {
+    requestId: 'method-create',
+    revision: 0,
+    title: '虚构预约',
+    kind: '咨询',
+    matterId: '',
+    branchId: '',
+    start: '2027-01-05T09:00',
+    end: '2027-01-05T10:00',
+    notes: '',
+    remindAt: '',
+  })
+  const basePath = join(home, 'method-base.ics')
+  req('calendar.exchange.export', {
+    items: [{ id: saved.id, revision: saved.revision }],
+    includeTitle: false,
+    path: basePath,
+  })
+  const update = readFileSync(basePath, 'utf8')
+    .replace('SEQUENCE:0', 'SEQUENCE:1')
+    .replace('DTSTART:20270105T090000Z', 'DTSTART:20270106T090000Z')
+    .replace('DTEND:20270105T100000Z', 'DTEND:20270106T100000Z')
+  const input = join(home, 'method-incoming.ics')
+  for (const methods of ['METHOD:CANCEL\r\nMETHOD:PUBLISH', 'METHOD:REQUEST\r\nMETHOD:REQUEST']) {
+    writeFileSync(input, update.replace('BEGIN:VEVENT', methods + '\r\nBEGIN:VEVENT'))
+    req('calendar.exchange.import', { path: input }, undefined, true)
+    assert.equal(req('calendar.exchange.list').length, 0)
+    assert.deepEqual(
+      req('calendar.list').find((e) => e.id === saved.id),
+      saved,
+    )
+  }
+  writeFileSync(input, update.replace('BEGIN:VEVENT', 'METHOD:PUBLISH\r\nBEGIN:VEVENT'))
+  assert.equal(req('calendar.exchange.import', { path: input }).added, 1)
+})
+
+test(
+  'calendar exchange rejects FIFOs and symbolic links without blocking the writer',
+  {
+    skip: process.platform === 'win32',
+  },
+  (t) => {
+    const { req, home } = client(t)
+    const before = req('calendar.list')
+    const fifo = join(home, 'blocked.ics')
+    const mk = spawnSync('mkfifo', [fifo], { encoding: 'utf8' })
+    assert.ifError(mk.error)
+    assert.equal(mk.status, 0, mk.stderr)
+    const env = { ...process.env, SUITAGENT_HOME: home }
+    delete env.SUITAGENT_GRANT
+    const blocked = spawnSync(cli, ['--demo', 'calendar.exchange.import', JSON.stringify({ path: fifo })], {
+      env,
+      encoding: 'utf8',
+      timeout: 4000,
+    })
+    assert.ifError(blocked.error)
+    assert.equal(blocked.status, 2, blocked.stderr)
+    assert.equal(blocked.stdout, '')
+    assert.match(JSON.parse(blocked.stderr).error, /普通日历文件/)
+    const link = join(home, 'symbolic.ics')
+    symlinkSync(fifo, link)
+    req('calendar.exchange.import', { path: link }, undefined, true)
+    assert.deepEqual(req('calendar.list'), before)
+    assert.equal(req('calendar.exchange.list').length, 0)
+  },
+)
 
 test('stale changes and unsupported calendar syntax do not alter events', (t) => {
   const { req, home } = client(t)
