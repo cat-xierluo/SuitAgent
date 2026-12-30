@@ -272,6 +272,11 @@ const words = {
     'This case has an unconfirmed receipt for the same source or a potentially identical destination. Check the original request; this attempt was not sent.',
     'この案件には同じ出所または同じ可能性のある保存先の未確認の受領があります。元の要求を確認してください。今回は送信していません。',
   ],
+  priorRejected: [
+    '本案有相关拒绝回执；请查询本案收件记录并人工核对收件目录（可能有未完成文件）。本次未发送，请勿重发。',
+    'This case has a related rejected receipt. Check the case receipts and manually inspect the intake folder for possible incomplete files. This attempt was not sent; do not resend.',
+    'この案件には関連する拒否記録があります。案件の受領記録と受領フォルダ（未完了ファイルが残る可能性）を手動で確認してください。今回は送信していません。再送しないでください。',
+  ],
   priorDuplicate: [
     '本案有相同版本的收件记录，请先核对历史和当前文件；本次未发送。',
     'This case has a receipt for the same version. Check its history and current file; this attempt was not sent.',
@@ -291,6 +296,11 @@ const words = {
     '已记录当时结果，当前文件须另核',
     'Historical result recorded; check the current file separately',
     '当時の結果を記録済みです。現在のファイルは別途確認',
+  ],
+  historyRejected: [
+    '已记录拒绝，当前文件状态须人工另核（可能有未完成文件）',
+    'Rejection recorded; manually check the current file for possible incomplete data',
+    '拒否結果を記録済みです。未完了ファイルの可能性があるため、現状を手動で確認してください',
   ],
   receiptPending: [
     '本次结果仍未明，请核对原案，不要重发。',
@@ -554,6 +564,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
     let persisted = false
     let blockedPrior = false
     let blockedDuplicate = false
+    let blockedRejected = false
     let checkingHistory = false
     try {
       // Do not issue any file write unless the exact user-confirmed snapshot survives reread.
@@ -590,13 +601,14 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         prior.intakeProtocol !== 1 ||
         prior.state !== 'check' ||
         typeof prior.blocked !== 'boolean' ||
-        (prior.blocked && !['pending', 'duplicate'].includes(prior.reason ?? '')) ||
+        (prior.blocked && !['pending', 'rejected', 'duplicate'].includes(prior.reason ?? '')) ||
         (!prior.blocked && prior.reason != null)
       )
         throw Error('receipt history unavailable')
       if (prior.blocked) {
         blockedPrior = prior.reason === 'pending'
         blockedDuplicate = prior.reason === 'duplicate'
+        blockedRejected = prior.reason === 'rejected'
         throw Error('prior intake requires review')
       }
       checkingHistory = false
@@ -642,13 +654,15 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         setMessage(
           blockedPrior
             ? tr('priorPending')
-            : blockedDuplicate
-              ? tr('priorDuplicate')
-              : checkingHistory
-                ? tr('historyUnavailable')
-                : !sent || notIssued(e)
-                  ? tr('unavailable')
-                  : tr('uncertain'),
+            : blockedRejected
+              ? tr('priorRejected')
+              : blockedDuplicate
+                ? tr('priorDuplicate')
+                : checkingHistory
+                  ? tr('historyUnavailable')
+                  : !sent || notIssued(e)
+                    ? tr('unavailable')
+                    : tr('uncertain'),
         )
       }
     } finally {
@@ -836,7 +850,13 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
           {history.rows.map((r) => (
             <p key={r.requestId}>
               {r.intent.expected[0].source} · {r.intent.expected[0].version} · {r.requestId} ·{' '}
-              {tr(r.state === 'completed' ? 'historyCompleted' : 'historyPending')}{' '}
+              {tr(
+                r.state === 'completed'
+                  ? r.result?.rejected.length
+                    ? 'historyRejected'
+                    : 'historyCompleted'
+                  : 'historyPending',
+              )}{' '}
               {r.result?.saved
                 .map((x) => x.path + ' · ' + tr(x.created ? 'receiptCreated' : 'receiptKept'))
                 .join('；')}{' '}

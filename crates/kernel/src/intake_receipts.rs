@@ -197,7 +197,8 @@ mod filename_tests {
         assert_eq!(filename_key("FILE.txt"), filename_key("file.txt"));
         assert_eq!(filename_key("é.txt"), None);
         let vectors: Vec<(String, String, bool)> =
-            serde_json::from_str(include_str!("../../../tests/case-intake/kana-vectors.json")).unwrap();
+            serde_json::from_str(include_str!("../../../tests/case-intake/kana-vectors.json"))
+                .unwrap();
         for (a, b, equal) in vectors {
             for (left, right) in [(&a, &b), (&b, &a)] {
                 let l = filename_key(&format!("{left}資料.txt")).unwrap();
@@ -232,6 +233,7 @@ fn conflict(
             Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
         })
         .map_err(error)?;
+    let mut blocker = None;
     for row in rows {
         let (raw, result) = row.map_err(error)?;
         let prior: Value = serde_json::from_str(&raw).map_err(error)?;
@@ -243,8 +245,8 @@ fn conflict(
         let old_source = field(item, "source")?;
         let old_name = field(item, "name")?;
         let old_version = field(item, "version")?;
-        let unresolved = match result {
-            None => true,
+        let prior_reason = match result {
+            None => Some("pending"),
             Some(raw) => {
                 let receipt: Value = serde_json::from_str(&raw).map_err(error)?;
                 let saved = receipt["saved"].as_array().ok_or("收件记录结果无效")?;
@@ -260,17 +262,19 @@ fn conflict(
                     {
                         return Err("收件记录结果无效".into());
                     }
-                    false
+                    None
                 } else {
                     let r = &rejected[0];
                     if r["name"] != old_name || r["reason"].as_str().is_none_or(str::is_empty) {
                         return Err("收件记录结果无效".into());
                     }
-                    true
+                    // A rejected copy can leave a partial file. Keep the blocker;
+                    // distinguish its recorded outcome from an unknown write.
+                    Some("rejected")
                 }
             }
         };
-        if unresolved
+        if prior_reason.is_some()
             && (old_source == new_source
                 || match (filename_key(old_name), filename_key(new_name)) {
                     (Some(a), Some(b)) => a == b,
@@ -278,16 +282,23 @@ fn conflict(
                 }
                 || old_version == new_version)
         {
-            return Ok(Some("pending"));
+            if prior_reason == Some("pending") {
+                return Ok(prior_reason);
+            }
+            blocker = prior_reason;
         }
-        if !unresolved
+        if prior_reason.is_none()
             && old_version == new_version
             && old_name.to_lowercase() != new_name.to_lowercase()
         {
-            return Ok(Some("duplicate"));
+            // A recorded rejection requires review even if another receipt is a
+            // known duplicate. A genuinely unknown result takes precedence.
+            if blocker.is_none() {
+                blocker = Some("duplicate");
+            }
         }
     }
-    Ok(None)
+    Ok(blocker)
 }
 pub(crate) fn status(root: &Path, p: &Value) -> Reply {
     let matter = field(p, "id")?;
@@ -408,6 +419,9 @@ pub(crate) fn run(root: &Path, m: &Value, p: &Value) -> Reply {
     }
     match conflict(root, &c, m_id, &expected["expected"][0])? {
         Some("pending") => return Err("同案来源或目标可能与未明收件重合，请先核对原请求".into()),
+        Some("rejected") => {
+            return Err("本案有相关拒绝回执，仍须人工核对历史与当前文件，本次未执行收件".into())
+        }
         Some("duplicate") => return Err("本案有相同版本的收件记录，请先核对历史和当前文件".into()),
         Some(_) => return Err("收件记录无法核对".into()),
         None => (),

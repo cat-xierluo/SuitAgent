@@ -85,7 +85,9 @@ Object.defineProperty(window, 'localStorage', {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { Catalog, WorkspaceScope, setLanguage } = await import(pathToFileURL(process.env.CASE_INTAKE_BUNDLE).href)
+const { Catalog, WorkspaceScope, setLanguage } = await import(
+  pathToFileURL(process.env.CASE_INTAKE_BUNDLE).href
+)
 let i = 0,
   active = true,
   picked = null,
@@ -390,6 +392,59 @@ assert(text().includes('有文件未能收取'))
 assert(!text().includes('本机保留了本次确认信息'))
 assert.equal(readFileSync(path(a, '竞争.txt'), 'utf8'), '原件')
 pass('导入后出现同名冲突真实拒绝')
+
+// A recorded rejected result remains blocked, but is not an unknown request.
+renameSync(path(a, '竞争.txt'), join(run, '已另行整理的旧文件.txt'))
+assert(!existsSync(path(a, '竞争.txt')))
+const rejectedHistory = cli(0, 'receipt.get', { requestId: 'intake-list', intakeMatterId: a.id })
+const rejectedRecord = rejectedHistory.records.find((r) => r.intent.expected[0].name === '竞争.txt')
+assert.equal(rejectedRecord.state, 'completed')
+assert.equal(rejectedRecord.result.rejected.length, 1)
+assert.equal(rejectedRecord.result.saved.length, 0)
+const rejectedPreview = cli(0, 'file.intake', { sources: [race] }).items[0]
+const check = cli(0, 'receipt.get', {
+  requestId: 'intake-check',
+  intakeMatterId: a.id,
+  intakeCandidate: rejectedPreview,
+})
+assert.equal(check.blocked, true)
+assert.equal(check.reason, 'rejected')
+for (const [lang, hint, historyHint, confirm, choose, checkHistory] of [
+  ['zh-CN', '本案有相关拒绝回执', '已记录拒绝', '确认收到本案', '选择并预览', '查询本案收件记录'],
+  [
+    'en-US',
+    'This case has a related rejected receipt',
+    'Rejection recorded',
+    'Confirm receipt into this case',
+    'Choose and preview one file',
+    'Check this case’s receipts',
+  ],
+  [
+    'ja-JP',
+    'この案件には関連する拒否記録があります',
+    '拒否結果を記録済み',
+    'この案件への受領を確認',
+    'ファイルを1件選択して確認',
+    'この案件の受領記録を確認',
+  ],
+]) {
+  await step(() => setLanguage(lang))
+  await render()
+  picked = race
+  await click(choose)
+  const n = count()
+  await click(confirm)
+  assert.equal(count(), n)
+  assert(text().includes(hint), text())
+  assert.equal(readFileSync(race, 'utf8'), '新')
+  assert(!existsSync(path(a, '竞争.txt')))
+  await click(checkHistory)
+  assert(text().includes(historyHint), text())
+}
+await step(() => setLanguage('zh-CN'))
+await render()
+pass('完成拒绝与未知回执分别显示，仍禁止重发并保留原件')
+
 await select(b.id)
 const lost = source('lost', '回执.txt', '已写')
 await preview(lost)
