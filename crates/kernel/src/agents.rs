@@ -1,6 +1,7 @@
 //! Owner-only assistant tasks. The caller holds the workspace gate throughout each call.
 use super::{error, field, ledger, Reply};
 mod correction;
+mod evidence;
 use chrono::{Local, NaiveDate, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -1053,6 +1054,9 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
     }
     if p.to_string().len() > 32_768 {
         return Err("请求内容过长，请缩小范围".into());
+    }
+    if op == "agent.evidence" {
+        return evidence::read(root, p);
     }
     let c = db(root)?;
     match op {

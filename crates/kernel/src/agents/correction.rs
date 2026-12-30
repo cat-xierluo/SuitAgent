@@ -91,7 +91,7 @@ fn preview(t: &Value, revision: u64, after: &Value, check: &Value) -> Reply {
     Ok(result)
 }
 
-fn note(v: &Value) -> Result<String, String> {
+pub(super) fn note(v: &Value) -> Result<String, String> {
     let before = &v["before"];
     let after = &v["after"];
     let reference = v["sources"]
@@ -114,7 +114,7 @@ fn note(v: &Value) -> Result<String, String> {
     Ok(summary)
 }
 
-fn recovery(c: &Connection, t: &Value, request: &str, saved: &Value) -> Reply {
+pub(super) fn recovery(c: &Connection, t: &Value, request: &str, saved: &Value) -> Reply {
     let record = saved["records"]
         .as_array()
         .and_then(|rows| rows.iter().find(|r| r["requestId"] == request))

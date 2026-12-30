@@ -38,6 +38,15 @@
     "Return the inspect stamp unchanged; pass confirm=true only after owner approval. When needsSourceConfirmation is true, acknowledgePriorSource=true may be added only if the owner explicitly confirms using the original decision alone; never add it automatically. The original request may be retried.",
     "inspect の stamp をそのまま返し、本人が承認した場合のみ confirm=true を指定します。needsSourceConfirmation が真の場合、本人が元の判断のみで確認することを明示的に認めたときに限り acknowledgePriorSource=true を追加できます。自動追加は禁止です。元のリクエストは再試行できます。"
   ],
+  "按案与任务查看历史证据": ["View historical evidence by case and task", "案件とタスクごとの履歴証拠を確認"],
+  "采用、实际改稿、导出及运行元数据证据，含各自状态和修订。": [
+    "Evidence of acceptance, actual edits, exports and run metadata, with each status and revision.",
+    "採用、実際の原稿修正、出力および実行メタデータの証拠。それぞれのステータスとリビジョンを含みます。"
+  ],
+  "仅本人。采用与改稿核对原案与历史回执；运行元数据不证明外部交付。旧导出无持久任务回执，明确未登记。runs 每页最多50项，可用 nextBeforeRevision 继续。不会重放写入或发起请求。": [
+    "Workspace owner only. Acceptance and edits are checked against the original case and historical receipts. Run metadata does not prove external delivery. Legacy exports have no persistent task receipt and are explicitly unrecorded. runs contains up to 50 entries per page; continue with nextBeforeRevision. Does not replay writes or send requests.",
+    "本人のみ利用できます。採用と原稿修正は元の案件および過去の受領記録と照合します。実行メタデータは外部への納品を証明しません。旧形式の出力には永続的なタスク受領記録がないため未登録と明示します。runs は1ページ最大50件で、nextBeforeRevision により続きへ進めます。書き込みの再実行やリクエストの送信は行いません。"
+  ],
   "将已采用的助理结果导出为文书": [
     "Export an accepted assistant result as a document",
     "採用済みのアシスタント結果を文書に出力"
