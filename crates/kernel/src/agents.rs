@@ -2,6 +2,7 @@
 use super::{error, field, ledger, Reply};
 mod correction;
 mod evidence;
+mod exports;
 use chrono::{Local, NaiveDate, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -99,7 +100,7 @@ fn db(root: &Path) -> Result<Connection, String> {
             | rusqlite::OpenFlags::SQLITE_OPEN_NOFOLLOW,
     )
     .map_err(error)?;
-    c.execute_batch("PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS correction_checks(task_id TEXT PRIMARY KEY, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS outcomes(task_id TEXT NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(task_id,revision)); CREATE TABLE IF NOT EXISTS roles(id TEXT PRIMARY KEY, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL, intent TEXT NOT NULL, data TEXT NOT NULL, reference TEXT, inherited TEXT NOT NULL); CREATE TABLE IF NOT EXISTS events(task_id TEXT NOT NULL, at TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);").map_err(error)?;
+    c.execute_batch("PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS export_receipts(request_id TEXT PRIMARY KEY, task_id TEXT NOT NULL, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS correction_checks(task_id TEXT PRIMARY KEY, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS outcomes(task_id TEXT NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(task_id,revision)); CREATE TABLE IF NOT EXISTS roles(id TEXT PRIMARY KEY, data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL, intent TEXT NOT NULL, data TEXT NOT NULL, reference TEXT, inherited TEXT NOT NULL); CREATE TABLE IF NOT EXISTS events(task_id TEXT NOT NULL, at TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);").map_err(error)?;
     for (id, name, instruction) in [
         ("manager", "案管", "梳理待办、缺口和日期"),
         ("research", "研究", "提取材料并列出争议与待核问题"),
@@ -1398,6 +1399,12 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
         }
         "agent.export" => {
             use base64::{engine::general_purpose::STANDARD, Engine};
+            let tracked = exports::request(p)?;
+            if let Some(request) = tracked {
+                if let Some(existing) = exports::replay(&c, root, p, request)? {
+                    return Ok(existing);
+                }
+            }
             let (t, m) = checked_task(&c, root, p, &["accepted"])?;
             current_parent(&c, &t)?;
             if !same_work(&c, &m, &t)? {
@@ -1428,6 +1435,9 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
             lines.extend(receipt.lines());
             lines.push(&footer);
             let bytes = super::sample_doc::working_doc(&lines)?;
+            if let Some(request) = tracked {
+                return exports::create(&c, root, &m, &t, p, request, &bytes);
+            }
             // doc.create always uses exclusive creation and rejects links or paths outside the matter.
             suitagent_editor::execute(
                 root,

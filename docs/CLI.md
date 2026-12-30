@@ -160,9 +160,9 @@ suitagent --demo agent.review '{"id":"案卷ID","taskId":"任务ID","revision":2
 | `agent.assign` | 案管 `manager`、研究 `research`、文书 `writer` 各发一单。建议带 `expectedMatterRevision` 核对交办时的案卷修订。可附一份 `reference`，单案相对路径与摘要来自 `library.scan`，PDF 指定物理页，省略默认第一页。可给 `parentId` 接续同案同程序已有结果 |
 | `agent.run` | 待执行或已退回任务可运行内置规则。复读来源后生成待本人核对的材料摘录、行动清单或文书提纲。受限于可提取正文，未调用法律数据库 |
 | `agent.review` | `accept` 采用，`return` 带 `feedback` 退回，`cancel` 取消。变更过的案情或版本须重跑，变更过的上游成果须重新交接 |
-| `agent.export` | 使用已采用任务的 `id, taskId, revision, path`，在原卷内新建 DOCX。路径为卷内相对路径，核对采用回执、原件和新文件名，拒绝覆盖旧稿 |
+| `agent.export` | 使用已采用任务的 `id, taskId, revision, path`，在原卷内新建 DOCX。路径为卷内相对路径，核对采用回执、原件和新文件名，拒绝覆盖旧稿；可选 requestId + confirmed=true 登记本人导出意图，完成后保存文件身份与摘要。相同请求号重试只读回执；中断或文件变化待人工核对，不重建。旧调用无登记 |
 | `agent.history` | 以 `id, taskId` 读事件与最近 50 次产出。退回不覆盖旧结果 |
-| `agent.evidence` | 以 `id, taskId` 查询采用、实际改稿、导出及运行元数据。仅本人；采用、改稿核对原案及持久回执，历史登记与当前文件状态分开显示；原任务无证时不猜测文件归属。旧导出尚无持久任务回执，明确标记 `unrecorded`（不等于从未导出）；连接元数据不证明外部交付。运行元数据每页最多50条，用返回的 `runs.nextBeforeRevision` 作为下一次 `beforeRevision`，直到 null。 |
+| `agent.evidence` | 以 `id, taskId` 查询采用、实际改稿、导出及运行元数据。仅本人；采用、改稿核对原案及持久回执，历史登记与当前文件状态分开显示；原任务无证时不猜测文件归属。旧导出无持久任务回执，明确标记 `unrecorded`（不等于从未导出）；新登记导出单独列出请求、任务修订、采用记录、内部文件身份和摘要；`recordStatus: pending` 只说明意图已经记录，摘要为预期值，并不证明文件存在。已确认的历史回执即使当前文件移走、被替换或外改仍保留，`status: needs_review` 不可视为已核验。任务库与文件系统并非一个原子事务，待核不能自动重建或升级为已确认；不代表外部交付或律师复核。Windows 原生与断电场景另需验收；连接元数据不证明外部交付。运行元数据每页最多50条，用返回的 `runs.nextBeforeRevision` 作为下一次 `beforeRevision`，直到 null。 |
 | `agent.models`、`agent.preview` | 主动读取本机 Ollama 模型名和版本。用 `id, taskId, revision` 本地预览 `system`、`prompt`、来源及 `sourceStamp`。预览不会把文字发给模型 |
 | `agent.generate` | 同一任务及修订，另传已核对的 `model, modelDigest, sourceStamp, confirm: true`。模型版本来自 `digests[model]`。等待期间可继续改案，回写前重核原任务与输入。错误时保留原任务 |
 
