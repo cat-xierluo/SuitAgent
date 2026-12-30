@@ -123,6 +123,8 @@ async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) 
             | "agent.generate"
             | "connection.generate"
             | "connection.test"
+            | "connection.version"
+            | "connection.update.inspect"
             | "connection.models"
             | "connection.save"
             | "connection.remove"
@@ -234,6 +236,8 @@ async fn connection_scoped(
     let pending = matches!(
         op.as_str(),
         "connection.test"
+            | "connection.version"
+            | "connection.update.inspect"
             | "connection.generate"
             | "connection.models"
             | "connection.save"

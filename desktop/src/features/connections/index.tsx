@@ -6,6 +6,7 @@ import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
+import { RuntimeVersionCard } from './RuntimeVersionCard'
 import { connectionLabel, connectionLabelConflict } from './displayLabel'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
@@ -932,6 +933,23 @@ export default function ConnectionsPage({
                         }[localStatus(p)],
                       )}
                     </div>
+                  )}
+                  {p.kind === 'harness' && (
+                    <RuntimeVersionCard
+                      profile={p}
+                      label={label}
+                      execute={execute}
+                      scopeIdentity={scopeIdentity}
+                      active={active}
+                      available={!conflict && localStatus(p) === 'matched'}
+                      disabled={busy || routeDirty}
+                      beginBusy={beginBusy}
+                      endBusy={endBusy}
+                      onIdentityFailure={() => {
+                        shared?.invalidate(p.id)
+                        setInvalidated((old) => new Set(old).add(p.id))
+                      }}
+                    />
                   )}
                   {shared?.trialPending(p.id) !== undefined && (
                     <div className="cn-warning" role="status">

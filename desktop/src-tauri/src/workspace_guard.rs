@@ -9,6 +9,8 @@ fn allowed(op: &str) -> bool {
         "connection.list"
             | "connection.discover"
             | "connection.test"
+            | "connection.version"
+            | "connection.update.inspect"
             | "connection.inspect"
             | "connection.models"
             | "connection.save"
@@ -73,6 +75,75 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn version_reference_does_not_enable_an_updater_or_arbitrary_command() {
+        assert!(allowed("connection.version"));
+        assert!(allowed("connection.update.inspect"));
+        assert!(!allowed("connection.update.install"));
+        assert!(!allowed("connection.update.run"));
+    }
+
+    #[test]
+    fn version_reference_preserves_kernel_approval_and_profile_binding() {
+        let root = std::env::temp_dir().join(format!(
+            "workspace-version-reference-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let ws = Workspace::new(root.join("home"), false, None).unwrap();
+        let expected = ws.root.to_str().unwrap();
+        let profile = ws
+            .call(
+                &Identity::Owner,
+                "connection.save",
+                json!({
+                    "kind":"api","name":"fictional","preset":"custom","protocol":"chat",
+                    "baseUrl":"http://127.0.0.1:12345/v1","keyMode":"none","model":"fictional-model"
+                }),
+            )
+            .unwrap();
+        for op in ["connection.version", "connection.update.inspect"] {
+            for confirm in [None, Some(false)] {
+                let mut params = json!({"id":profile["id"],"revision":profile["revision"]});
+                if let Some(confirm) = confirm {
+                    params["confirm"] = json!(confirm);
+                }
+                let error = call(&ws, false, expected, op, params).unwrap_err();
+                assert!(error.contains("本人确认"), "{op}: {error}");
+            }
+            for (id, revision) in [
+                (json!("fictional-other"), profile["revision"].clone()),
+                (
+                    profile["id"].clone(),
+                    json!(profile["revision"].as_u64().unwrap() + 1),
+                ),
+            ] {
+                let error = call(
+                    &ws,
+                    false,
+                    expected,
+                    op,
+                    json!({"id":id,"revision":revision,"confirm":true}),
+                )
+                .unwrap_err();
+                assert!(error.contains("连接已修改或移除"), "{op}: {error}");
+            }
+            let error = call(
+                &ws,
+                false,
+                expected,
+                op,
+                json!({
+                    "id":profile["id"],"revision":profile["revision"],"confirm":true
+                }),
+            )
+            .unwrap_err();
+            assert!(error.contains("本机助理"), "{op}: {error}");
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn wrong_root_and_mode_reject_before_business_call() {
         let root = std::env::temp_dir().join(format!(
             "workspace-guard-{}-{:?}",
@@ -87,6 +158,8 @@ mod tests {
             "connection.list",
             "connection.discover",
             "connection.test",
+            "connection.version",
+            "connection.update.inspect",
             "connection.preview",
             "connection.generate",
             "connection.dismiss",
@@ -133,6 +206,8 @@ mod tests {
             "connection.list",
             "connection.discover",
             "connection.test",
+            "connection.version",
+            "connection.update.inspect",
             "connection.preview",
             "connection.generate",
             "connection.dismiss",

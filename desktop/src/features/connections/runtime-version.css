@@ -1,0 +1,23 @@
+.cn-version-card {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dm-edge);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cn-version-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.cn-version-card p {
+  margin: 5px 0;
+}
+.cn-version-source {
+  overflow-wrap: anywhere;
+}
+.cn-version-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
