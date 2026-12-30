@@ -45,15 +45,43 @@ fn allowed(op: &str) -> bool {
     )
 }
 
+// Desktop calls the linked workspace kernel directly, not an external CLI.
+// Its bundled command catalog is compiled from that same source tree. A
+// desktop build with only the older evidence reader must never silently
+// fall through to the legacy export while claiming a durable receipt.
+fn bound_export_contract() -> bool {
+    let Ok(catalog) = serde_json::from_str::<Value>(include_str!("../../../sdk/commands.v1.json"))
+    else {
+        return false;
+    };
+    suitagent_kernel::is_operation("agent.evidence")
+        && suitagent_kernel::is_operation("agent.export")
+        && catalog["agent.evidence"]["effect"] == "read"
+        && catalog["agent.export"]["effect"] == "export"
+        && catalog["agent.export"]["optional"]
+            .as_array()
+            .is_some_and(|options| {
+                options.iter().any(|v| v == "requestId") && options.iter().any(|v| v == "confirmed")
+            })
+}
+
 pub(crate) fn call(ws: &Workspace, demo: bool, expected: &str, op: &str, params: Value) -> Reply {
     if expected.is_empty() || ws.demo != demo || ws.root.to_str() != Some(expected) {
         return Err("工作区来源不匹配，请重新核对；操作未执行。".into());
     }
     if op == "scope.probe" {
-        return Ok(serde_json::json!({"protocol": 1}));
+        return Ok(
+            serde_json::json!({"protocol": 1, "agentExportReceipts": if bound_export_contract() {1} else {0}}),
+        );
     }
     if !allowed(op) {
         return Err("此工作区操作不受支持。".into());
+    }
+    if op == "agent.export"
+        && (params.get("requestId").is_some() || params.get("confirmed").is_some())
+        && (!bound_export_contract() || params["confirmed"] != true)
+    {
+        return Err("本版不支持已确认的持久导出登记，未创建文件。".into());
     }
     ws.call(&Identity::Owner, op, params)
 }
@@ -220,6 +248,57 @@ mod tests {
         )
         .is_err());
         assert!(call(&ws, false, expected, "agent.evidence.extra", args).is_err());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn export_contract_is_bound_to_linked_kernel_and_legacy_is_preserved() {
+        let root = std::env::temp_dir().join(format!(
+            "workspace-export-contract-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let ws = Workspace::new(root.join("home"), false, None).unwrap();
+        let expected = ws.root.to_str().unwrap();
+        let marker = call(&ws, false, expected, "scope.probe", json!({})).unwrap();
+        assert_eq!(
+            marker["agentExportReceipts"],
+            if bound_export_contract() { 1 } else { 0 }
+        );
+        let m = ws.call(&Identity::Owner,"matter.create",json!({"name":"虚构案","kind":"非诉","client":"虚构甲","branchName":"咨询","requestId":"create"})).unwrap();
+        let task = ws.call(&Identity::Owner,"agent.assign",json!({"id":m["id"],"branchId":m["branches"][0]["id"],"roleId":"manager","prompt":"虚构任务","requestId":"assign"})).unwrap();
+        let task = ws
+            .call(
+                &Identity::Owner,
+                "agent.run",
+                json!({"id":m["id"],"taskId":task["taskId"],"revision":task["revision"]}),
+            )
+            .unwrap();
+        let task = ws.call(&Identity::Owner,"agent.review",json!({"id":m["id"],"taskId":task["taskId"],"revision":task["revision"],"action":"accept"})).unwrap();
+        let path = std::path::Path::new(m["path"].as_str().unwrap());
+        let args = json!({"id":m["id"],"taskId":task["taskId"],"revision":task["revision"],"path":"fictional-bound.docx","requestId":"fictional-bound","confirmed":true});
+        let mut no_confirm = args.clone();
+        no_confirm["confirmed"] = json!(false);
+        assert!(call(&ws, false, expected, "agent.export", no_confirm).is_err());
+        assert!(!path.join("fictional-bound.docx").exists());
+        let result = call(&ws, false, expected, "agent.export", args.clone());
+        if bound_export_contract() {
+            let result = result.unwrap();
+            assert_eq!(result["recordStatus"], "confirmed");
+            assert_eq!(result["status"], "recorded");
+            assert_eq!(result["requestId"], "fictional-bound");
+            assert!(path.join("fictional-bound.docx").exists());
+            assert_eq!(
+                call(&ws, false, expected, "agent.export", args).unwrap(),
+                result
+            );
+        } else {
+            assert!(result.is_err());
+            assert!(!path.join("fictional-bound.docx").exists());
+        }
+        assert!(call(&ws,false,expected,"agent.export",json!({"id":m["id"],"taskId":task["taskId"],"revision":task["revision"],"path":"fictional-legacy.docx"})).is_ok());
+        assert!(path.join("fictional-legacy.docx").exists());
         let _ = std::fs::remove_dir_all(root);
     }
 
