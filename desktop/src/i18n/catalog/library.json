@@ -378,6 +378,10 @@
     "Some files may not have been searched. {n} skipped.",
     "一部のファイルは検索されていない可能性があります。{n}件をスキップしました。"
   ],
+  "只搜索可提取的文字，图片内文字可能未检索。": [
+    "Only extractable text is searched; text in images may not be searched.",
+    "検索対象は抽出可能な文字のみです。画像内の文字は検索されない場合があります。"
+  ],
   "重复": ["Duplicates", "重複"],
   "重复材料": ["Duplicate materials", "重複資料"],
   "重新扫描": ["Rescan", "再スキャン"],

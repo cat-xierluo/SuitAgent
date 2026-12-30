@@ -1085,9 +1085,12 @@ export default function Library({
         )}
         <div className="sr-library-scroll" ref={rowsRef}>
           {hits && (
-            <p className="sr-note">
-              {t('正在全案中检索“{query}”。结果不受目录和标签筛选限制。', { query: searched })}
-            </p>
+            <>
+              <p className="sr-note">
+                {t('正在全案中检索“{query}”。结果不受目录和标签筛选限制。', { query: searched })}
+              </p>
+              <p className="sr-note">{t('只搜索可提取的文字，图片内文字可能未检索。')}</p>
+            </>
           )}
           {error && (
             <div className="sr-error" role="alert">
