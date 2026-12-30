@@ -345,6 +345,9 @@ pub(super) fn list_pages(
     let mut capabilities = BTreeMap::new();
     let kimi_standard =
         p.kind == "api" && p.protocol == "chat" && p.base_url == "https://api.moonshot.cn/v1";
+    let gemini_standard = p.kind == "api"
+        && p.protocol == "gemini"
+        && p.base_url == "https://generativelanguage.googleapis.com/v1beta";
     let mut seen = HashSet::new();
     let mut cursors = HashSet::new();
     let mut cursor = None::<String>;
@@ -383,6 +386,10 @@ pub(super) fn list_pages(
             wire::merge_kimi_capabilities(&mut capabilities, &page)
                 .map_err(|_| "模型目录能力声明无效或矛盾，旧目录已保留。")?;
         }
+        if gemini_standard {
+            wire::merge_gemini_capabilities(&mut capabilities, &page)
+                .map_err(|_| "模型目录能力声明无效或矛盾，旧目录已保留。")?;
+        }
         for model in items {
             if seen.insert(model.clone()) {
                 ids.push(model);
@@ -402,6 +409,11 @@ pub(super) fn list_pages(
                 // a transport failure. Preserve the explicitly supplied IDs as
                 // evidence without presenting them as new selectable models.
                 ids.retain(|id| lifecycle.get(id) != Some(&wire::ModelLifecycle::Retired));
+                // Gemini may also declare methods for nonselectable models.
+                // Keep only evidence that belongs to the completed directory.
+                capabilities.retain(|id, declaration| {
+                    seen.contains(id) && declaration.generation_declaration_selectable()
+                });
                 return Ok(ModelDirectory {
                     models: ids,
                     lifecycle,

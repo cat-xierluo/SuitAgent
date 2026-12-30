@@ -57,6 +57,15 @@
 
 此信息是上次目录声明，并不证明当前联通、账号/套餐授权、价格、SuitAgent 自身支持对应输入，或任何实际推理能力。不增加新请求，不自动选模型、切换协议或访问其他平台。
 
+## 普通 Gemini API 型号声明（CLI / SDK）
+
+精确 `https://generativelanguage.googleapis.com/v1beta` 基础地址及 Gemini 协议，可在同一 `modelCapabilities` 中按官方[目录对象](https://aistudio.google.com/api-reference/models/list-models)返回：
+- `inputTokenLimit`、`outputTokenLimit`：分别声明的输入、输出 token 上限；并非 Kimi 的上下文长度。
+- `supportsThinking`：明确声明的思考能力真/假，缺失未知。
+- `generationMethods`：官方目录提供的明确方法名称，去重、规范顺序；不代表本应用支持这些操作。
+
+保持现有 `generateContent` 可选型号筛选及分页，不为仅 embedding 等被排除的型号展示声明。只识别合法 `models/{id}` 资源，不由通用网关、其他版本、模型名或套餐类推。非法或重复矛盾声明拒绝整次更新；字段与完整目录、读取时间及连接修订同次保存，换连接身份或新密钥一起清空。缺失为未知，旧资料兼容。不会迁移 API 版本或新增请求；不证明当前可调用、账号/套餐授权、价格或实际能力。
+
 ## API 地址与套餐提示（CLI / SDK）
 
 `connection.inspect` 仍仅在本地识别地址，不联网、不保存连接。已核对的精确规范化地址和协议可返回可选 `providerGuidance`：

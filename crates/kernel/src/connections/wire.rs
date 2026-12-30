@@ -181,6 +181,22 @@ pub(super) struct ModelCapabilities {
     supports_video_input: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     supports_reasoning: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    input_token_limit: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    output_token_limit: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    supports_thinking: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    generation_methods: Option<Vec<String>>,
+}
+
+impl ModelCapabilities {
+    pub(super) fn generation_declaration_selectable(&self) -> bool {
+        self.generation_methods
+            .as_ref()
+            .is_none_or(|methods| methods.iter().any(|method| method == "generateContent"))
+    }
 }
 
 fn optional_field<T>(
@@ -196,9 +212,9 @@ fn optional_field<T>(
     }
 }
 
-fn merge_declaration<T: Copy + Eq>(stored: &mut Option<T>, value: Option<T>) -> Result<(), String> {
+fn merge_declaration<T: Eq>(stored: &mut Option<T>, value: Option<T>) -> Result<(), String> {
     if let Some(next) = value {
-        if stored.is_some_and(|old| old != next) {
+        if stored.as_ref().is_some_and(|old| old != &next) {
             return Err("Conflicting model capability".into());
         }
         *stored = Some(next);
@@ -248,6 +264,88 @@ pub(super) fn merge_kimi_capabilities(
         merge_declaration(&mut declared.supports_image_input, supports_image_input)?;
         merge_declaration(&mut declared.supports_video_input, supports_video_input)?;
         merge_declaration(&mut declared.supports_reasoning, supports_reasoning)?;
+    }
+    Ok(())
+}
+
+// These limits have distinct meanings from Kimi's context length. Google
+// documents the v1beta list returned at its standard Generative Language API.
+// https://aistudio.google.com/api-reference/models/list-models
+fn positive_json_integer(value: &Value) -> Option<u64> {
+    value
+        .as_u64()
+        .filter(|n| *n > 0 && *n <= 9_007_199_254_740_991)
+}
+
+fn generation_methods(value: &Value) -> Option<Vec<String>> {
+    let items = value.as_array()?;
+    if items.len() > 64 {
+        return None;
+    }
+    let mut methods = Vec::with_capacity(items.len());
+    for item in items {
+        let method = item.as_str()?;
+        if method.is_empty()
+            || method.len() > 64
+            || !method.as_bytes()[0].is_ascii_alphabetic()
+            || !method.bytes().all(|b| b.is_ascii_alphanumeric())
+        {
+            return None;
+        }
+        methods.push(method.to_owned());
+    }
+    methods.sort_unstable();
+    methods.dedup();
+    Some(methods)
+}
+
+pub(super) fn merge_gemini_capabilities(
+    directory: &mut BTreeMap<String, ModelCapabilities>,
+    body: &Value,
+) -> Result<(), String> {
+    // A generic compatible shape is not the official models resource.
+    if body.get("data").is_some() {
+        return Ok(());
+    }
+    let Some(items) = body.get("models").and_then(Value::as_array) else {
+        return Ok(());
+    };
+    for item in items {
+        let Some(id) = item
+            .get("name")
+            .and_then(Value::as_str)
+            .and_then(|name| name.strip_prefix("models/"))
+        else {
+            continue;
+        };
+        if !model_ok(id) || id.contains(['/', ':']) || item.get("id").is_some() {
+            continue;
+        }
+        let methods = optional_field(item, "supportedGenerationMethods", generation_methods)?;
+        // Keep explicit method evidence until the complete directory is assembled
+        // to detect a contradictory duplicate even if this row is filtered out.
+        if methods.is_some() {
+            let declared = directory.entry(id.to_owned()).or_default();
+            merge_declaration(&mut declared.generation_methods, methods)?;
+        }
+        // Do not change the existing selectable-model filter or interpret limits
+        // for rows the connection cannot select.
+        if directory_model_id("gemini", item) != Some(id) {
+            continue;
+        }
+        let input_token_limit = optional_field(item, "inputTokenLimit", positive_json_integer)?;
+        let output_token_limit = optional_field(item, "outputTokenLimit", positive_json_integer)?;
+        let supports_thinking = optional_field(item, "thinking", Value::as_bool)?;
+        if input_token_limit.is_none()
+            && output_token_limit.is_none()
+            && supports_thinking.is_none()
+        {
+            continue;
+        }
+        let declared = directory.entry(id.to_owned()).or_default();
+        merge_declaration(&mut declared.input_token_limit, input_token_limit)?;
+        merge_declaration(&mut declared.output_token_limit, output_token_limit)?;
+        merge_declaration(&mut declared.supports_thinking, supports_thinking)?;
     }
     Ok(())
 }
