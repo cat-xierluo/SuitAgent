@@ -30,6 +30,7 @@ fn allowed(op: &str) -> bool {
             | "agent.run"
             | "agent.review"
             | "agent.history"
+            | "agent.evidence"
             | "agent.export"
             | "agent.models"
             | "agent.preview"
@@ -96,6 +97,7 @@ mod tests {
             "file.import",
             "agent.assign",
             "agent.list",
+            "agent.evidence",
         ] {
             assert!(call(&b, false, a_name, op, json!({})).is_err(), "{op}");
         }
@@ -178,6 +180,46 @@ mod tests {
             a_read["profiles"][0]["revision"],
             b_read["profiles"][0]["revision"]
         );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn read_task_evidence_is_scoped_to_current_case() {
+        let root = std::env::temp_dir().join(format!(
+            "workspace-evidence-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let ws = Workspace::new(root.join("home"), false, None).unwrap();
+        let expected = ws.root.to_str().unwrap();
+        let m = ws.call(&Identity::Owner, "matter.create", json!({"name":"虚构案","kind":"非诉","client":"虚构甲","branchName":"咨询","requestId":"create"})).unwrap();
+        assert!(call(
+            &ws,
+            false,
+            expected,
+            "agent.evidence",
+            json!({"id":m["id"],"taskId":"absent"})
+        )
+        .is_err());
+        assert!(!ws.root.join("agents.sqlite").exists());
+        let task = ws.call(&Identity::Owner,"agent.assign",json!({"id":m["id"],"branchId":m["branches"][0]["id"],"roleId":"manager","prompt":"虚构任务","requestId":"fictional"})).unwrap();
+        let args = json!({"id":m["id"],"taskId":task["taskId"]});
+        let e = call(&ws, false, expected, "agent.evidence", args.clone()).unwrap();
+        assert_eq!(e["id"], m["id"]);
+        assert_eq!(e["taskId"], task["taskId"]);
+        assert_eq!(e["adoption"]["status"], "unrecorded");
+        assert!(call(&ws, true, expected, "agent.evidence", args.clone()).is_err());
+        assert!(call(&ws, false, "other", "agent.evidence", args.clone()).is_err());
+        assert!(call(
+            &ws,
+            false,
+            expected,
+            "agent.evidence",
+            json!({"id":"other-case","taskId":task["taskId"]})
+        )
+        .is_err());
+        assert!(call(&ws, false, expected, "agent.evidence.extra", args).is_err());
         let _ = std::fs::remove_dir_all(root);
     }
 

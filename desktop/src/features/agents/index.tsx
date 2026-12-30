@@ -10,6 +10,7 @@ import type { ConnectionOptions } from '../connections/types'
 import './agents.css'
 import { SourceVersion, TaskOutput } from './TaskOutput'
 import { taskIdentity } from './taskIdentity'
+import { TaskEvidence } from './TaskEvidence'
 
 export type Role = {
   roleId: 'manager' | 'research' | 'writer'
@@ -202,6 +203,7 @@ export default function AgentDesk({
   const intent = useRef<Record<string, string>>(intents.current.get(workspaceKey)!)
   intent.current = intents.current.get(workspaceKey)!
   const loadSeq = useRef(0)
+  const [evidenceEpoch, setEvidenceEpoch] = useState(0)
   const targetSeq = useRef<number | undefined>(undefined)
   const targetOwner = useRef({ target, key: workspaceKey })
   if (targetOwner.current.target !== target) targetOwner.current = { target, key: workspaceKey }
@@ -249,6 +251,7 @@ export default function AgentDesk({
     setDrafts((old) => ({ ...old, [id]: { ...(old[id] ?? empty(matter)), ...patch } }))
   const load = useCallback(async () => {
     const seq = ++loadSeq.current
+    setEvidenceEpoch((epoch) => epoch + 1)
     let data: { roles: Role[]; tasks: Task[] }
     try {
       data = await execute<{ roles: Role[]; tasks: Task[] }>('agent.list', {})
@@ -1477,6 +1480,29 @@ export default function AgentDesk({
                       )}
                     </div>
                   )}
+                  {active &&
+                    shownWorkspace === workspaceKey &&
+                    selectedMatter?.writable &&
+                    !selectedMatter.error && (
+                      <TaskEvidence
+                        key={JSON.stringify([
+                          workspaceKey,
+                          task.id,
+                          task.taskId,
+                          task.revision,
+                          selectedMatter.revision,
+                          signature,
+                          evidenceEpoch,
+                        ])}
+                        binding={{
+                          id: task.id,
+                          taskId: task.taskId,
+                          taskRevision: task.revision,
+                          matterRevision: selectedMatter.revision,
+                        }}
+                        execute={execute}
+                      />
+                    )}
                   {events && (
                     <div className="ag-history">
                       <h4>{tr('任务历史')}</h4>
