@@ -75,6 +75,45 @@
     "The original has changed. Select it again from the file list and check it.",
     "原本の版が変わりました。資料一覧から選び直して確認してください。"
   ],
+  "原件版本已变化，旧定位已撤销。请打开当前版本后重新选页。": [
+    "The original has changed and the old location was cleared. Open the current version and choose the page again.",
+    "原本の版が変わり、以前の位置を解除しました。現在の版を開いてページを選び直してください。"
+  ],
+  "此引用未保存原件版本，请打开当前版本后核对。": [
+    "This reference has no saved version. Open the current version to check it.",
+    "この引用には原本の版が保存されていません。現在の版を開いて確認してください。"
+  ],
+  "打开当前版本": ["Open current version", "現在の版を開く"],
+  "在本案查找同版材料": ["Find this version in this case", "この案件で同じ版の資料を探す"],
+  "确认打开同版原页": ["Confirm and open the original page", "確認して同じ版の元のページを開く"],
+  "同版材料已变化或无法唯一核对，请重新查找。": [
+    "The match changed or could not be verified as unique. Search again.",
+    "同じ版の資料が変わったか、一件に特定できません。もう一度検索してください。"
+  ],
+  "引文缺少版本摘要": [
+    "No version digest saved for this citation",
+    "引用に版のダイジェストが保存されていません"
+  ],
+  "引文版本待核": ["Citation version needs verification", "引用の版は要確認"],
+  "版本有差异，请重核": ["Version differs; check again", "版が異なります。再確認してください"],
+  "最近读取时同版": ["Same version at last read", "直近の読み取りでは同じ版"],
+  "上次扫描时同版": ["Same version at last scan", "前回のスキャンでは同じ版"],
+  "同版材料查找不完整，请重核。": [
+    "The same-version search was incomplete. Check again.",
+    "同じ版の資料の検索が完了していません。再確認してください。"
+  ],
+  "本次查找未发现同案同版材料。": [
+    "No same-version material was found in this case.",
+    "この案件で同じ版の資料は見つかりませんでした。"
+  ],
+  "本次查找到多份同案同版材料，请逐一核对。": [
+    "Multiple same-version materials were found in this case. Check each one.",
+    "この案件で同じ版の資料が複数見つかりました。個別に確認してください。"
+  ],
+  "唯一同案同版候选，待确认 · {path}": [
+    "One same-version candidate in this case, awaiting confirmation · {path}",
+    "この案件で同じ版の候補が1件、確認待ち · {path}"
+  ],
   "原件缺失": ["Original missing", "原本なし"],
   "原位置　{path}": ["Original location　{path}", "元の場所　{path}"],
   "原标注将跟随这个版本。工作记录中的历史引用保持原样。": [
