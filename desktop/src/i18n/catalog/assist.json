@@ -1,4 +1,6 @@
 {
+  "案件标识 {case} · 任务标识 {task}": ["Case marker {case} · Task marker {task}", "案件識別 {case} · タスク識別 {task}"],
+  "无法可靠区分，请回原案核对。": ["Cannot distinguish reliably; return to the original case to check.", "確実に区別できません。元の案件に戻って確認してください。"],
   "按案交给固定岗位，结果由你复核后登记。": [
     "Assign work by case and review results before recording them.",
     "案件ごとに役割へ依頼し、結果を確認して記録します。"
