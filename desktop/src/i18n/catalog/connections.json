@@ -456,5 +456,69 @@
   "试答结果无法确认，请主动刷新检测并核对试答历史。": [
     "The test result could not be confirmed. Refresh detection and check the test history.",
     "試答結果を確認できませんでした。再検出し、試答履歴を確認してください。"
-  ]
+  ],
+  "本地文档提示": ["Local documentation guidance", "ローカル文書の案内"],
+  "文档核对日期：{date}": ["Documentation checked: {date}", "文書確認日：{date}"],
+  "模型目录": ["Model catalog", "モデル一覧"],
+  "文档说明此接口提供模型目录。": [
+    "Documentation describes a catalog on this endpoint.",
+    "文書にはこのエンドポイントのモデル一覧が記載されています。"
+  ],
+  "模型目录另有文档入口；不要自动改地址，可手填模型 ID。": [
+    "A separate catalog endpoint is documented. Do not change the address automatically; enter a model ID manually.",
+    "別の一覧エンドポイントが文書に記載されています。アドレスは自動変更せず、モデル ID を手動入力してください。"
+  ],
+  "未提供已核验目录入口，请查文档手填模型 ID。": [
+    "No verified catalog endpoint is documented; consult the source and enter a model ID manually.",
+    "確認済みの一覧エンドポイントがありません。文書を確認してモデル ID を手動入力してください。"
+  ],
+  "目录支持情况未确认，可查文档手填模型 ID。": [
+    "Catalog support is not confirmed; consult the source and enter a model ID manually.",
+    "一覧の対応状況は未確認です。文書を確認してモデル ID を手動入力できます。"
+  ],
+  "计费范围提示": ["Billing scope guidance", "課金範囲の案内"],
+  "普通 API 地址（实际费用未核）": [
+    "Standard API endpoint (actual charges not verified)",
+    "通常の API アドレス（実際の料金は未確認）"
+  ],
+  "Token Plan 地址（套餐资格未核）": [
+    "Token Plan endpoint (plan eligibility not verified)",
+    "Token Plan アドレス（プラン資格は未確認）"
+  ],
+  "Coding Plan 地址（套餐资格未核）": [
+    "Coding Plan endpoint (plan eligibility not verified)",
+    "Coding Plan アドレス（プラン資格は未確認）"
+  ],
+  "共享地址，不能确定套餐或计费方式": [
+    "Shared endpoint; plan and billing cannot be established",
+    "共用アドレスからプランや課金方式は判定できません"
+  ],
+  "网关控制，不能确定服务商或计费方式": [
+    "Gateway-controlled; provider and billing are not established",
+    "ゲートウェイ管理下で、提供元と課金方式は未確定"
+  ],
+  "适用方式": ["Runtime guidance", "利用方式の案内"],
+  "普通 API 文档，不代表账号有调用许可。": [
+    "Standard API documentation; not evidence of account permission.",
+    "通常の API 文書であり、アカウントの呼出許可を示しません。"
+  ],
+  "仅指定交互工具；不能据此认定可用于通用后端。": [
+    "Approved interactive tools only; do not infer permission for general backend use.",
+    "指定の対話ツールのみ。汎用バックエンド利用の許可を示すものではありません。"
+  ],
+  "需向厂商核实适用的工具与使用范围。": [
+    "Check permitted tools and usage scope with the vendor.",
+    "許可されるツールと利用範囲を提供元に確認してください。"
+  ],
+  "需向网关管理者核实；本机地址不保证本地计算。": [
+    "Check with the gateway operator; a local address does not guarantee local computation.",
+    "ゲートウェイ管理者に確認してください。ローカルアドレスはローカル計算を保証しません。"
+  ],
+  "账号资格、认证与实际费用均未核验；不代表可以调用或免费。": [
+    "Not verified: account eligibility, authentication, or actual charges. This does not establish callable or free access.",
+    "アカウント資格、認証、実際の料金は未確認です。呼出可能または無料を示すものではありません。"
+  ],
+  "文档说明（原文）": ["Documentation note (original language)", "文書補足（原文）"],
+  "文档来源": ["Documentation source", "文書の出典"],
+  "相关文档": ["Related documentation", "関連文書"]
 }
