@@ -120,9 +120,74 @@ impl Workspace {
         })
     }
 
+    /// An evidence inspector never initializes an uncreated CLI workspace.
+    pub fn from_env_inspection(demo: bool, custom: Option<PathBuf>) -> Result<Self, String> {
+        if demo && custom.is_some() {
+            return Err("演示与指定工作区不能同时使用".into());
+        }
+        let home = Self::data_home().ok_or("无法确定应用数据目录")?;
+        let root = custom.unwrap_or_else(|| home.join(if demo { "demo" } else { "personal" }));
+        for path in [&home, &root] {
+            if !path.is_absolute()
+                || !fs::symlink_metadata(path)
+                    .is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
+            {
+                return Err("只读回执核对须使用已初始化的工作区".into());
+            }
+        }
+        Ok(Self {
+            root: dunce::canonicalize(root).map_err(error)?,
+            home,
+            demo,
+        })
+    }
+
+    fn gate_for_inspection(&self) -> Result<Connection, String> {
+        use std::io::Read;
+        if self.demo
+            && !fs::symlink_metadata(self.root.join(".example-ready"))
+                .is_ok_and(|m| m.is_file() && !m.file_type().is_symlink())
+        {
+            return Err("只读回执核对不会初始化演示区".into());
+        }
+        for path in [
+            self.home.join("writer.sqlite"),
+            self.root.join("workspace-writer.sqlite"),
+        ] {
+            let md = fs::symlink_metadata(&path).map_err(error)?;
+            if !md.is_file() || md.file_type().is_symlink() {
+                return Err("只读回执核对须已有合法的工作区锁".into());
+            }
+            for suffix in ["-wal", "-shm", "-journal"] {
+                let mut aux = path.as_os_str().to_os_string();
+                aux.push(suffix);
+                match fs::symlink_metadata(PathBuf::from(aux)) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                    _ => return Err("工作区锁存在未确认辅助文件".into()),
+                }
+            }
+            // The ordinary unmodified writer locks may be empty SQLite files.
+            // Reject persistent WAL or an unknown nonempty lock before opening.
+            if md.len() > 0 {
+                let mut header = [0u8; 20];
+                fs::File::open(&path)
+                    .and_then(|mut f| f.read_exact(&mut header))
+                    .map_err(error)?;
+                if &header[..16] != b"SQLite format 3\0" || header[18] != 1 || header[19] != 1 {
+                    return Err("工作区锁格式或日志模式不可核验".into());
+                }
+            }
+        }
+        self.gate_mode(true)
+    }
+
     /// Keep the guard connection alive, rolling back its empty transaction on
     /// drop. A crash releases the lock without a stale PID or timeout file.
     fn gate(&self) -> Result<Connection, String> {
+        self.gate_mode(false)
+    }
+
+    fn gate_mode(&self, existing_only: bool) -> Result<Connection, String> {
         // Keep serializing clients of the same installation, and also lock the
         // canonical workspace when two installations point at the same root.
         let home_lock = self.home.join("writer.sqlite");
@@ -130,13 +195,33 @@ impl Workspace {
         if home_lock.is_symlink() || workspace_lock.is_symlink() {
             return Err("本地写入队列路径异常。".into());
         }
-        let c = Connection::open(home_lock).map_err(error)?;
-        c.busy_timeout(Duration::from_secs(20)).map_err(error)?;
-        c.execute(
-            "ATTACH DATABASE ?1 AS workspace_writer",
-            [workspace_lock.to_str().ok_or("请使用有效的工作区路径。")?],
-        )
+        let c = if existing_only {
+            Connection::open_with_flags(
+                home_lock,
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
+                    | rusqlite::OpenFlags::SQLITE_OPEN_URI
+                    | rusqlite::OpenFlags::SQLITE_OPEN_NOFOLLOW,
+            )
+        } else {
+            Connection::open(home_lock)
+        }
         .map_err(error)?;
+        c.busy_timeout(Duration::from_secs(20)).map_err(error)?;
+        let attach = if existing_only {
+            // Same attached database and immediate lock, but SQLite must not
+            // create either lock file if a path disappears after the preflight.
+            let mut uri = reqwest::Url::from_file_path(&workspace_lock)
+                .map_err(|_| "请使用有效的工作区路径。")?;
+            uri.query_pairs_mut().append_pair("mode", "rw");
+            uri.to_string()
+        } else {
+            workspace_lock
+                .to_str()
+                .ok_or("请使用有效的工作区路径。")?
+                .to_owned()
+        };
+        c.execute("ATTACH DATABASE ?1 AS workspace_writer", [attach])
+            .map_err(error)?;
         c.execute_batch("BEGIN IMMEDIATE")
             .map_err(|e| format!("本地写入队列繁忙，请用原请求号重试。{e}"))?;
         Ok(c)
@@ -171,10 +256,17 @@ impl Workspace {
         if !p.is_object() {
             return Err(CallError::new("invalid_payload", "参数必须是 JSON 对象"));
         }
-        let gate = self
-            .gate()
-            .map_err(|e| CallError::new("workspace_unavailable", e))?;
-        if self.demo {
+        let receipt_inspection = op == "calendar.proposal.decision.receipt.inspect";
+        if receipt_inspection && !matches!(who, Identity::Owner) {
+            return Err(CallError::new("access_denied", "回执核对仅限工作区本人"));
+        }
+        let gate = if receipt_inspection {
+            self.gate_for_inspection()
+        } else {
+            self.gate()
+        }
+        .map_err(|e| CallError::new("workspace_unavailable", e))?;
+        if self.demo && !receipt_inspection {
             seed::ensure(&self.root).map_err(|e| CallError::new("workspace_unavailable", e))?;
         }
         let user = access::authorize(&self.root, who, op, &p)
