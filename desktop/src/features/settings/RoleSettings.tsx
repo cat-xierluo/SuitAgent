@@ -1,48 +1,81 @@
 import { roleLabel } from '../../i18n/roles'
 import { t } from '../../i18n'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { RefreshCw, Save, Undo2, UserRound } from '../../icons'
 import type { Features } from '../../types'
 import type { Role } from '../agents'
+import { currentSavedRole, roleList, validRoleSaveReceipt } from './roleSaveReceipt'
 import './role-settings.css'
 
 type Props = Features & { active: boolean; onDirty: (dirty: boolean) => void; onSaved: () => void }
 type Draft = { base: Role; value: Role }
 type Drafts = Partial<Record<Role['roleId'], Draft>>
+type Verification = Partial<Record<Role['roleId'], 'changed' | 'unconfirmed'>>
 const changed = ({ base, value }: Draft) => base.name !== value.name || base.instruction !== value.instruction
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 export default function RoleSettings({ active, execute, notify, onDirty, onSaved }: Props) {
   const [roles, setRoles] = useState<Role[]>([])
   const [drafts, setDrafts] = useState<Drafts>({})
+  const draftsRef = useRef(drafts)
+  draftsRef.current = drafts
   const [selected, setSelected] = useState<Role['roleId'] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveErrors, setSaveErrors] = useState<Partial<Record<Role['roleId'], string>>>({})
+  const [verification, setVerification] = useState<Verification>({})
+  const [recheckErrors, setRecheckErrors] = useState<Partial<Record<Role['roleId'], string>>>({})
+  const verificationRef = useRef(verification)
+  verificationRef.current = verification
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [confirmReload, setConfirmReload] = useState(false)
   const sequence = useRef(0)
   const saving = useRef(false)
+  const executeRef = useRef(execute)
+  executeRef.current = execute
+  const mounted = useRef(true)
+  useLayoutEffect(() => {
+    mounted.current = true
+    saving.current = false
+    setBusy(false)
+    setLoading(false)
+    return () => {
+      mounted.current = false
+      sequence.current++
+      saving.current = false
+    }
+  }, [execute])
   const dirty = Object.values(drafts).some((draft) => draft && changed(draft))
   useEffect(() => onDirty(dirty || busy), [dirty, busy, onDirty])
 
   const load = useCallback(
     async (replaceId?: Role['roleId']) => {
       const seq = ++sequence.current
+      const current = () => mounted.current && executeRef.current === execute && seq === sequence.current
       setLoading(true)
       if (!replaceId) setLoadError(null)
       try {
-        const data = await execute<{ roles: Role[] }>('agent.roles', {})
-        if (seq !== sequence.current) return
-        if (replaceId && !data.roles.some((role) => role.roleId === replaceId)) {
+        const data = await execute<unknown>('agent.roles', {})
+        if (!current()) return
+        const incoming = roleList(data)
+        if (!incoming) throw new Error(t('当前岗位记录无法核对，输入已保留。'))
+        if (replaceId && !incoming.some((role) => role.roleId === replaceId)) {
           throw new Error('找不到该岗位，原有输入已保留')
         }
-        setRoles(data.roles)
+        // A reload must not discard verified historical text in favor of an older or contradictory read.
+        if (replaceId && verificationRef.current[replaceId]) {
+          const historical = draftsRef.current[replaceId]?.base
+          if (!historical || currentSavedRole(data, historical).kind === 'unconfirmed')
+            throw new Error(t('当前岗位版本仍未确认，历史输入已保留。'))
+        }
+        setRoles(incoming)
+        // Automatic loading is not permission to discard a historical saved snapshot.
+        const historical = verificationRef.current
         setDrafts((previous) => {
           const next = { ...previous }
-          for (const role of data.roles) {
+          for (const role of incoming) {
             const prior = previous[role.roleId]
-            if (role.roleId === replaceId || !prior || !changed(prior)) {
+            if (role.roleId === replaceId || (!historical[role.roleId] && (!prior || !changed(prior)))) {
               next[role.roleId] = { base: role, value: { ...role } }
             }
           }
@@ -54,13 +87,27 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
             delete next[replaceId]
             return next
           })
+          setVerification((previous) => {
+            const next = { ...previous }
+            delete next[replaceId]
+            return next
+          })
+          setRecheckErrors((previous) => {
+            const next = { ...previous }
+            delete next[replaceId]
+            return next
+          })
         }
-        setSelected((old) => old ?? data.roles[0]?.roleId ?? null)
+        setSelected((old) => old ?? incoming[0]?.roleId ?? null)
         setConfirmReload(false)
       } catch (e) {
-        if (seq === sequence.current) setLoadError(message(e))
+        if (current()) {
+          if (replaceId && verificationRef.current[replaceId]) {
+            setRecheckErrors((old) => ({ ...old, [replaceId]: message(e) }))
+          } else setLoadError(message(e))
+        }
       } finally {
-        if (seq === sequence.current) setLoading(false)
+        if (current()) setLoading(false)
       }
     },
     [execute],
@@ -72,6 +119,8 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
 
   const draft = selected ? drafts[selected] : undefined
   const saveError = selected ? saveErrors[selected] : undefined
+  const pendingVerification = selected ? verification[selected] : undefined
+  const recheckError = selected ? recheckErrors[selected] : undefined
   const current = roles.find((role) => role.roleId === selected)
   const conflict = !!draft && (!current || current.revision !== draft.base.revision)
   const update = (patch: Partial<Role>) => {
@@ -86,6 +135,7 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
       !selected ||
       !draft ||
       conflict ||
+      pendingVerification ||
       busy ||
       saving.current ||
       loading ||
@@ -94,26 +144,52 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
     )
       return
     const roleId = selected
+    const submitted = { ...draft.value }
     saving.current = true
-    ++sequence.current
+    const seq = ++sequence.current
+    const isCurrent = () => mounted.current && executeRef.current === execute && seq === sequence.current
     setBusy(true)
     try {
-      const saved = await execute<Role>('agent.role', draft.value)
-      if (saved.roleId !== roleId) throw new Error(t('找不到该岗位，原有输入已保留'))
-      setRoles((old) => old.map((role) => (role.roleId === roleId ? saved : role)))
+      const saved = await execute<unknown>('agent.role', submitted)
+      if (!isCurrent()) return
+      if (!validRoleSaveReceipt(saved, submitted)) {
+        throw new Error(t('岗位保存回执未确认，输入已保留。'))
+      }
+      let readback: ReturnType<typeof currentSavedRole> = { kind: 'unconfirmed' }
+      try {
+        readback = currentSavedRole(await execute<unknown>('agent.roles', {}), saved)
+      } catch {
+        // A valid historical write is not an unsuccessful write or proof of current state.
+      }
+      if (!isCurrent()) return
+      if (readback.kind !== 'unconfirmed') {
+        const observed = readback.role
+        setRoles((old) => old.map((role) => (role.roleId === roleId ? observed : role)))
+      }
+      // Retain the exact saved text even if another client has subsequently updated it.
       setDrafts((old) => ({ ...old, [roleId]: { base: saved, value: { ...saved } } }))
       setSaveErrors((old) => {
         const next = { ...old }
         delete next[roleId]
         return next
       })
-      notify(t('岗位已保存'), 'success')
+      const state = readback.kind
+      setVerification((old) => {
+        const next = { ...old }
+        if (state === 'confirmed') delete next[roleId]
+        else next[roleId] = state
+        return next
+      })
+      if (state === 'confirmed') notify(t('岗位已保存'), 'success')
+      else notify(t('本次岗位保存已完成，当前版本待重新核对。'), 'error')
       onSaved()
     } catch (e) {
-      setSaveErrors((old) => ({ ...old, [roleId]: message(e) }))
+      if (isCurrent()) setSaveErrors((old) => ({ ...old, [roleId]: message(e) }))
     } finally {
-      saving.current = false
-      setBusy(false)
+      if (isCurrent()) {
+        saving.current = false
+        setBusy(false)
+      }
     }
   }
 
@@ -179,7 +255,21 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
                 {t('重新载入')}
               </button>
             </div>
-            {conflict && (
+            {pendingVerification && (
+              <p className="role-settings-conflict" role="alert">
+                {t(
+                  pendingVerification === 'changed'
+                    ? '本次保存已完成，但当前岗位已更新。历史输入保留，请先重新载入。'
+                    : '本次保存已完成，当前岗位版本待核。历史输入保留，请先重新载入。',
+                )}
+              </p>
+            )}
+            {recheckError && (
+              <p className="role-settings-error" role="alert">
+                {t('重新核对失败。{error}', { error: recheckError })}
+              </p>
+            )}
+            {conflict && !pendingVerification && (
               <p className="role-settings-conflict" role="alert">
                 {t('岗位已在别处更新。当前输入仍在，请先重新载入最新岗位再编辑。')}
               </p>
@@ -216,7 +306,9 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
               />
             </label>
             <div className="role-settings-actions">
-              <span>{changed(draft) ? t('有未保存的修改') : t('已保存')}</span>
+              <span>
+                {pendingVerification ? t('当前版本待核') : changed(draft) ? t('有未保存的修改') : t('已保存')}
+              </span>
               <button
                 type="button"
                 disabled={busy || loading || !changed(draft)}
@@ -239,7 +331,14 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
               <button
                 type="button"
                 className="role-settings-primary"
-                disabled={busy || loading || conflict || !changed(draft) || !draft.value.name.trim()}
+                disabled={
+                  busy ||
+                  loading ||
+                  conflict ||
+                  !!pendingVerification ||
+                  !changed(draft) ||
+                  !draft.value.name.trim()
+                }
                 onClick={() => void save()}
               >
                 <Save size={15} />

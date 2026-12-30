@@ -307,6 +307,7 @@ export default function SettingsView(props: Props) {
               )}
               {id === 'roles' && (
                 <RoleSettings
+                  key={data.workspace}
                   execute={props.execute}
                   notify={props.notify}
                   refresh={props.refresh}
