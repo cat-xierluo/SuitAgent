@@ -12,6 +12,7 @@ import { ready } from './types'
 import { createScanGate, runtimeStatus } from './runtimeStatus'
 import { useWorkspaceScope } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
+import { observedApiTrialReceipt, validApiTrialReceipt } from './apiTrialReceipt'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
@@ -573,8 +574,7 @@ export default function ConnectionsPage({
               confirm: true,
               ...(isHarness ? { classifyTestFailure: true } : {}),
             })
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
+            if (trial !== trialVersion.current || executeRef.current !== execute) throw uncertain()
             if (!result || typeof result !== 'object' || Array.isArray(result)) throw uncertain()
             let success: Profile | undefined
             if ('testFailure' in result) {
@@ -603,16 +603,15 @@ export default function ConnectionsPage({
               )
             } else {
               if (
-                isHarness
-                  ? !validTrialReceipt(result, p, started)
-                  : result.id !== p.id || typeof result.revision !== 'number'
+                isHarness ? !validTrialReceipt(result, p, started) : !validApiTrialReceipt(result, p, started)
               )
                 throw uncertain()
               success = result
             }
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
+            if (trial !== trialVersion.current || executeRef.current !== execute) throw uncertain()
+            if (!isHarness && success && !observedApiTrialReceipt(loaded?.profiles, success))
               throw uncertain()
             if (isHarness && success) {
               const observed = loaded?.profiles.find((item) => item.id === p.id)
@@ -636,8 +635,7 @@ export default function ConnectionsPage({
                 setDiscovering(false)
               }
             }
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
+            if (trial !== trialVersion.current || executeRef.current !== execute) throw uncertain()
             if (success) {
               shared?.finishTrial(p.id, attemptId)
               setNotice(
@@ -658,13 +656,13 @@ export default function ConnectionsPage({
             setError(
               notIssued(e)
                 ? t('来源核对未通过，本次试答未发出。')
-                : isHarness && trial !== trialVersion.current
+                : trial !== trialVersion.current
                   ? t('试答结果无法确认，请主动刷新检测并核对试答历史。')
                   : message,
               isHarness ? 'trial' : 'other',
               isHarness ? p.id : undefined,
             )
-            if (isHarness && trial !== trialVersion.current) return
+            if (trial !== trialVersion.current) return
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
             if (isHarness) {
