@@ -120,11 +120,20 @@ impl Profile {
         } else {
             &self.status
         };
-        json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
+        let mut public = json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
         "preset":self.preset,"protocol":self.protocol,"baseUrl":self.base_url,"keyMode":self.key_mode,
         "hasKey":has_key,"keyState":key_state,"model":self.model,"models":self.models,"status":status,
         "verifiedAt":self.verified_at,"servedModel":self.served_model,
-        "harnessId":self.harness_id,"path":self.path,"detail":self.detail})
+        "harnessId":self.harness_id,"path":self.path,"detail":self.detail});
+        if let Some(protocol) =
+            harness::OutputProtocol::supported(self.harness().then_some(self.harness_id.as_str()))
+                .and_then(harness::OutputProtocol::explicit)
+        {
+            // A capability is derived from the compiled adapter, never from
+            // caller input, a historical test, or the installed program.
+            public["outputProtocols"] = json!([protocol]);
+        }
+        public
     }
     fn check_harness_identity(&self) -> Result<(), String> {
         let pin = harness::pin(&self.harness_id)?;

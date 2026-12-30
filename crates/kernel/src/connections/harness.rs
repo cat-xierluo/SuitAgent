@@ -751,20 +751,29 @@ pub(super) enum OutputProtocol {
 }
 
 impl OutputProtocol {
+    /// Adapter support, not a claim about the installed executable's version,
+    /// login state or real execution. No program is started to advertise it.
+    pub(super) fn supported(harness: Option<&str>) -> Option<Self> {
+        match harness {
+            Some("codex") => Some(Self::CodexJsonl),
+            Some("claude") => Some(Self::ClaudeJson),
+            _ => None,
+        }
+    }
+
     pub(super) fn requested(p: &Value, harness: Option<&str>) -> Result<Self, String> {
-        match p.get("outputProtocol") {
-            None => Ok(Self::Text),
-            Some(value) if harness == Some("codex") && value.as_str() == Some("codex-jsonl") => {
-                Ok(Self::CodexJsonl)
+        if let Some(value) = p.get("outputProtocol") {
+            if let Some(mode) = Self::supported(harness) {
+                if value.as_str() == mode.explicit() {
+                    return Ok(mode);
+                }
             }
-            Some(value) if harness == Some("claude") && value.as_str() == Some("claude-json") => {
-                Ok(Self::ClaudeJson)
-            }
-            _ => Err(
+            return Err(
                 "输出协议须匹配已启用的本机助理：Codex 为 codex-jsonl，Claude 为 claude-json。"
                     .into(),
-            ),
+            );
         }
+        Ok(Self::Text)
     }
 
     pub(super) fn explicit(self) -> Option<&'static str> {
