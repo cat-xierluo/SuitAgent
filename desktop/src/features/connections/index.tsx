@@ -13,6 +13,7 @@ import { createScanGate, runtimeStatus } from './runtimeStatus'
 import { useWorkspaceScope } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
 import { observedApiTrialReceipt, validApiTrialReceipt } from './apiTrialReceipt'
+import { inspectCanonicalCredentialScope } from './apiCredentialScope'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
@@ -448,6 +449,16 @@ export default function ConnectionsPage({
   }
   const save = () => {
     if (!form || !formCurrent || busy) return
+    const inspectEpoch = inspectVersion.current
+    const currentForm = () =>
+      formRef.current === form &&
+      formOrigin.current?.key === scopeKey &&
+      formOrigin.current?.identity === scopeIdentity &&
+      scopeIdentityRef.current === scopeIdentity &&
+      executeRef.current === execute &&
+      inspectVersion.current === inspectEpoch &&
+      (!shared || shared.isCurrent())
+    let staleInspection = false
     discoveryGate.current.begin()
     setDiscovering(true)
     setRuntime([])
@@ -463,11 +474,44 @@ export default function ConnectionsPage({
             throw new Error(t('仅本机回环地址可以不使用密钥。'))
           if (form.keyMode === 'system' && !data?.secureSupported)
             throw new Error(t('当前系统不支持系统凭据存储。'))
-          const changedEndpoint =
+          let changedEndpoint =
             !!form.original &&
             (address !== form.original.baseUrl ||
               form.preset !== form.original.preset ||
               form.protocol !== form.original.protocol)
+          if (
+            changedEndpoint &&
+            form.original &&
+            form.keyMode !== 'none' &&
+            !form.key.trim() &&
+            form.preset === form.original.preset &&
+            form.keyMode === form.original.keyMode &&
+            form.original.hasKey
+          ) {
+            // The debounced preview is advisory only; inspect the current form and reread its profile.
+            const equivalence = await inspectCanonicalCredentialScope(
+              {
+                id: form.id,
+                revision: form.revision,
+                preset: form.preset,
+                protocol: form.protocol,
+                keyMode: form.keyMode,
+              },
+              form.original,
+              {
+                inspect: () =>
+                  execute<Inspection>('connection.inspect', { baseUrl: address, protocol: form.protocol }),
+                readProfiles: async () => (await execute<Connections>('connection.list'))?.profiles,
+                current: currentForm,
+                observedProfiles: () => dataRef.current?.profiles,
+              },
+            )
+            if (equivalence === 'stale') {
+              staleInspection = true
+              return
+            }
+            if (equivalence === 'same') changedEndpoint = false
+          }
           const needsKey =
             form.keyMode !== 'none' &&
             (!form.original ||
@@ -497,7 +541,7 @@ export default function ConnectionsPage({
         setDirty(false)
         await refresh(t('已保存。保存不会连接模型服务。'))
       } finally {
-        await discover()
+        if (!staleInspection) await discover()
       }
     })
   }
