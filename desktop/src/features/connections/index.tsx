@@ -14,7 +14,13 @@ import { useWorkspaceScope } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
 import { observedApiTrialReceipt, validApiTrialReceipt } from './apiTrialReceipt'
 import { inspectCanonicalCredentialScope } from './apiCredentialScope'
-import { canReadModelCatalog, currentCatalogProfile, readModelCatalog } from './modelCatalogReceipt'
+import {
+  allModelsRetired,
+  canReadModelCatalog,
+  currentCatalogProfile,
+  knownRetiredModel,
+  readModelCatalog,
+} from './modelCatalogReceipt'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
@@ -636,7 +642,14 @@ export default function ConnectionsPage({
               return next
             })
             onChange()
-            setNotice(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'))
+            const refreshed = result.connections.profiles.find((profile) => profile.id === p.id)
+            setNotice(
+              t(
+                refreshed && allModelsRetired(refreshed)
+                  ? '目录已刷新，但没有可选择的模型。已保留原设置，请核对服务。'
+                  : '模型目录已读取，请核对选中的模型。可通过试答检查连通性。',
+              ),
+            )
           } finally {
             endBusy(busyOwner)
           }
@@ -649,6 +662,10 @@ export default function ConnectionsPage({
     if (modelRevisions.current[p.id] !== undefined && modelRevisions.current[p.id] !== p.revision) return
     if (!model.trim()) {
       setError(t('请填写模型名称。'))
+      return
+    }
+    if (model.trim() !== p.model && knownRetiredModel(p, model.trim())) {
+      setError(t('上次完整目录已明确标记此型号退役，请选择其他型号。'))
       return
     }
     void perform(async () => {
@@ -967,6 +984,11 @@ export default function ConnectionsPage({
               (catalogRead.stage !== 'reading' || catalogRead.attempt === catalogVersion.current)
                 ? catalogRead.stage
                 : undefined
+            const noSelectable = allModelsRetired(p)
+            const priorRetired = knownRetiredModel(p, p.model)
+            const newRetired =
+              (visibleModels[p.id] ?? p.model).trim() !== p.model &&
+              knownRetiredModel(p, (visibleModels[p.id] ?? p.model).trim())
             const actionLabel = (action: string) => t('{action} · {name}', { action: t(action), name: label })
             return (
               <article className="cn-row" key={p.id}>
@@ -975,11 +997,13 @@ export default function ConnectionsPage({
                     <strong>{label}</strong>
                     <span className={'cn-badge cn-' + p.status}>
                       {p.status === 'verified'
-                        ? p.kind === 'harness'
+                        ? p.kind === 'harness' || priorRetired || noSelectable
                           ? t('历史试答成功')
                           : t('试答成功')
                         : p.status === 'listed'
-                          ? t('目录可用')
+                          ? noSelectable
+                            ? t('目录无可选模型')
+                            : t('目录可用')
                           : t('已保存')}
                     </span>
                     <span className="cn-kind">
@@ -1048,6 +1072,21 @@ export default function ConnectionsPage({
                   {p.kind === 'api' && p.keyState === 'missing' && (
                     <div className="cn-warning">{t('密钥不可用，请编辑并重新填写。')}</div>
                   )}
+                  {noSelectable && (
+                    <div className="cn-warning" role="status">
+                      {t('目录已刷新，但没有可选择的模型。已保留原设置，请核对服务。')}
+                    </div>
+                  )}
+                  {priorRetired && (
+                    <div className="cn-warning" role="status">
+                      {t('原保存型号已退役，保留历史设置，不代表当前可用。')}
+                    </div>
+                  )}
+                  {newRetired && (
+                    <div className="cn-warning" role="status">
+                      {t('上次完整目录已明确标记此型号退役，请选择其他型号。')}
+                    </div>
+                  )}
                   {p.kind === 'api' && catalogStage && (
                     <div className={catalogStage === 'reading' ? 'cn-meta' : 'cn-warning'} role="status">
                       {t(
@@ -1086,7 +1125,8 @@ export default function ConnectionsPage({
                           !modelCurrent ||
                           (modelRevisions.current[p.id] !== undefined &&
                             modelRevisions.current[p.id] !== p.revision) ||
-                          (visibleModels[p.id] ?? p.model).trim() === p.model
+                          (visibleModels[p.id] ?? p.model).trim() === p.model ||
+                          newRetired
                         }
                         onClick={() => select(p, visibleModels[p.id] ?? p.model)}
                       >

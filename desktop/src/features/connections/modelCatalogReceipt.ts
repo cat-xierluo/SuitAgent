@@ -49,6 +49,8 @@ function sameSnapshot(value: Fields, expected: Profile) {
     value.revision === expected.revision &&
     value.model === expected.model &&
     sameDirectory(value.models, expected.models) &&
+    validLifecycle(expected.protocol, expected.models, expected.modelLifecycle) &&
+    sameLifecycle(value.modelLifecycle, expected.modelLifecycle) &&
     value.status === expected.status &&
     value.verifiedAt === expected.verifiedAt &&
     value.servedModel === expected.servedModel
@@ -62,15 +64,86 @@ export function currentCatalogProfile(profiles: unknown, expected: Profile) {
   return matches.length === 1 && record(matches[0]) && sameSnapshot(matches[0], expected)
 }
 
-/** The current kernel reports a successful, nonempty, bounded and deduplicated model directory. */
+/** The kernel reports a bounded and deduplicated directory of selectable models. */
 function validDirectory(value: unknown): value is string[] {
   return (
     Array.isArray(value) &&
-    value.length > 0 &&
     value.length <= 3000 &&
     value.every((id) => typeof id === 'string' && !!id.trim()) &&
     new Set(value).size === value.length
   )
+}
+
+// An optional lifecycle map is evidence from a complete Anthropic directory.
+// All non-retired entries must occur in models, and retired entries must not.
+function validLifecycle(protocol: unknown, models: unknown, metadata: unknown) {
+  if (metadata === undefined) return true // legacy, nonempty receipt remains compatible
+  if (protocol !== 'anthropic' || !validDirectory(models) || !record(metadata)) return false
+  const entries = Object.entries(metadata)
+  if (!entries.length || entries.length > 3000) return false
+  const directory = new Set(models)
+  const available = new Set<string>()
+  for (const [id, status] of entries) {
+    if (
+      !id ||
+      id.length > 160 ||
+      !/^[A-Za-z0-9_./:-]+$/.test(id) ||
+      id.includes('..') ||
+      id.split('/').some((part) => !part || part === '.') ||
+      id.startsWith('-') ||
+      id.startsWith(':') ||
+      id.endsWith(':') ||
+      id.startsWith('sk-') ||
+      id.startsWith('AIza') ||
+      !['active', 'deprecated', 'retired', 'unknown'].includes(status as string)
+    )
+      return false
+    if (status === 'retired') {
+      if (directory.has(id)) return false
+    } else {
+      available.add(id)
+      if (!directory.has(id)) return false
+    }
+  }
+  return available.size === directory.size
+}
+
+function sameLifecycle(value: unknown, expected: unknown) {
+  if (value === undefined || expected === undefined) return value === expected
+  if (!record(value) || !record(expected)) return false
+  const entries = Object.entries(expected)
+  return (
+    Object.keys(value).length === entries.length &&
+    entries.every(([id, status]) => Object.prototype.hasOwnProperty.call(value, id) && value[id] === status)
+  )
+}
+
+export function allModelsRetired(profile: Profile) {
+  return (
+    profile.kind === 'api' &&
+    profile.modelLifecycle !== undefined &&
+    validDirectory(profile.models) &&
+    profile.models.length === 0 &&
+    validLifecycle(profile.protocol, profile.models, profile.modelLifecycle)
+  )
+}
+
+export function retiredModels(profile: Profile) {
+  if (
+    profile.kind !== 'api' ||
+    !profile.modelLifecycle ||
+    !validLifecycle(profile.protocol, profile.models, profile.modelLifecycle)
+  )
+    return new Set<string>()
+  return new Set(
+    Object.entries(profile.modelLifecycle)
+      .filter(([, state]) => state === 'retired')
+      .map(([id]) => id),
+  )
+}
+
+export function knownRetiredModel(profile: Profile, model: string) {
+  return retiredModels(profile).has(model)
 }
 
 export function validModelCatalogReceipt(value: unknown, prior: Profile): value is Profile {
@@ -82,8 +155,11 @@ export function validModelCatalogReceipt(value: unknown, prior: Profile): value 
     revision(value.revision) &&
     value.revision === prior.revision + 1 &&
     validDirectory(value.models) &&
+    validLifecycle(value.protocol, value.models, value.modelLifecycle) &&
+    (prior.modelLifecycle === undefined || value.modelLifecycle !== undefined) &&
+    (value.models.length > 0 || value.modelLifecycle !== undefined) &&
     typeof prior.model === 'string' &&
-    value.model === (prior.model || value.models[0]) &&
+    value.model === (prior.model || value.models[0] || '') &&
     // A catalog is not a new trial. Preserve an existing verification or report only listed.
     (prior.status === 'verified'
       ? value.status === 'verified' &&

@@ -1,5 +1,6 @@
 export type Protocol = 'chat' | 'responses' | 'anthropic' | 'gemini'
 export type KeyMode = 'none' | 'session' | 'system'
+export type ModelLifecycle = 'active' | 'deprecated' | 'retired' | 'unknown'
 export interface Preset {
   id: string
   name: string
@@ -32,6 +33,7 @@ export interface Profile {
   keyState: 'none' | 'systemReference' | 'session' | 'missing'
   model: string
   models: string[]
+  modelLifecycle?: Record<string, ModelLifecycle>
   status: 'saved' | 'listed' | 'verified'
   verifiedAt?: string | null
   harnessId?: string
