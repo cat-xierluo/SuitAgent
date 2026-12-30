@@ -596,9 +596,9 @@
     "Object containing saved and rejected arrays; saved items include path, created, version, and size.",
     "saved と rejected の配列を含むオブジェクト。saved の各項目には path、created、version、size が含まれます。"
   ],
-  "sources 为文件绝对路径数组，revision 为案卷当前修订。从预览继续时可传原 items 为 expected，sources 只包含对应路径且顺序一致。须逐项核对结果。仅工作区本人可用。": [
-    "sources is an array of absolute file paths; revision is the current case file revision. When continuing from a preview, pass the original items as expected; sources must contain only the corresponding paths in the same order. Check each result. Workspace owner only.",
-    "sources はファイルの絶対パスの配列、revision は案件ファイルの現在のリビジョンです。プレビューから続行する場合は元の items を expected として渡し、sources には対応するパスのみを同じ順序で指定します。結果を一件ずつ確認してください。ワークスペースの本人のみ利用できます。"
+  "sources 为文件绝对路径数组，revision 为案卷当前修订。从预览继续时可传原 items 为 expected，sources 只包含对应路径且顺序一致。传 requestId 时仅接受一份文件及其预览，写前保存意图，同号同意图重放已知结果，未明时拒绝重发；可由本人带 intakeMatterId 查询 receipt.get。须逐项核对结果。仅工作区本人可用。": [
+    "sources is an array of absolute file paths; revision is the current case file revision. When continuing from a preview, pass the original items as expected; sources must contain only the corresponding paths in the same order. When requestId is supplied, only one file and its preview are accepted. The intent is recorded before writing; replaying the same ID with the same intent returns the known result, and resubmission is refused if the outcome is uncertain. The owner can query receipt.get with intakeMatterId. Check each result. Workspace owner only.",
+    "sources はファイルの絶対パスの配列、revision は案件ファイルの現在のリビジョンです。プレビューから続行する場合は元の items を expected として渡し、sources には対応するパスのみを同じ順序で指定します。requestId を指定すると、1 件のファイルとそのプレビューのみ受け付けます。書き込み前に意図を記録し、同じ番号・同じ意図の再実行では既知の結果を返します。結果が不明な場合は再送を拒否します。本人は intakeMatterId を指定して receipt.get を照会できます。結果を一件ずつ確認してください。ワークスペースの本人のみ利用できます。"
   ],
   "预览待收取的文件": ["Preview files to import", "取り込むファイルをプレビュー"],
   "含 items 和 rejected 数组的对象。": [
@@ -1048,13 +1048,13 @@
     "Query a case file receipt by request ID",
     "リクエスト番号で案件ファイルの処理記録を照会"
   ],
-  "回执对象，包含案卷 id、requestId、revision、op 和原 result。": [
-    "Receipt object containing case file id, requestId, revision, op, and the original result.",
-    "案件ファイルの id、requestId、revision、op、元の result を含む処理記録オブジェクト。"
+  "普通回执包含案卷 id、requestId、revision、op 和原 result；指定 intakeMatterId 查询本案收件请求的 completed、pending 或 unknown。": [
+    "Ordinary receipts contain case file id, requestId, revision, op, and the original result. Specify intakeMatterId to query whether an intake request for this case is completed, pending, or unknown.",
+    "通常の処理記録には案件ファイルの id、requestId、revision、op、元の result が含まれます。intakeMatterId を指定すると、この案件の取り込みリクエストが completed、pending または unknown のいずれかを照会できます。"
   ],
-  "受托身份只能查询授权案卷的工作记录回执。专项和个人日历的请求回执不通过此操作查询。": [
-    "A delegated identity can query only work record receipts for its authorized case file. Project and personal calendar request receipts cannot be queried here.",
-    "委任された権限では、許可された案件ファイルの作業記録の処理記録のみ照会できます。プロジェクトと個人カレンダーのリクエスト処理記録はこの操作では照会できません。"
+  "受托身份只能查询授权案卷的工作记录回执；指定 intakeMatterId 的收件查询仅本人可用，unknown 不证明未写。requestId 为 intake-list 时只列指定案最近100条并报告截断；为 intake-check 时仅按 intakeCandidate 的来源、名称及版本核对本案潜在重合，不证明文件现状。专项和个人日历的请求回执不通过此操作查询。": [
+    "A delegated identity can query only work record receipts for its authorized case file. Intake queries with intakeMatterId are for the owner only; unknown does not prove that no write occurred. When requestId is intake-list, list only the 100 most recent records for the specified case and report truncation. When it is intake-check, check potential overlap only within this case by the source, name, and version of intakeCandidate; this does not establish the current state of the files. Project and personal calendar request receipts cannot be queried here.",
+    "委任された権限では、許可された案件ファイルの作業記録の処理記録のみ照会できます。intakeMatterId を指定する取り込みの照会は本人のみ利用でき、unknown は書き込みがなかったことを証明するものではありません。requestId が intake-list の場合は指定案件の直近 100 件のみを一覧表示し、切り詰めの有無を報告します。intake-check の場合は intakeCandidate の出典、名前、バージョンだけで当該案件内の潜在的な重複を確認し、ファイルの現状を証明するものではありません。プロジェクトと個人カレンダーのリクエスト処理記録はこの操作では照会できません。"
   ],
   "查看最近一次提醒核对状态": ["View the latest reminder check status", "直近のリマインダー確認状態を表示"],
   "包含 enabled、scheduled、pending、problem、events 和 message 的对象。": [
