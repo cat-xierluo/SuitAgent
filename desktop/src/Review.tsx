@@ -51,6 +51,10 @@ function samePosition(a: FileRef, b: FileRef) {
   return a.path === b.path && a.version === b.version && a.page === b.page
 }
 
+function sameSelection(a: FileRef, b: FileRef) {
+  return samePosition(a, b) && a.quote === b.quote
+}
+
 // PDF text extraction can split the same words across visual lines.
 const excerptText = (text: string) => text.trim().replace(/\s+/gu, ' ')
 
@@ -232,7 +236,7 @@ export function ReviewDock({
     !sameReference(opened, reference)
       ? opened
       : undefined
-  const replacementVisible = !replacement || (!!opened && samePosition(opened, replacement))
+  const replacementVisible = !replacement || (!!opened && sameSelection(opened, replacement))
   const [loading, setLoading] = useState(true)
   const [prior, setPrior] = useState<ReviewDraft>()
   const [loaded, setLoaded] = useState(false)
@@ -540,7 +544,7 @@ export function ReviewDock({
       !dock.current?.closest('.sa-view[hidden],.sa-read[hidden]') &&
       !!current &&
       current === openedAtStart &&
-      samePosition(current, ref)
+      sameSelection(current, ref)
     )
   }
   async function relink(copyUnsaved = false) {
@@ -601,6 +605,8 @@ export function ReviewDock({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy || closed || loading || readProblem || changed || !replacementVisible) return
+    const openedAtStart = opened
+    if (replacement && !isStillOpen(replacement, openedAtStart)) return
     const d = new FormData(e.currentTarget),
       v = (s: string) => String(d.get(s) || '').trim()
     const subject = replacement ? v('subject') : previous?.subject || v('subject')
@@ -631,7 +637,6 @@ export function ReviewDock({
     if (draftEligible) remember()
     setProblem('')
     if (!startOperation()) return
-    const openedAtStart = openedRef.current
     try {
       await verifySource(reference, !!replacement, openedAtStart)
       if (!isCurrentCase() || (replacement && !isStillOpen(replacement, openedAtStart))) return

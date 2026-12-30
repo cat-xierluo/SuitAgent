@@ -171,10 +171,10 @@ async function click(name) {
   assert.equal(button.disabled, false, 'disabled ' + name)
   await act(async () => button.dispatchEvent(new window.Event('click', { bubbles: true, cancelable: true })))
 }
-function selectVisibleText() {
+function selectVisibleText(value = verbatim) {
   const layer = document.querySelector('.sr-text-layer')
-  assert.ok(layer.textContent.includes(verbatim))
-  selection = { isCollapsed: false, anchorNode: layer, focusNode: layer, toString: () => verbatim }
+  assert.ok(layer.textContent.includes(value))
+  selection = { isCollapsed: false, anchorNode: layer, focusNode: layer, toString: () => value }
   return act(async () =>
     document.querySelector('.sr-preview').dispatchEvent(new window.Event('mouseup', { bubbles: true })),
   )
@@ -183,8 +183,7 @@ async function navigate(page) {
   for (let index = 1; index < page; index++) await click('下一页')
   assert.match(document.querySelector('.sr-controls').textContent, new RegExp('第 ' + page + ' / 9 页'))
 }
-async function submit() {
-  const form = document.querySelector('.sa-review-dock form')
+function fillReview(form) {
   for (const [name, value] of Object.entries({
     subject: '本次复核',
     note: '人工意见',
@@ -192,6 +191,10 @@ async function submit() {
     reviewAt: '2026-12-30',
   }))
     form.querySelector('[name=' + name + ']').value = value
+}
+async function submit() {
+  const form = document.querySelector('.sa-review-dock form')
+  fillReview(form)
   assert.equal(byButton('提交复核').disabled, false)
   await act(async () => form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })))
 }
@@ -396,6 +399,59 @@ const readArgs = { id: 'case-a', path: sourcePath, version: newDigest, page: 9 }
     assert.deepEqual(finished, ['已记为待复核'])
   })
   console.log('Verified quote: explicit physical page 9, two matching excerpt checks, history isolated')
+
+  for (const nextQuote of ['Current page', undefined]) {
+    await trial('text', async ({ calls }) => {
+      const oldRecord = JSON.stringify(history)
+      await click('打开当前版本')
+      await navigate(9)
+      await selectVisibleText()
+      await click('重新关联当前版本')
+      const form = document.querySelector('.sa-review-dock form')
+      fillReview(form)
+      assert.equal(byButton('提交复核').disabled, false)
+      // Keep the actual React handler from before the Reader selection changed.
+      const propsKey = Object.keys(form).find((key) => key.startsWith('__reactProps$'))
+      assert.ok(propsKey, 'React 19 DOM props for the review form')
+      const staleSubmit = form[propsKey].onSubmit
+      assert.equal(typeof staleSubmit, 'function')
+      if (nextQuote) await selectVisibleText(nextQuote)
+      else await click('清除新版选区')
+      const disabled = byButton('提交复核').disabled
+      const callCount = calls.length
+      await act(async () => staleSubmit({ currentTarget: form, preventDefault: noop }))
+      await act(async () =>
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })),
+      )
+      assert.deepEqual(
+        {
+          disabled,
+          calls: calls.slice(callCount).map(({ op, params }) => [op, params.reference?.quote]),
+        },
+        { disabled: true, calls: [] },
+        'change to ' + (nextQuote ?? 'no quote') + ' must invalidate visible and stale submission',
+      )
+      assert.equal(document.querySelector('.sa-review-dock .sa-note blockquote').textContent, verbatim)
+      await click('重新关联当前版本')
+      if (nextQuote)
+        assert.equal(document.querySelector('.sa-review-dock .sa-note blockquote').textContent, nextQuote)
+      else assert.match(document.querySelector('.sa-review-dock .sa-note').textContent, /未绑定逐字摘录/)
+      await submit()
+      const writes = ops(calls, 'work.record')
+      assert.equal(writes.length, 1)
+      assert.deepEqual(writes[0].reference, {
+        path: sourcePath,
+        version: newDigest,
+        page: 9,
+        ...(nextQuote ? { quote: nextQuote } : {}),
+      })
+      assert.equal(writes[0].review.parentId, history.id)
+      assert.equal(JSON.stringify(history), oldRecord)
+    })
+    console.log(
+      'Same-page change to ' + (nextQuote ?? 'no quote') + ' requires explicit rebind before writing',
+    )
+  }
 
   await trial('lagged-text', async ({ calls }) => {
     await click('打开当前版本')
