@@ -137,6 +137,10 @@
     "A dashboard snapshot containing case files, calendar, assistant inbox, sidebar preferences sidebar and corresponding error flags.",
     "案件ファイル、予定、アシスタントの受信箱、サイドバー設定 sidebar、および対応する異常フラグを含むワークベンチのスナップショット。"
   ],
+  "本人快照可返回 calendarProposalInspection: 1，仅声明支持待核庭期只读核对；缺少该标记或版本不明时不要调用核对入口。仍须绑定当前工作区、演示状态和案卷修订。": [
+    "The owner snapshot may include calendarProposalInspection: 1, declaring support for read-only hearing proposal inspection only. Do not call the inspection operation when the marker is absent or its version is unknown. The current workspace, demo state and case revision must still match.",
+    "本人のスナップショットには calendarProposalInspection: 1 が含まれることがあります。これは審理候補の読み取り専用照合に対応する宣言です。マーカーがないかバージョンが不明なら照合を呼び出さないでください。現在の作業領域、デモ状態、案件のリビジョンとの一致が必要です。"
+  ],
   "读取本人程序关注": ["View the owner's proceeding follow-ups", "本人の手続フォローを表示"],
   "按案卷和程序绑定的个人关注数组。": [
     "An array of personal follow-ups bound to case files and proceedings.",
