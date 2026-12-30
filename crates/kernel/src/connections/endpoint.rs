@@ -329,21 +329,27 @@ pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<Vec<String>, String
     for _ in 0..12 {
         let mut url = Url::parse(&format!("{}/models", p.base_url)).map_err(|_| "模型地址无效")?;
         if let Some(s) = cursor.as_deref() {
-            url.query_pairs_mut().append_pair(
-                if p.protocol == "gemini" {
-                    "pageToken"
-                } else {
-                    "after_id"
-                },
-                s,
-            );
+            let parameter = match p.protocol.as_str() {
+                "gemini" => "pageToken",
+                "anthropic" => "after_id",
+                _ => "after",
+            };
+            url.query_pairs_mut().append_pair(parameter, s);
         }
         let remaining = Duration::from_secs(30)
             .checked_sub(started.elapsed())
             .ok_or("读取模型列表超时。可手动填写模型 ID。")?;
         let page = t.fetch(t.client.get(url).timeout(remaining))?;
+        // A conventional unpaginated compatible list is supported initially,
+        // but a continuation response must explicitly say when it is complete.
+        if cursor.is_some()
+            && matches!(p.protocol.as_str(), "chat" | "responses")
+            && page.get("has_more").is_none()
+        {
+            return Err("模型目录未明确结束，旧目录已保留。可手动填写模型 ID。".into());
+        }
         let (items, more) = wire::decode_models(&p.protocol, &page)
-            .map_err(|_| "无法识别模型列表。请核对协议，或手动填模型 ID。")?;
+            .map_err(|_| "无法确认完整模型目录。旧目录已保留，请核对协议或手动填写模型 ID。")?;
         for model in items {
             if seen.insert(model.clone()) {
                 ids.push(model);
