@@ -16,7 +16,8 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
   const [roles, setRoles] = useState<Role[]>([])
   const [drafts, setDrafts] = useState<Drafts>({})
   const [selected, setSelected] = useState<Role['roleId'] | null>(null)
-  const [error, setError] = useState<{ kind: 'load' | 'save'; detail: string } | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveErrors, setSaveErrors] = useState<Partial<Record<Role['roleId'], string>>>({})
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [confirmReload, setConfirmReload] = useState(false)
@@ -29,7 +30,7 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
     async (replaceId?: Role['roleId']) => {
       const seq = ++sequence.current
       setLoading(true)
-      setError(null)
+      if (!replaceId) setLoadError(null)
       try {
         const data = await execute<{ roles: Role[] }>('agent.roles', {})
         if (seq !== sequence.current) return
@@ -47,10 +48,17 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
           }
           return next
         })
+        if (replaceId) {
+          setSaveErrors((previous) => {
+            const next = { ...previous }
+            delete next[replaceId]
+            return next
+          })
+        }
         setSelected((old) => old ?? data.roles[0]?.roleId ?? null)
         setConfirmReload(false)
       } catch (e) {
-        if (seq === sequence.current) setError({ kind: 'load', detail: message(e) })
+        if (seq === sequence.current) setLoadError(message(e))
       } finally {
         if (seq === sequence.current) setLoading(false)
       }
@@ -63,6 +71,7 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
   }, [active, load])
 
   const draft = selected ? drafts[selected] : undefined
+  const saveError = selected ? saveErrors[selected] : undefined
   const current = roles.find((role) => role.roleId === selected)
   const conflict = !!draft && (!current || current.revision !== draft.base.revision)
   const update = (patch: Partial<Role>) => {
@@ -84,18 +93,24 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
       !draft.value.name.trim()
     )
       return
+    const roleId = selected
     saving.current = true
     ++sequence.current
     setBusy(true)
-    setError(null)
     try {
       const saved = await execute<Role>('agent.role', draft.value)
-      setRoles((old) => old.map((role) => (role.roleId === saved.roleId ? saved : role)))
-      setDrafts((old) => ({ ...old, [selected]: { base: saved, value: { ...saved } } }))
+      if (saved.roleId !== roleId) throw new Error(t('找不到该岗位，原有输入已保留'))
+      setRoles((old) => old.map((role) => (role.roleId === roleId ? saved : role)))
+      setDrafts((old) => ({ ...old, [roleId]: { base: saved, value: { ...saved } } }))
+      setSaveErrors((old) => {
+        const next = { ...old }
+        delete next[roleId]
+        return next
+      })
       notify(t('岗位已保存'), 'success')
       onSaved()
     } catch (e) {
-      setError({ kind: 'save', detail: message(e) })
+      setSaveErrors((old) => ({ ...old, [roleId]: message(e) }))
     } finally {
       saving.current = false
       setBusy(false)
@@ -108,14 +123,16 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
         <h2>{t('助理岗位')}</h2>
         <p>{t('调整岗位名称和工作偏好。已有任务保留交办时的设置。')}</p>
       </div>
-      {error && (
+      {loadError && (
         <p className="role-settings-error" role="alert">
-          {t(
-            error.kind === 'load'
-              ? '读取岗位失败。{error}'
-              : '保存失败。{error}。输入已保留，可重新载入最新岗位',
-            { error: error.detail === '找不到该岗位，原有输入已保留' ? t(error.detail) : error.detail },
-          )}
+          {t('读取岗位失败。{error}', {
+            error: loadError === '找不到该岗位，原有输入已保留' ? t(loadError) : loadError,
+          })}
+        </p>
+      )}
+      {saveError && (
+        <p className="role-settings-error" role="alert">
+          {t('保存失败。{error}。输入已保留，可重新载入最新岗位', { error: saveError })}
         </p>
       )}
       <div className="role-settings-layout">
@@ -156,7 +173,7 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
               <button
                 type="button"
                 disabled={busy || loading}
-                onClick={() => (changed(draft) ? setConfirmReload(true) : void load())}
+                onClick={() => (changed(draft) ? setConfirmReload(true) : void load(selected!))}
               >
                 <RefreshCw size={15} />
                 {t('重新载入')}
@@ -208,6 +225,11 @@ export default function RoleSettings({ active, execute, notify, onDirty, onSaved
                     ...old,
                     [selected!]: { base: draft.base, value: { ...draft.base } },
                   }))
+                  setSaveErrors((old) => {
+                    const next = { ...old }
+                    delete next[selected!]
+                    return next
+                  })
                   setConfirmReload(false)
                 }}
               >
