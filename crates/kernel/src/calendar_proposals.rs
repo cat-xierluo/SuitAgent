@@ -12,7 +12,7 @@ use uuid::Uuid;
 const STORE: &str = "calendar-proposals.sqlite";
 const MAX_REVISION: u64 = 9_007_199_254_740_991;
 const INPUTS: &[&str] = &[
-    "id", "branchId", "title", "start", "end", "source", "eventId",
+    "id", "branchId", "title", "start", "end", "source", "eventId", "location", "notes",
 ];
 
 fn open(root: &Path, write: bool) -> Result<Option<Connection>, String> {
@@ -100,7 +100,7 @@ fn parse_time(p: &Value, key: &str) -> Result<Option<String>, String> {
     }
     Ok(Some(s.to_owned()))
 }
-fn evidence(root: &Path, id: &str, source: &Value) -> Reply {
+fn evidence(root: &Path, id: &str, matter: &Value, source: &Value, strict: bool) -> Reply {
     match source["kind"].as_str() {
         Some("manual") => {
             keys(source, &["kind", "note"])?;
@@ -112,10 +112,16 @@ fn evidence(root: &Path, id: &str, source: &Value) -> Reply {
             let path = bounded(source, "path", 1024)?;
             let version = bounded(source, "version", 256)?;
             let quote = bounded(source, "quote", 4096)?;
-            let matter = ledger(root, "matter.files", &json!({"id":id}))?;
+            let checked;
+            let matter = if strict {
+                matter
+            } else {
+                checked = ledger(root, "matter.files", &json!({"id":id}))?;
+                &checked
+            };
             let excerpt = suitagent_reader::execute(
                 root,
-                &matter,
+                matter,
                 "file.excerpt",
                 &json!({"id":id,"path":path,"version":version,"page":source["page"]}),
             )?;
@@ -158,7 +164,108 @@ fn formal(m: &Value, branch: &Value) -> Vec<Value> {
         .cloned()
         .collect()
 }
-fn preview(root: &Path, p: &Value, m: &Value, old: Option<&Value>) -> Reply {
+const MAX_HISTORY: usize = 128;
+
+fn candidate_field(
+    p: &Value,
+    old: Option<&Value>,
+    key: &str,
+    max: usize,
+) -> Result<Option<Value>, String> {
+    let Some(v) = p
+        .get(key)
+        .or_else(|| old.and_then(|o| o["preview"].get(key)))
+    else {
+        return Ok(None);
+    };
+    if v.is_null() {
+        return Ok(Some(Value::Null));
+    }
+    let text = v.as_str().ok_or("地点和备注须为文本或空值")?;
+    if text.trim().is_empty()
+        || text.len() > max
+        || text
+            .chars()
+            .any(|c| c.is_control() && !(key == "notes" && matches!(c, '\n' | '\r' | '\t')))
+    {
+        return Err("地点或备注无效、过长或含控制字符；未知时用 null".into());
+    }
+    Ok(Some(v.clone()))
+}
+fn snapshot(p: &Value, rev: &Value, legacy: bool) -> Value {
+    let mut v = json!({"revision":rev,"previewStamp":p["stamp"],"title":p["title"],
+        "start":p["start"],"end":p["end"],"location":p["location"],"notes":p["notes"],
+        "locationRecorded":p.get("location").is_some(),"notesRecorded":p.get("notes").is_some(),
+        "locationBasis":p["locationBasis"],"notesBasis":p["notesBasis"],
+        "source":p["source"],"sourceDigest":stamp(&p["source"]),"legacy":legacy});
+    v["snapshotStamp"] = json!(stamp(&v));
+    v
+}
+fn source_identity(source: &Value) -> String {
+    // Multiple excerpts from the same file version are not two notifications.
+    if source["kind"] == "file" {
+        stamp(&json!(["file", source["path"], source["version"]]))
+    } else {
+        stamp(source)
+    }
+}
+fn history(row: &Value) -> Result<(Vec<Value>, bool), String> {
+    let revision = row["revision"].as_u64().ok_or("提议修订不可核验")?;
+    let current = snapshot(&row["preview"], &row["revision"], false);
+    if let Some(rows) = row.get("sourceHistory") {
+        let rows = rows
+            .as_array()
+            .filter(|r| !r.is_empty() && r.len() <= MAX_HISTORY)
+            .ok_or("提议来源历史不可核验")?;
+        let complete = row["historyCoverageComplete"]
+            .as_bool()
+            .ok_or("提议来源历史标识缺失")?;
+        let mut last = 0;
+        for item in rows {
+            let rev = item["revision"]
+                .as_u64()
+                .filter(|r| *r > last && *r <= revision)
+                .ok_or("提议来源历史修订异常")?;
+            let mut signed = item.clone();
+            signed
+                .as_object_mut()
+                .ok_or("来源历史快照异常")?
+                .remove("snapshotStamp");
+            if item["snapshotStamp"] != stamp(&signed)
+                || item["sourceDigest"] != stamp(&item["source"])
+                || (complete && rev != last + 1)
+            {
+                return Err("提议来源历史摘要或修订异常".into());
+            }
+            last = rev;
+        }
+        if row["status"] == "pending" && (last != revision || rows.last() != Some(&current)) {
+            return Err("提议来源历史当前修订不匹配".into());
+        }
+        if row["status"] == "pending" {
+            let expected = &row["preview"]["priorHistoryStamp"];
+            if rows.len() > 1 && expected != &stamp(&json!([&rows[..rows.len() - 1], complete])) {
+                return Err("提议历史与已确认预览不匹配".into());
+            }
+        }
+        return Ok((rows.clone(), complete));
+    }
+    // Older rows contain at most an immediate predecessor. Do not
+    // infer a missing origin or describe a legacy snapshot as complete.
+    let mut known = Vec::new();
+    let p = &row["preview"]["priorProposal"];
+    if p["revision"]
+        .as_u64()
+        .is_some_and(|r| r.checked_add(1) == Some(revision))
+        && p["source"].is_object()
+        && p["stamp"].is_string()
+    {
+        known.push(snapshot(p, &p["revision"], true));
+    }
+    known.push(current);
+    Ok((known, false))
+}
+fn preview(root: &Path, p: &Value, m: &Value, old: Option<&Value>, strict: bool) -> Reply {
     let id = field(p, "id")?;
     let branch = field(p, "branchId")?;
     if !writable(m) || !branch_exists(m, &p["branchId"]) {
@@ -188,7 +295,7 @@ fn preview(root: &Path, p: &Value, m: &Value, old: Option<&Value>) -> Reply {
             .ok_or("所选原案庭期不存在或不属于此程序")?
             .clone()
     };
-    let source = evidence(root, id, &p["source"])?;
+    let source = evidence(root, id, m, &p["source"], strict)?;
     if let Some(old) = old {
         if old["status"] != "pending"
             || old["revision"] != revision(p)?
@@ -199,6 +306,37 @@ fn preview(root: &Path, p: &Value, m: &Value, old: Option<&Value>) -> Reply {
         }
     }
     let mut out = json!({"id":id,"branchId":branch,"eventId":p["eventId"],"kind":"庭审","title":title,"start":start,"end":end,"source":source,"missing":missing,"matterRevision":m["revision"],"formalOriginal":event,"formalHearings":events,"priorProposal":old.map(|o|json!({"proposalId":o["proposalId"],"revision":o["revision"],"stamp":o["preview"]["stamp"],"title":o["preview"]["title"],"start":o["preview"]["start"],"end":o["preview"]["end"],"source":o["preview"]["source"]}))});
+    for (key, max) in [("location", 1024), ("notes", 4096)] {
+        let basis = format!("{key}Basis");
+        if let Some(v) = candidate_field(p, old, key, max)? {
+            if p.get(key).is_some() {
+                let rev = old
+                    .and_then(|o| o["revision"].as_u64())
+                    .unwrap_or(0)
+                    .checked_add(1)
+                    .filter(|r| *r <= MAX_REVISION)
+                    .ok_or("提议修订号超限")?;
+                out[&basis] = json!({"kind":if v.is_null() {"owner-cleared"} else {"owner-entered"},
+                    "revision":rev,"sourceContextDigest":stamp(&source)});
+            } else if let Some(prior) = old.and_then(|o| o["preview"].get(&basis)) {
+                out[&basis] = prior.clone();
+            }
+            out[key] = v;
+        }
+        if let Some(v) = old.and_then(|o| o["preview"].get(key)) {
+            out["priorProposal"][key] = v.clone();
+        }
+        if let Some(v) = old.and_then(|o| o["preview"].get(&basis)) {
+            out["priorProposal"][&basis] = v.clone();
+        }
+    }
+    if let Some(old) = old {
+        let (items, complete) = history(old)?;
+        if items.len() >= MAX_HISTORY {
+            return Err("待核庭期来源历史已达上限，请保留现有记录并另建提议".into());
+        }
+        out["priorHistoryStamp"] = json!(stamp(&json!([items, complete])));
+    }
     out["stamp"] = json!(stamp(&out));
     Ok(out)
 }
@@ -252,24 +390,12 @@ fn prior(tx: &Transaction<'_>, request: &str, fingerprint: &str) -> Result<Optio
         None => Ok(None),
     }
 }
-// Never route this preview through the ordinary ledger query: those
-// queries may recover an interrupted formal write.
-fn decision_preview(root: &Path, p: &Value) -> Reply {
-    keys(
-        p,
-        &[
-            "id",
-            "proposalId",
-            "revision",
-            "action",
-            "targetEventId",
-            "targetRevision",
-        ],
-    )?;
-    let id = field(p, "id")?;
-    let key = proposal_id(p)?;
+fn inspect_store(root: &Path) -> Result<Option<Connection>, String> {
     // Prevent sidecar creation or journal recovery before opening the draft DB.
     let path = root.join(STORE);
+    if !path.try_exists().map_err(error)? && !path.is_symlink() {
+        return Ok(None);
+    }
     if path.is_symlink() || !path.is_file() {
         return Err("尚无可核验的待核庭期库".into());
     }
@@ -287,7 +413,60 @@ fn decision_preview(root: &Path, p: &Value) -> Reply {
     if &header[..16] != b"SQLite format 3\0" || header[18] != 1 || header[19] != 1 {
         return Err("待核庭期库格式或日志模式不可核验".into());
     }
-    let db = open(root, false)?.ok_or("尚无待核庭期")?;
+    open(root, false)
+}
+
+fn verify_snapshot_source(root: &Path, id: &str, m: &Value, source: &Value) -> Result<(), String> {
+    match source["kind"].as_str() {
+        Some("manual") => {
+            bounded(source, "note", 4096)?;
+        }
+        Some("file") => {
+            let path = field(source, "path")?;
+            let version = field(source, "version")?;
+            let excerpt = suitagent_reader::execute(
+                root,
+                m,
+                "file.excerpt",
+                &json!({"id":id,"path":path,"version":version,"page":source["page"]}),
+            )?;
+            if excerpt["version"] != version
+                || excerpt["page"] != source["page"]
+                || source["excerptStamp"] != stamp(&excerpt["text"])
+                || excerpt["text"].as_str().is_none_or(|s| {
+                    !s.contains(
+                        source["quote"]
+                            .as_str()
+                            .filter(|q| !q.is_empty())
+                            .unwrap_or("\0"),
+                    )
+                })
+            {
+                return Err("原通知版本或引文已变化，请重新核对".into());
+            }
+        }
+        _ => return Err("原依据不可核验".into()),
+    };
+    Ok(())
+}
+
+// Never route this preview through the ordinary ledger query: those
+// queries may recover an interrupted formal write.
+fn decision_preview(root: &Path, p: &Value) -> Reply {
+    keys(
+        p,
+        &[
+            "id",
+            "proposalId",
+            "revision",
+            "action",
+            "targetEventId",
+            "targetRevision",
+        ],
+    )?;
+    let id = field(p, "id")?;
+    let key = proposal_id(p)?;
+    let db = inspect_store(root)?.ok_or("尚无待核庭期")?;
     let row = fetch(&db, id, key)?;
     if row["status"] != "pending" || row["revision"] != revision(p)? {
         return Err("待核庭期已变化或撤回，请重新核对".into());
@@ -321,36 +500,8 @@ fn decision_preview(root: &Path, p: &Value) -> Reply {
         return Err("原正式庭期已变化，请重新预览核对".into());
     }
     let source = &v["source"];
-    match source["kind"].as_str() {
-        Some("manual") => {
-            bounded(source, "note", 4096)?;
-        }
-        Some("file") => {
-            let path = field(source, "path")?;
-            let version = field(source, "version")?;
-            let excerpt = suitagent_reader::execute(
-                root,
-                &m,
-                "file.excerpt",
-                &json!({"id":id,"path":path,"version":version,"page":source["page"]}),
-            )?;
-            if excerpt["version"] != version
-                || excerpt["page"] != source["page"]
-                || source["excerptStamp"] != stamp(&excerpt["text"])
-                || excerpt["text"].as_str().is_none_or(|s| {
-                    !s.contains(
-                        source["quote"]
-                            .as_str()
-                            .filter(|q| !q.is_empty())
-                            .unwrap_or("\0"),
-                    )
-                })
-            {
-                return Err("原通知版本或引文已变化，请重新核对".into());
-            }
-        }
-        _ => return Err("原依据不可核验".into()),
-    };
+    verify_snapshot_source(root, id, &m, source)?;
+    let (source_history, history_complete) = history(&row)?;
     let target = if targeted {
         let target_id = field(p, "targetEventId")?;
         let target_rev = p["targetRevision"]
@@ -411,9 +562,59 @@ fn decision_preview(root: &Path, p: &Value) -> Reply {
             blockers.push("separate-hearing-time-conflict");
         }
     }
-    if targeted {
+    let mut sources = std::collections::HashSet::new();
+    let mut historical_unverified = false;
+    let mut verified_files = std::collections::HashSet::new();
+    let mut checks = std::collections::HashMap::new();
+    let mut history_view = Vec::new();
+    for mut item in source_history {
+        let identity = source_identity(&item["source"]);
+        sources.insert(identity.clone());
+        let digest = stamp(&item["source"]);
+        let valid = *checks
+            .entry(digest)
+            .or_insert_with(|| verify_snapshot_source(root, id, &m, &item["source"]).is_ok());
+        let source_status = if item["source"]["kind"] == "manual" && valid {
+            "manual"
+        } else if item["source"]["kind"] == "file" && valid {
+            verified_files.insert(identity);
+            "unchanged"
+        } else {
+            historical_unverified = true;
+            "historical-unverified"
+        };
+        item["sourceStatus"] = json!(source_status);
+        history_view.push(item);
+    }
+    let has_two_sources = verified_files.len() >= 2;
+    if targeted && (!has_two_sources || !history_complete || historical_unverified) {
         blockers.push("two-notification-history-not-available");
     }
+    if historical_unverified {
+        blockers.push("historical-source-not-currently-verified");
+    }
+    let previous = history_view
+        .iter()
+        .rev()
+        .skip(1)
+        .find(|s| source_identity(&s["source"]) != source_identity(source))
+        .cloned();
+    let mut changes = Vec::new();
+    if let Some(old) = &previous {
+        for key in ["title", "start", "end", "location", "notes"] {
+            let different = if old[key].is_null() || v[key].is_null() {
+                Value::Null
+            } else {
+                json!(old[key] != v[key])
+            };
+            changes
+                .push(json!({"field":key,"before":old[key],"after":v[key],"different":different}));
+        }
+    }
+    let metadata_missing: Vec<_> = ["location", "notes"]
+        .into_iter()
+        .filter(|k| v[*k].is_null())
+        .collect();
     let after = if dates {
         json!({"id":target.map(|t| &t["id"]),"branchId":v["branchId"],
         "kind":"庭审","title":v["title"],"start":v["start"],"end":v["end"],
@@ -425,7 +626,13 @@ fn decision_preview(root: &Path, p: &Value) -> Reply {
         "action":action,"previewOnly":true,"canApply":false,"proposalStamp":v["stamp"],
         "source":source,"priorProposal":v["priorProposal"],"missing":v["missing"],
         "before":target,"after":after,"possibleTargets":matches,"blockers":blockers,
-        "location":null,"sourceHistoryComplete":false});
+        "location":v["location"],"candidateNotes":v["notes"],"metadataMissing":metadata_missing,
+        "notesComparison":{"formalNotes":target.map(|t| &t["notes"]),"candidateNotes":v["notes"],
+        "candidateLocation":v["location"],"mergeStatus":"not-performed"},
+        "metadataBasis":{"location":v["locationBasis"],"notes":v["notesBasis"],"interpretation":"owner-entered-not-inferred"},
+        "sourceHistory":history_view,"previousDistinctSource":previous,"sourceChanges":changes,
+        "sourceHistoryComplete":history_complete && has_two_sources && !historical_unverified,"historyCoverageComplete":history_complete,
+        "distinctSourceCount":sources.len(),"verifiedFileSourceCount":verified_files.len()});
     out["stamp"] = json!(stamp(&out));
     Ok(out)
 }
@@ -450,7 +657,11 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
     }
     keys(p, &allowed)?;
     let id = field(p, "id")?;
-    let m = read(root, id)?;
+    let m = if op == "calendar.proposal.preview" {
+        suitagent_ledger::inspect_matter(root, id)?
+    } else {
+        read(root, id)?
+    };
     if op == "calendar.proposal.list" {
         let Some(db) = open(root, false)? else {
             return Ok(json!({"pending":0,"items":[]}));
@@ -475,12 +686,12 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
     }
     if op == "calendar.proposal.preview" {
         let old = if p.get("proposalId").is_some() || p.get("revision").is_some() {
-            let db = open(root, false)?.ok_or("尚无待核庭期")?;
+            let db = inspect_store(root)?.ok_or("尚无待核庭期")?;
             Some(fetch(&db, id, proposal_id(p)?)?)
         } else {
             None
         };
-        return preview(root, p, &m, old.as_ref());
+        return preview(root, p, &m, old.as_ref(), true);
     }
     let req = request(p)?;
     let fingerprint = stamp(&json!([op, p]));
@@ -501,11 +712,11 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
         Some(old)
     };
     let mut row = if op == "calendar.proposal.withdraw" {
-        let mut row = old.ok_or("待核庭期不存在")?;
+        let mut row = old.clone().ok_or("待核庭期不存在")?;
         row["status"] = json!("withdrawn");
         row
     } else {
-        let current = preview(root, p, &m, old.as_ref())?;
+        let current = preview(root, p, &m, old.as_ref(), false)?;
         if current["stamp"] != field(p, "stamp")? {
             return Err("预览或来源已变化，请重新预览核对".into());
         }
@@ -522,6 +733,18 @@ pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
         .filter(|v| *v <= MAX_REVISION)
         .ok_or("提议修订号超限")?;
     row["revision"] = json!(next);
+    if op != "calendar.proposal.withdraw" {
+        let (mut items, complete) = match old.as_ref() {
+            Some(old) => history(old)?,
+            None => (Vec::new(), true),
+        };
+        if items.len() >= MAX_HISTORY {
+            return Err("待核庭期来源历史已达上限".into());
+        }
+        items.push(snapshot(&row["preview"], &row["revision"], false));
+        row["sourceHistory"] = json!(items);
+        row["historyCoverageComplete"] = json!(complete);
+    }
     let key = proposal_id(&row)?;
     tx.execute("INSERT INTO proposals(proposal_id,matter_id,revision,body) VALUES(?1,?2,?3,?4) ON CONFLICT(proposal_id) DO UPDATE SET revision=excluded.revision,body=excluded.body",params![key,id,next,row.to_string()]).map_err(error)?;
     if op != "calendar.proposal.withdraw" && row["preview"]["source"]["kind"] == "file" {

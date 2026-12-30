@@ -485,3 +485,265 @@ c=sqlite3.connect(sys.argv[1]); c.execute("PRAGMA journal_mode=DELETE").fetchone
   renameSync(path + '.fixture-away', path)
   assert.equal(req(decisionOp, command).previewOnly, true)
 })
+
+function revise(req, row, inputs, requestId) {
+  const args = { ...inputs, proposalId: row.proposalId, revision: row.revision }
+  const preview = req('calendar.proposal.preview', args)
+  const p = { ...args, requestId, stamp: preview.stamp, confirm: true }
+  return { preview, p, row: req('calendar.proposal.revise', p) }
+}
+
+test('两份独立通知及地点、备注来源上下文随确认修订保留，读预览不写，旧原件换版不冒称已核', (t) => {
+  const c = setup(t)
+  const { req, a, b, input } = c
+  const formal = req('matter.event.save', {
+    id: a.id,
+    revision: a.revision,
+    requestId: 'fixture-event',
+    event: {
+      revision: 0,
+      branchId: input.branchId,
+      kind: '庭审',
+      title: '虚构原场',
+      start: '2030-01-05T08:00',
+      end: '2030-01-05T09:00',
+      notes: '保留的虚构正式备注',
+    },
+  })
+  const target = formal.events[0]
+  const firstInput = {
+    ...input,
+    eventId: target.id,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+    location: '虚构第三庭',
+    notes: '甲份通知备注',
+  }
+  const clean = snapshot(c)
+  for (const invalid of [
+    { location: '   ' },
+    { location: '虚构\n地点' },
+    { notes: '\0' },
+    { location: 'A'.repeat(1025) },
+    { notes: 'B'.repeat(4097) },
+  ]) {
+    req('calendar.proposal.preview', { ...firstInput, ...invalid }, undefined, true)
+  }
+  assert.deepEqual(snapshot(c), clean)
+  const first = stage(req, firstInput)
+  assert.equal(first.row.sourceHistory.length, 1)
+  assert.equal(first.row.preview.locationBasis.revision, 1)
+  assert.equal(first.row.preview.notesBasis.revision, 1)
+  const otherPath = 'fictional-second-notice.txt'
+  const otherText = '虚构通知：2030年01月05日下午14:00，第二庭。结束另核。'
+  writeFileSync(join(a.path, otherPath), otherText)
+  const otherSource = {
+    kind: 'file',
+    path: otherPath,
+    version: req('file.excerpt', { id: a.id, path: otherPath }).version,
+    quote: otherText,
+  }
+  const secondInput = {
+    ...input,
+    eventId: target.id,
+    start: '2030-01-05T14:00',
+    end: '2030-01-05T15:00',
+    source: otherSource,
+    location: '虚构第二庭',
+  }
+  const args = { ...secondInput, proposalId: first.row.proposalId, revision: 1 }
+  let before = snapshot(c)
+  const preview = req('calendar.proposal.preview', args)
+  assert.deepEqual(snapshot(c), before)
+  assert.equal(preview.location, '虚构第二庭')
+  assert.equal(preview.notes, '甲份通知备注')
+  assert.equal(preview.notesBasis.revision, 1)
+  assert.equal(preview.locationBasis.revision, 2)
+  assert.notEqual(preview.locationBasis.sourceContextDigest, preview.notesBasis.sourceContextDigest)
+  req(
+    'calendar.proposal.revise',
+    { ...args, location: '篡改虚构地点', stamp: preview.stamp, requestId: 'wrong-spot', confirm: true },
+    undefined,
+    true,
+  )
+  assert.deepEqual(snapshot(c), before)
+  const second = revise(req, first.row, secondInput, 'second-source')
+  assert.equal(second.row.revision, 2)
+  assert.equal(second.row.sourceHistory.length, 2)
+  assert.equal(second.row.sourceHistory[0].location, '虚构第三庭')
+  assert.equal(second.row.sourceHistory[0].source.version, c.source.version)
+  assert.equal(second.row.sourceHistory[1].source.version, otherSource.version)
+  assert.equal(second.row.sourceHistory[1].notesBasis.revision, 1)
+  assert.deepEqual(req('calendar.proposal.revise', second.p), second.row)
+  assert.deepEqual(
+    req('calendar.proposal.get', { id: a.id, proposalId: second.row.proposalId }).sourceHistory,
+    second.row.sourceHistory,
+  )
+  assert.equal(req('calendar.proposal.list', { id: b.id }).pending, 0)
+  req('calendar.proposal.get', { id: b.id, proposalId: second.row.proposalId }, undefined, true)
+  const decision = decide(second.row, 'reschedule', target)
+  before = snapshot(c)
+  const review = req(decisionOp, decision)
+  assert.deepEqual(snapshot(c), before)
+  assert.equal(review.canApply, false)
+  assert.equal(review.sourceHistoryComplete, true)
+  assert.equal(review.distinctSourceCount, 2)
+  assert.equal(review.verifiedFileSourceCount, 2)
+  assert.deepEqual(
+    review.sourceHistory.map((x) => x.sourceStatus),
+    ['unchanged', 'unchanged'],
+  )
+  assert.equal(review.previousDistinctSource.location, '虚构第三庭')
+  assert.equal(review.location, '虚构第二庭')
+  assert.equal(review.candidateNotes, '甲份通知备注')
+  assert.equal(review.notesComparison.formalNotes, '保留的虚构正式备注')
+  assert.equal(review.notesComparison.mergeStatus, 'not-performed')
+  assert.equal(review.metadataBasis.notes.revision, 1)
+  assert.equal(review.sourceChanges.find((x) => x.field === 'location').different, true)
+  // A different excerpt in the same file version is not another notification.
+  const third = revise(
+    req,
+    second.row,
+    { ...secondInput, source: { ...otherSource, quote: '第二庭' }, notes: null },
+    'third-cut',
+  )
+  assert.equal(third.row.sourceHistory.length, 3)
+  assert.equal(third.row.preview.notes, null)
+  assert.equal(third.row.preview.notesBasis.kind, 'owner-cleared')
+  assert.equal(third.row.sourceHistory[1].notes, '甲份通知备注')
+  const thirdReview = req(decisionOp, decide(third.row, 'reschedule', target))
+  assert.equal(thirdReview.distinctSourceCount, 2)
+  assert.ok(thirdReview.metadataMissing.includes('notes'))
+  assert.equal(thirdReview.sourceChanges.find((x) => x.field === 'notes').different, null)
+  writeFileSync(join(a.path, c.path), c.text.replace('09:30', '10:30'))
+  before = snapshot(c)
+  const stale = req(decisionOp, decide(third.row, 'reschedule', target))
+  assert.deepEqual(snapshot(c), before)
+  assert.equal(stale.sourceHistory[0].sourceStatus, 'historical-unverified')
+  assert.equal(stale.sourceHistoryComplete, false)
+  assert.ok(stale.blockers.includes('historical-source-not-currently-verified'))
+  assert.equal(stale.sourceHistory[0].source.quote, c.text)
+  assert.equal(req('calendar.proposal.get', { id: a.id, proposalId: third.row.proposalId }).revision, 3)
+  assert.deepEqual(req('matter.get', { id: a.id }), formal)
+  assert.deepEqual(req('matter.get', { id: b.id }), b)
+  assert.equal(req('calendar.list').filter((x) => x.id === target.id).length, 1)
+})
+
+test('旧候选及旧回执读取兼容、历史不足不补造；新确认才持久历史', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row, p } = stage(req, input, 'legacy-stage')
+  // The original payload had no history keys. A stage without optional
+  // metadata retains the old preview shape and request fingerprint.
+  const legacy = { ...row }
+  delete legacy.sourceHistory
+  delete legacy.historyCoverageComplete
+  python(
+    `import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as c:
+    c.execute("UPDATE proposals SET body=? WHERE proposal_id=?",(sys.argv[2],sys.argv[3]))
+    c.execute("UPDATE receipts SET response=? WHERE request_id=?", (sys.argv[2],"legacy-stage"))
+`,
+    db(c),
+    JSON.stringify(legacy),
+    row.proposalId,
+  )
+  let before = snapshot(c)
+  assert.deepEqual(req('calendar.proposal.stage', p), legacy)
+  assert.deepEqual(snapshot(c), before)
+  const old = req(decisionOp, decide(legacy, 'register'))
+  assert.equal(old.historyCoverageComplete, false)
+  assert.equal(old.sourceHistoryComplete, false)
+  assert.equal(old.sourceHistory.length, 1)
+  assert.equal(old.sourceHistory[0].locationRecorded, false)
+  assert.equal(old.metadataBasis.location, null)
+  assert.deepEqual(snapshot(c), before)
+  const next = revise(req, legacy, { ...input, location: '虚构明示地点' }, 'new-history')
+  assert.equal(next.row.historyCoverageComplete, false)
+  assert.equal(next.row.sourceHistory.length, 2)
+  assert.equal(next.row.sourceHistory[0].locationRecorded, false)
+  assert.equal(next.row.sourceHistory[1].locationRecorded, true)
+  assert.deepEqual(req('calendar.proposal.stage', p), legacy)
+  before = snapshot(c)
+  const current = req(decisionOp, decide(next.row, 'register'))
+  assert.equal(current.historyCoverageComplete, false)
+  assert.equal(current.sourceHistoryComplete, false)
+  assert.deepEqual(snapshot(c), before)
+  assert.deepEqual(req('matter.get', { id: a.id }), a)
+})
+
+test('旧候选预览本身不恢复 pending 或新建库，待核库 WAL 保守拒绝', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const path = join(c.home, 'personal', 'ledger.sqlite')
+  const source = join(a.path, '案卷台账.json')
+  python(
+    `import sqlite3,sys,hashlib
+from pathlib import Path
+db,case,file,matter=sys.argv[1:]
+content=Path(file).read_bytes()
+h=hashlib.sha256(content).hexdigest()
+with sqlite3.connect(db) as c:
+    c.execute("INSERT INTO pending VALUES(?,?,?,?,?,?,?,?,?,?)", ("fixture-interrupted","{}","matter.update",matter,2,case,h,"future-hash",content,"{}"))
+`,
+    path,
+    a.path,
+    source,
+    a.id,
+  )
+  let before = snapshot(c)
+  req('calendar.proposal.preview', input, undefined, true)
+  assert.deepEqual(snapshot(c), before)
+  assert.ok(!existsSync(db(c)))
+  python(
+    'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM pending"); c.commit(); c.close()',
+    path,
+  )
+  const { row } = stage(req, input)
+  python(
+    'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("PRAGMA journal_mode=WAL").fetchone(); c.close()',
+    db(c),
+  )
+  before = snapshot(c)
+  req(
+    'calendar.proposal.preview',
+    { ...input, proposalId: row.proposalId, revision: row.revision },
+    undefined,
+    true,
+  )
+  assert.deepEqual(snapshot(c), before)
+})
+
+test('来源历史上限明确拒绝新增修订、不截断历史，原候选仍可撤回', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const manual = { ...input, source: { kind: 'manual', note: '虚构人工依据' } }
+  let { row } = stage(req, manual, 'history-limit-first')
+  for (let i = 2; i <= 128; i++) {
+    row = revise(req, row, manual, 'history-limit-' + i).row
+  }
+  assert.equal(row.revision, 128)
+  assert.equal(row.sourceHistory.length, 128)
+  assert.deepEqual(
+    row.sourceHistory.map((x) => x.revision),
+    Array.from({ length: 128 }, (_, i) => i + 1),
+  )
+  const before = snapshot(c)
+  req(
+    'calendar.proposal.preview',
+    { ...manual, proposalId: row.proposalId, revision: row.revision },
+    undefined,
+    true,
+  )
+  assert.deepEqual(snapshot(c), before)
+  const withdrawn = req('calendar.proposal.withdraw', {
+    id: a.id,
+    proposalId: row.proposalId,
+    revision: row.revision,
+    requestId: 'limit-withdraw',
+    confirm: true,
+  })
+  assert.equal(withdrawn.status, 'withdrawn')
+  assert.deepEqual(withdrawn.sourceHistory, row.sourceHistory)
+  assert.deepEqual(req('matter.get', { id: a.id }), a)
+})
