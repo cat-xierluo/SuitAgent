@@ -66,6 +66,17 @@
 
 保持现有 `generateContent` 可选型号筛选及分页，不为仅 embedding 等被排除的型号展示声明。只识别合法 `models/{id}` 资源，不由通用网关、其他版本、模型名或套餐类推。非法或重复矛盾声明拒绝整次更新；字段与完整目录、读取时间及连接修订同次保存，换连接身份或新密钥一起清空。缺失为未知，旧资料兼容。不会迁移 API 版本或新增请求；不证明当前可调用、账号/套餐授权、价格或实际能力。
 
+## 普通 Anthropic API 型号声明（CLI / SDK）
+
+精确 `https://api.anthropic.com/v1`、Anthropic 协议的[官方 Models API](https://platform.claude.com/docs/en/api/models/list) 可在现有同次 `modelCapabilities` 中声明：
+- `inputTokenLimit`：`max_input_tokens` 所示输入上下文上限。
+- `maxOutputTokensParameter`：`max_tokens` 参数上限，不保证实际输出长度。
+- `supportsImageInput`、`supportsPdfInput`、`supportsThinking`、`supportsStructuredOutputs`：仅对应厂商明确的 `capabilities.*.supported` 真/假；其他能力不推断。
+
+字段缺失、null 或零值不提供正上限证据；显式无效或重复矛盾的可选型号声明拒绝整次更新。仅规范 `type=model` 的标准列表可选 ID 附声明。已明确退役型号依原生命周期规则处理，全退役仍是完整历史目录；不根据退役日期、型号名或套餐推断。声明、完整目录时间及修订一并保存，换身份或密钥一并清空，旧资料兼容。
+
+不改现有 API 请求版本、追加调用或扩展套餐/实际执行权限，不证明当前联通、账号资格、价格或本应用支持对应输入/输出。
+
 ## API 地址与套餐提示（CLI / SDK）
 
 `connection.inspect` 仍仅在本地识别地址，不联网、不保存连接。已核对的精确规范化地址和协议可返回可选 `providerGuidance`：

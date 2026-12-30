@@ -189,6 +189,12 @@ pub(super) struct ModelCapabilities {
     supports_thinking: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     generation_methods: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    max_output_tokens_parameter: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    supports_pdf_input: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    supports_structured_outputs: Option<bool>,
 }
 
 impl ModelCapabilities {
@@ -346,6 +352,77 @@ pub(super) fn merge_gemini_capabilities(
         merge_declaration(&mut declared.input_token_limit, input_token_limit)?;
         merge_declaration(&mut declared.output_token_limit, output_token_limit)?;
         merge_declaration(&mut declared.supports_thinking, supports_thinking)?;
+    }
+    Ok(())
+}
+
+// https://platform.claude.com/docs/en/api/models/list
+// These optional fields were also exposed with the 2023-06-01 API version.
+// Zero is not a positive usable token declaration; do not display it as a limit.
+fn anthropic_limit(item: &Value, key: &str) -> Result<Option<u64>, String> {
+    Ok(optional_field(item, key, |value| {
+        value.as_u64().filter(|n| *n <= 9_007_199_254_740_991)
+    })?
+    .filter(|n| *n > 0))
+}
+
+fn anthropic_supported(capabilities: &Value, key: &str) -> Result<Option<bool>, String> {
+    match capabilities.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(entry) if entry.is_object() => optional_field(entry, "supported", Value::as_bool),
+        Some(_) => Err("Invalid model capability".into()),
+    }
+}
+
+pub(super) fn merge_anthropic_capabilities(
+    directory: &mut BTreeMap<String, ModelCapabilities>,
+    body: &Value,
+) -> Result<(), String> {
+    let Some(items) = body.get("data").and_then(Value::as_array) else {
+        return Ok(());
+    };
+    for item in items {
+        if item["type"] != "model" || item["lifecycle"] == "retired" {
+            continue;
+        }
+        let Some(id) = directory_model_id("anthropic", item) else {
+            continue;
+        };
+        if item["id"].as_str() != Some(id) {
+            continue;
+        }
+        let input_token_limit = anthropic_limit(item, "max_input_tokens")?;
+        let max_output_tokens_parameter = anthropic_limit(item, "max_tokens")?;
+        let caps = &item["capabilities"];
+        if !caps.is_null() && !caps.is_object() {
+            return Err("Invalid model capability".into());
+        }
+        let supports_image_input = anthropic_supported(caps, "image_input")?;
+        let supports_pdf_input = anthropic_supported(caps, "pdf_input")?;
+        let supports_thinking = anthropic_supported(caps, "thinking")?;
+        let supports_structured_outputs = anthropic_supported(caps, "structured_outputs")?;
+        if input_token_limit.is_none()
+            && max_output_tokens_parameter.is_none()
+            && supports_image_input.is_none()
+            && supports_pdf_input.is_none()
+            && supports_thinking.is_none()
+            && supports_structured_outputs.is_none()
+        {
+            continue;
+        }
+        let declared = directory.entry(id.to_owned()).or_default();
+        merge_declaration(&mut declared.input_token_limit, input_token_limit)?;
+        merge_declaration(
+            &mut declared.max_output_tokens_parameter,
+            max_output_tokens_parameter,
+        )?;
+        merge_declaration(&mut declared.supports_image_input, supports_image_input)?;
+        merge_declaration(&mut declared.supports_pdf_input, supports_pdf_input)?;
+        merge_declaration(&mut declared.supports_thinking, supports_thinking)?;
+        merge_declaration(
+            &mut declared.supports_structured_outputs,
+            supports_structured_outputs,
+        )?;
     }
     Ok(())
 }

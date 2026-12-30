@@ -1027,3 +1027,42 @@ test('compatible local Gemini directory does not claim standard Google model dec
   assert.equal(typeof listed.modelsReadAt, 'string')
   assert.deepEqual((await call('connection.list')).profiles[0], listed)
 })
+
+test('compatible local Anthropic directory retains lifecycle but not standard model declarations', async (t) => {
+  const { call } = client(t)
+  const remote = await server(t, 'anthropic')
+  const profile = await call('connection.save', {
+    kind: 'api',
+    name: 'Synthetic compatible directory',
+    baseUrl: remote.baseUrl,
+    protocol: 'anthropic',
+    preset: 'anthropic',
+    keyMode: 'none',
+    model: 'manual-model',
+    modelCapabilities: { 'manual-model': { supportsThinking: true } },
+  })
+  assert.equal(Object.hasOwn(profile, 'modelCapabilities'), false)
+  remote.setDirectoryReply(() => ({
+    body: {
+      data: [
+        {
+          type: 'model',
+          id: 'fictional-model',
+          lifecycle: 'active',
+          max_input_tokens: 64000,
+          max_tokens: 2048,
+          capabilities: { thinking: { supported: false } },
+        },
+        { type: 'model', id: 'retired-model', lifecycle: 'retired', max_tokens: 2048 },
+      ],
+      has_more: false,
+    },
+  }))
+  const listed = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(listed.models, ['fictional-model'])
+  assert.deepEqual(listed.modelLifecycle, { 'fictional-model': 'active', 'retired-model': 'retired' })
+  assert.equal(listed.model, 'manual-model')
+  assert.equal(Object.hasOwn(listed, 'modelCapabilities'), false)
+  assert.equal(typeof listed.modelsReadAt, 'string')
+  assert.deepEqual((await call('connection.list')).profiles[0], listed)
+})
