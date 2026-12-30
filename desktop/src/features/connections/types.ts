@@ -47,6 +47,7 @@ export interface Profile {
   model: string
   models: string[]
   modelLifecycle?: Record<string, ModelLifecycle>
+  modelShutdownDates?: Record<string, string | null>
   modelCapabilities?: Record<string, ModelCapabilities>
   modelsReadAt?: string
   status: 'saved' | 'listed' | 'verified'

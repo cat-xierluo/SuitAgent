@@ -1,4 +1,5 @@
 import type { Connections, Profile } from './types'
+import { sameShutdownDates, validShutdownDates } from './modelShutdownDates.ts'
 import { sameCapabilities, validCapabilities } from './modelCapabilities.ts'
 
 type Fields = Record<string, unknown>
@@ -67,6 +68,10 @@ function sameSnapshot(value: Fields, expected: Profile) {
     (expected.modelCapabilities === undefined || validModelsReadAt(expected.modelsReadAt)) &&
     validCapabilities(value, value.modelCapabilities) &&
     sameCapabilities(value.modelCapabilities, expected.modelCapabilities) &&
+    validShutdownDates({ ...expected }, expected.modelShutdownDates) &&
+    validShutdownDates(value, value.modelShutdownDates) &&
+    (expected.modelShutdownDates === undefined || validModelsReadAt(expected.modelsReadAt)) &&
+    sameShutdownDates(value.modelShutdownDates, expected.modelShutdownDates) &&
     optionalReadTime(expected.modelsReadAt) &&
     value.modelsReadAt === expected.modelsReadAt &&
     value.status === expected.status &&
@@ -177,6 +182,8 @@ export function validModelCatalogReceipt(value: unknown, prior: Profile): value 
     (prior.modelLifecycle === undefined || value.modelLifecycle !== undefined) &&
     validCapabilities(value, value.modelCapabilities) &&
     (value.modelCapabilities === undefined || validModelsReadAt(value.modelsReadAt)) &&
+    validShutdownDates(value, value.modelShutdownDates) &&
+    (value.modelShutdownDates === undefined || validModelsReadAt(value.modelsReadAt)) &&
     optionalReadTime(value.modelsReadAt) &&
     (prior.modelsReadAt === undefined || value.modelsReadAt !== undefined) &&
     (value.models.length > 0 || value.modelLifecycle !== undefined) &&
