@@ -92,5 +92,9 @@
   "默认只读取已启用程序版本；checkLatest=true 才查询固定厂商 latest 参考。state 为 notRequested、referenceHigher、referenceEqual、referenceLower、missing、changed、unavailable 或 unknown。来源提示不等于安装渠道验证；managedUpdate=false。上游参考版本不证明该安装可升级，不自动更新、不请求模型。外部程序有独立权限。": [
     "By default, read only the enabled program version; checkLatest=true queries the fixed vendor latest reference. State is notRequested, referenceHigher, referenceEqual, referenceLower, missing, changed, unavailable or unknown. Source hints do not verify the installation channel; managedUpdate=false. The upstream reference does not prove this installation can be upgraded; no auto-update or model request. External programs retain independent permissions.",
     "既定では有効なプログラムのバージョンだけを読み取り、checkLatest=true の場合のみ固定された提供元 latest の参考版を照会します。state は notRequested、referenceHigher、referenceEqual、referenceLower、missing、changed、unavailable、unknown のいずれかです。出所のヒントはインストール経路を検証するものではなく、managedUpdate=false です。上流の参考版はこの環境で更新できる証明ではありません。自動更新やモデル要求は行わず、外部プログラムは独自の権限を持ちます。"
+  ],
+  "历史试答已返回，当前程序状态仍需核对，请刷新检测。": [
+    "The historical trial returned a reply; the current program state still needs checking. Refresh detection.",
+    "過去の試行から応答が返りましたが、現在のプログラム状態は未確認です。検出を更新してください。"
   ]
 }
