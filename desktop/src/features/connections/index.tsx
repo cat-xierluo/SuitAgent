@@ -132,10 +132,29 @@ export default function ConnectionsPage({
   const questionOrigin = useRef<object | undefined>(undefined)
   const formTrigger = useRef<HTMLElement | null>(null)
   const pageHeading = useRef<HTMLHeadingElement>(null)
-  const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
-  const confirmStep = (action: string, detail: string, yes: () => void) => {
+  const [question, ask] = useState<{
+    action: string
+    detail: string
+    yes: () => void
+    valid?: () => boolean
+    current?: () => boolean
+  }>()
+  const questionRef = useRef(question)
+  questionRef.current = question
+  const confirmStep = (
+    action: string,
+    detail: string,
+    yes: () => void,
+    valid?: () => boolean,
+    current?: () => boolean,
+  ) => {
     questionOrigin.current = scopeIdentity
-    ask({ action, detail, yes })
+    ask({ action, detail, yes, valid, current })
+  }
+  const dismissQuestion = (current: NonNullable<typeof question>) => {
+    if (current.current && !current.current()) return
+    if (current.current) questionRef.current = undefined
+    ask(undefined)
   }
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
   const data = dataState?.source === execute ? dataState.value : null
@@ -145,6 +164,10 @@ export default function ConnectionsPage({
   const [runtime, setRuntime] = useState<RuntimeIdentity[]>([])
   const [invalidated, setInvalidated] = useState<Set<string>>(new Set())
   const [form, setForm] = useState<Form | null>(null)
+  const formRef = useRef(form)
+  formRef.current = form
+  const scopeIdentityRef = useRef(scopeIdentity)
+  scopeIdentityRef.current = scopeIdentity
   const formInWorkspace = !!form && formOrigin.current?.key === scopeKey
   const formCurrent = formInWorkspace && formOrigin.current?.identity === scopeIdentity
   const [dirty, setDirty] = useState(false)
@@ -684,8 +707,36 @@ export default function ConnectionsPage({
     }
   }
   const presetChange = (id: string) => {
+    if (!form || !formCurrent || id === form.preset) return
     const { preset, name, baseUrl, protocol, keyMode } = fromPreset(id)
-    change({ preset, name, baseUrl, protocol, keyMode, key: '', model: '' })
+    const patch = { preset, name, baseUrl, protocol, keyMode, key: '', model: '' }
+    if (!dirty) {
+      change(patch)
+      return
+    }
+    const originalForm = form
+    const originalIdentity = scopeIdentity
+    const originalData = data
+    let used = false
+    const current = () =>
+      questionRef.current?.yes === apply &&
+      (!shared || shared.isCurrent()) &&
+      scopeIdentityRef.current === originalIdentity &&
+      formOrigin.current?.identity === originalIdentity
+    const valid = () =>
+      !used && current() && formRef.current === originalForm && dataRef.current === originalData
+    const apply = () => {
+      if (!valid()) return
+      used = true
+      change(patch)
+    }
+    confirmStep(
+      t('确认切换服务商'),
+      t('切换将覆盖未保存的名称、地址、协议、密钥和模型。取消可保留当前输入。'),
+      apply,
+      valid,
+      current,
+    )
   }
   const localStatus = (p: Profile) =>
     invalidated.has(p.id)
@@ -1237,21 +1288,31 @@ export default function ConnectionsPage({
           </Sheet>
         )}
         {question && questionOrigin.current === scopeIdentity && (
-          <Sheet className="cn-notice" label={question.action} onCancel={() => ask(undefined)} busy={false}>
+          <Sheet
+            className="cn-notice"
+            label={question.action}
+            onCancel={() => dismissQuestion(question)}
+            busy={false}
+          >
             <header>
               <h2>{question.action}</h2>
             </header>
             <p>{question.detail}</p>
             <footer>
               <small>{t('模型与 Agent')}</small>
-              <button onClick={() => ask(undefined)}>{t('取消')}</button>
+              <button onClick={() => dismissQuestion(question)}>{t('取消')}</button>
               <button
                 className="cn-action"
                 onClick={() => {
                   if (questionOrigin.current !== scopeIdentity || (shared && !shared.isCurrent())) return
+                  if (question.valid) {
+                    if (!question.valid()) return
+                    question.yes()
+                    questionRef.current = undefined
+                  }
                   questionOrigin.current = undefined
                   ask(undefined)
-                  question.yes()
+                  if (!question.valid) question.yes()
                 }}
               >
                 {question.action}
