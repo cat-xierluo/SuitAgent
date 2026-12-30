@@ -14,7 +14,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{path::Path, time::Duration};
+use std::{collections::BTreeMap, path::Path, time::Duration};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -35,6 +35,8 @@ struct Profile {
     nonce: String,
     model: String,
     models: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    model_lifecycle: BTreeMap<String, wire::ModelLifecycle>,
     status: String,
     verified_at: Option<String>,
     served_model: Option<String>,
@@ -120,11 +122,15 @@ impl Profile {
         } else {
             &self.status
         };
-        json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
+        let mut public = json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
         "preset":self.preset,"protocol":self.protocol,"baseUrl":self.base_url,"keyMode":self.key_mode,
         "hasKey":has_key,"keyState":key_state,"model":self.model,"models":self.models,"status":status,
         "verifiedAt":self.verified_at,"servedModel":self.served_model,
-        "harnessId":self.harness_id,"path":self.path,"detail":self.detail})
+        "harnessId":self.harness_id,"path":self.path,"detail":self.detail});
+        if !self.model_lifecycle.is_empty() {
+            public["modelLifecycle"] = json!(self.model_lifecycle);
+        }
+        public
     }
     fn check_ready(&self, root: &Path) -> Result<(), String> {
         if self.harness() {
@@ -147,7 +153,7 @@ impl Profile {
     fn clear_test(&mut self) {
         self.verified_at = None;
         self.served_model = None;
-        self.status = if self.models.is_empty() {
+        self.status = if self.models.is_empty() && self.model_lifecycle.is_empty() {
             "saved"
         } else {
             "listed"
@@ -367,6 +373,7 @@ fn save(root: &Path, mut p: Value) -> Reply {
     let rotate = !same_origin || new_key.is_some();
     if rotate {
         v.models.clear();
+        v.model_lifecycle.clear();
         if v.key_mode == "none" {
             v.nonce.clear()
         } else if new_key.is_some() {
@@ -429,6 +436,11 @@ pub(super) fn dispatch(
                 check_model(model, &v.protocol)?
             }
             if v.model != model {
+                if v.model_lifecycle.get(model) == Some(&wire::ModelLifecycle::Retired) {
+                    return Err(
+                        "上次完整目录明确标记此型号已退役。请刷新目录或选择其他型号。".into(),
+                    );
+                }
                 v.model = model.into();
                 if v.key_mode == "session" && vault::session_has(&v.slot(root)) {
                     reject_key_in_metadata(&v, &vault::get("session", &v.slot(root))?)?;
@@ -473,9 +485,13 @@ pub(super) fn dispatch(
             let mut updated = v.clone();
             if op == "connection.models" {
                 let secret = v.credential(root)?;
-                updated.models = endpoint::list(&v, secret.as_ref().map(|k| k.as_str()))?;
+                let directory = endpoint::list(&v, secret.as_ref().map(|k| k.as_str()))?;
+                updated.models = directory.models;
+                updated.model_lifecycle = directory.lifecycle;
                 if updated.model.is_empty() {
-                    updated.model = updated.models[0].clone();
+                    if let Some(first) = updated.models.first() {
+                        updated.model = first.clone();
+                    }
                 }
                 if updated.status != "verified" {
                     updated.clear_test()
