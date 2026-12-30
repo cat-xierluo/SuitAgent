@@ -6,7 +6,9 @@ use std::{
     path::PathBuf,
     process::ExitCode,
 };
-use suitagent_kernel::{is_operation, CallError, Identity, Workspace, PROTOCOL, VERSION};
+use suitagent_kernel::{
+    is_inspection_operation, is_operation, CallError, Identity, Workspace, PROTOCOL, VERSION,
+};
 use zeroize::Zeroizing;
 
 type Result<T> = std::result::Result<T, CallError>;
@@ -309,7 +311,7 @@ fn run(args: Vec<String>) -> Result<Option<Value>> {
             ));
         }
     }
-    let workspace = if o.op == "calendar.proposal.decision.receipt.inspect" {
+    let workspace = if is_inspection_operation(&o.op) {
         Workspace::from_env_inspection(o.demo, o.custom)
     } else {
         Workspace::from_env(o.demo, o.custom)

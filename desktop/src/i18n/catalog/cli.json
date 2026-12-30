@@ -271,6 +271,18 @@
     "Reads only a proposal in this case, including withdrawn history. Workspace owner only.",
     "この案件の提案のみを読み、撤回履歴も確認できます。ワークスペース本人のみ利用できます。"
   ],
+  "严格只读核对本案庭期候选": [
+    "Strict read-only inspection of this case’s hearing proposals",
+    "この案件の期日候補を厳密に読み取り専用で確認"
+  ],
+  "本案当前修订、所列候选数量、依据及历史；previewOnly 为 true，canApply 与 adoptionConfirmed 为 false。": [
+    "Current case revision, counts of listed proposals, evidence and history; previewOnly is true, canApply and adoptionConfirmed are false.",
+    "案件の現在の修訂、表示した候補数、根拠と履歴。previewOnly は true、canApply と adoptionConfirmed は false です。"
+  ],
+  "仅本人已初始化且原案已有目录身份绑定的工作区。expectedWorkspace 精确匹配当前工作区，不打开入参路径；expectedDemo 与案卷修订须一致。最多展示最近100项且受结果大小限制，truncated 为真时 pending 仅指所列候选。拒绝未确认台账、辅助文件及无法核验的存储，不初始化、不恢复，不登记日程或提醒。历史来源未重读，旧历史不足不补造。": [
+    "Owner only, initialized workspace with an already bound case directory identity. expectedWorkspace must exactly match the current workspace; its supplied path is not opened. expectedDemo and case revision must match. Shows at most the most recent 100 entries, subject to result size; if truncated is true, pending counts listed items only. Refuses unconfirmed ledgers, auxiliary files or unverifiable storage. Never initializes, recovers, registers events or reminders. Historic sources are not reread and missing history is never invented.",
+    "本人専用、初期化済みかつ案件ディレクトリの識別が登録済みのワークスペースのみ。expectedWorkspace は現在のワークスペースと完全一致が必要で、指定パスは開きません。expectedDemo と案件修訂も一致が必要です。最大100件の最近の候補（結果サイズ制限あり）を表示し、truncated が true のとき pending は表示分のみです。未確認台帳、補助ファイル、確認不能な格納先は拒否します。初期化、復旧、予定や通知登録は行いません。過去の根拠を再読せず、欠けた履歴も補造しません。"
+  ],
   "读取本案待核庭期及历史": [
     "List pending hearings and history for this case",
     "この案件の確認待ち期日と履歴を一覧表示"

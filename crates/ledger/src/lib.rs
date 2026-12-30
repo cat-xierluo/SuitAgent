@@ -956,9 +956,28 @@ fn open_inspection(root: &Path) -> R<Connection> {
 /// Inspect an existing matter without initializing, remembering or recovering any
 /// ledger state. The caller must hold the same workspace gate as execute.
 pub fn inspect_matter(root: &Path, id: &str) -> R<Value> {
+    inspect_matter_with_binding(root, id, false)
+}
+
+/// The case proposal inspection needs an already recorded directory identity.
+/// Do not remember an old case based on the file hash while inspecting it.
+pub fn inspect_bound_matter(root: &Path, id: &str) -> R<Value> {
+    inspect_matter_with_binding(root, id, true)
+}
+
+fn inspect_matter_with_binding(root: &Path, id: &str, require_bound: bool) -> R<Value> {
     let c = open_inspection(root)?;
     let tx = c.unchecked_transaction().map_err(err)?;
     let (m, h) = lookup(&tx, id)?;
+    if require_bound {
+        let bound: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM directory_identity WHERE matter_id=?1) OR EXISTS(SELECT 1 FROM directory_stable_identity WHERE matter_id=?1)",
+            [id], |r| r.get(0),
+        ).map_err(err)?;
+        if !bound {
+            return Err("原案目录身份尚未登记核验，请先核对原卷".into());
+        }
+    }
     rebind::require_files(&tx, &m, &h)?;
     let m = view_pending(&tx, m, &h);
     if !m.writable || m.status == "archived" {

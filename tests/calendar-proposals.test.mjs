@@ -4,12 +4,15 @@ import { createHash } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
 import {
   existsSync,
+  lstatSync,
+  readlinkSync,
   mkdirSync,
   readFileSync,
   readdirSync,
   renameSync,
   writeFileSync,
   symlinkSync,
+  unlinkSync,
 } from 'node:fs'
 import { join } from 'node:path'
 import { client, cli } from './support.mjs'
@@ -1269,4 +1272,370 @@ c.rollback();c.close()
   assert.equal(await closed, 0)
   assert.ok(existsSync(released))
   assert.equal(req(receiptOp, p).status, 'receipt-evidence-matched')
+})
+
+function inspectionSnapshot(c) {
+  // The entire synthetic workspace and case fixture tree, including lock,
+  // access database, original notice and any auxiliary entries.
+  const entries = []
+  function walk(path, relative = '') {
+    for (const name of readdirSync(path).sort()) {
+      const full = join(path, name),
+        rel = join(relative, name),
+        stat = lstatSync(full)
+      if (stat.isDirectory()) {
+        entries.push([rel, 'dir'])
+        walk(full, rel)
+      } else if (stat.isSymbolicLink()) entries.push([rel, 'link', readlinkSync(full)])
+      else if (stat.isFile())
+        entries.push([rel, 'file', createHash('sha256').update(readFileSync(full)).digest('hex')])
+      else entries.push([rel, 'other'])
+    }
+  }
+  walk(c.home)
+  return entries
+}
+const inspectOp = 'calendar.proposal.inspect'
+const inspectArgs = (c, m) => ({
+  id: m.id,
+  matterRevision: m.revision,
+  expectedWorkspace: join(c.home, 'personal'),
+  expectedDemo: false,
+})
+
+test('严格庭期候选核对：当前同案、待核历史、撤回与源变化均不写入', (t) => {
+  const c = setup(t),
+    { req, a, b, input, path, text } = c
+  let before = inspectionSnapshot(c)
+  const empty = req(inspectOp, inspectArgs(c, a))
+  assert.deepEqual(empty, {
+    id: a.id,
+    matterRevision: a.revision,
+    pending: 0,
+    items: [],
+    truncated: false,
+    previewOnly: true,
+    canApply: false,
+    adoptionConfirmed: false,
+  })
+  assert.deepEqual(inspectionSnapshot(c), before)
+  assert.ok(!existsSync(db(c)))
+  const formal = saveFixture(
+    req,
+    a,
+    {
+      revision: 0,
+      branchId: input.branchId,
+      kind: '庭审',
+      title: '虚构原场',
+      start: '2030-01-05T08:00',
+      end: '2030-01-05T09:00',
+    },
+    'inspect-original',
+  )
+  const target = formal.events.at(-1)
+  const first = stage(
+    req,
+    { ...input, eventId: target.id, location: '虚构一庭', notes: '虚构旧备注' },
+    'inspect-first',
+  )
+  const nextInput = {
+    ...input,
+    eventId: target.id,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+    proposalId: first.row.proposalId,
+    revision: first.row.revision,
+    location: null,
+  }
+  const nextPreview = req('calendar.proposal.preview', nextInput)
+  const next = req('calendar.proposal.revise', {
+    ...nextInput,
+    stamp: nextPreview.stamp,
+    requestId: 'inspect-next',
+    confirm: true,
+  })
+  const manual = stage(req, { ...input, source: { kind: 'manual', note: '虚构手工依据' } }, 'inspect-manual')
+  const withdrawn = req('calendar.proposal.withdraw', {
+    id: a.id,
+    proposalId: manual.row.proposalId,
+    revision: manual.row.revision,
+    requestId: 'inspect-withdraw',
+    confirm: true,
+  })
+  const other = stage(
+    req,
+    {
+      id: b.id,
+      branchId: b.branches[0].id,
+      title: '另一案件候选',
+      source: { kind: 'manual', note: '另一虚构备注' },
+    },
+    'inspect-other',
+  )
+  const grant = req('grant.create', { id: a.id, label: '虚构授权', scope: 'record', hours: 1 })
+  before = inspectionSnapshot(c)
+  const args = inspectArgs(c, formal),
+    result = req(inspectOp, args)
+  assert.equal(result.id, a.id)
+  assert.equal(result.matterRevision, formal.revision)
+  assert.equal(result.pending, 1)
+  assert.equal(result.truncated, false)
+  assert.equal(result.canApply, false)
+  assert.equal(result.adoptionConfirmed, false)
+  assert.equal(result.previewOnly, true)
+  assert.equal(result.items.length, 2)
+  assert.ok(!JSON.stringify(result).includes(c.home))
+  assert.ok(!JSON.stringify(result).includes(other.row.proposalId))
+  const active = result.items.find((r) => r.proposalId === next.proposalId),
+    old = result.items.find((r) => r.proposalId === withdrawn.proposalId)
+  assert.equal(active.revision, 2)
+  assert.equal(active.status, 'pending')
+  assert.equal(active.sourceStatus, 'verified-current-file')
+  assert.equal(active.matterChanged, false)
+  assert.equal(active.branchAvailable, true)
+  assert.equal(active.preview.start, '2030-01-05T09:30')
+  assert.equal(active.preview.end, '2030-01-05T10:30')
+  assert.equal(active.preview.location, null)
+  assert.equal(active.preview.locationRecorded, true)
+  assert.equal(active.preview.notes, '虚构旧备注')
+  assert.equal(active.preview.notesBasis.revision, 1)
+  assert.equal(active.preview.source.quote, text)
+  assert.equal(active.preview.stamp, next.preview.stamp)
+  assert.equal(active.preview.formalOriginal.id, target.id)
+  assert.equal(active.preview.formalOriginal.start, target.start)
+  assert.equal(active.historyCoverageComplete, true)
+  assert.deepEqual(
+    active.sourceHistory.map((x) => [x.revision, x.start, x.location, x.sourceStatus]),
+    [
+      [1, input.start, '虚构一庭', 'historical-not-rechecked'],
+      [2, '2030-01-05T09:30', null, 'historical-not-rechecked'],
+    ],
+  )
+  assert.equal(old.status, 'withdrawn')
+  assert.equal(old.revision, 2)
+  assert.equal(old.sourceStatus, 'manual')
+  assert.deepEqual(
+    old.sourceHistory.map((x) => x.revision),
+    [1],
+  )
+  assert.deepEqual(req(inspectOp, args), result)
+  assert.equal(req(inspectOp, inspectArgs(c, b)).items[0].proposalId, other.row.proposalId)
+  for (const p of [
+    { ...args, expectedWorkspace: c.b.path },
+    { ...args, expectedDemo: true },
+    { ...args, expectedDemo: 0 },
+    { ...args, matterRevision: formal.revision - 1 },
+    { ...args, proposalId: other.row.proposalId },
+    { ...args, id: 'fictional-missing-case' },
+  ])
+    req(inspectOp, p, undefined, true)
+  req(inspectOp, args, grant.token, true)
+  assert.deepEqual(inspectionSnapshot(c), before)
+  writeFileSync(join(a.path, path), text.replace('09:30', '09:31'))
+  before = inspectionSnapshot(c)
+  const changed = req(inspectOp, args).items.find((r) => r.proposalId === next.proposalId)
+  assert.equal(changed.sourceStatus, 'unverified')
+  assert.equal(changed.preview.source.quote, text)
+  assert.equal(changed.status, 'pending')
+  assert.deepEqual(inspectionSnapshot(c), before)
+  const revisedMatter = req('matter.update', {
+    id: a.id,
+    revision: formal.revision,
+    requestId: 'inspect-later-matter',
+    status: 'watching',
+  })
+  before = inspectionSnapshot(c)
+  req(inspectOp, args, undefined, true)
+  const later = req(inspectOp, inspectArgs(c, revisedMatter)).items.find(
+    (r) => r.proposalId === next.proposalId,
+  )
+  assert.equal(later.matterChanged, true)
+  assert.equal(later.preview.matterRevision, formal.revision)
+  assert.equal(later.status, 'pending')
+  assert.deepEqual(inspectionSnapshot(c), before)
+})
+
+test('严格庭期候选核对不初始化空工作区、未知锁、演示种子或受托访问库', (t) => {
+  for (const demo of [false, true]) {
+    const c = client(t, demo),
+      root = join(c.home, demo ? 'demo' : 'personal')
+    const args = {
+      id: 'fictional-missing-case',
+      matterRevision: 1,
+      expectedWorkspace: root,
+      expectedDemo: demo,
+    }
+    c.req(inspectOp, args, undefined, true)
+    assert.deepEqual(readdirSync(c.home), [])
+    mkdirSync(root)
+    c.req(inspectOp, args, undefined, true)
+    c.req(inspectOp, args, 'fictional-unauthorized-grant', true)
+    assert.deepEqual(readdirSync(c.home), [demo ? 'demo' : 'personal'])
+    assert.deepEqual(readdirSync(root), [])
+  }
+  const c = setup(t),
+    { req, a, input } = c
+  const args = inspectArgs(c, a)
+  writeFileSync(db(c) + '-wal', '虚构未知辅助文件')
+  const absentBefore = inspectionSnapshot(c)
+  req(inspectOp, args, undefined, true)
+  assert.deepEqual(inspectionSnapshot(c), absentBefore)
+  renameSync(db(c) + '-wal', db(c) + '.fixture-orphan')
+  stage(req, input)
+  for (const file of [join(c.home, 'writer.sqlite'), join(c.home, 'personal', 'workspace-writer.sqlite')]) {
+    renameSync(file, file + '.away')
+    const before = inspectionSnapshot(c)
+    req(inspectOp, args, undefined, true)
+    assert.deepEqual(inspectionSnapshot(c), before)
+    assert.ok(!existsSync(file))
+    renameSync(file + '.away', file)
+  }
+  const candidate = db(c)
+  writeFileSync(candidate + '-journal', '虚构未确认辅助文件')
+  let before = inspectionSnapshot(c)
+  req(inspectOp, args, undefined, true)
+  assert.deepEqual(inspectionSnapshot(c), before)
+  assert.equal(readFileSync(candidate + '-journal', 'utf8'), '虚构未确认辅助文件')
+  renameSync(candidate + '-journal', candidate + '.fixture-journal')
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("PRAGMA journal_mode=WAL");c.close()',
+    candidate,
+  )
+  before = inspectionSnapshot(c)
+  req(inspectOp, args, undefined, true)
+  assert.deepEqual(inspectionSnapshot(c), before)
+})
+
+test('严格庭期核对保留旧记录已知字段、不补造来源，过多记录明确截断、未确认台账不恢复', (t) => {
+  const c = setup(t),
+    { req, a, input } = c
+  const row = stage(req, { ...input, source: { kind: 'manual', note: '虚构历史依据' } }, 'inspect-legacy').row
+  const args = inspectArgs(c, a),
+    legacy = { ...row }
+  delete legacy.sourceHistory
+  delete legacy.historyCoverageComplete
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("UPDATE proposals SET body=? WHERE proposal_id=?",(sys.argv[2],sys.argv[3]));c.commit();c.close()',
+    db(c),
+    JSON.stringify(legacy),
+    row.proposalId,
+  )
+  let before = inspectionSnapshot(c)
+  const read = req(inspectOp, args).items[0]
+  assert.equal(read.preview.source.note, '虚构历史依据')
+  assert.equal(read.historyCoverageComplete, false)
+  assert.deepEqual(read.sourceHistory, [])
+  assert.equal(read.previousPreview, null)
+  assert.deepEqual(inspectionSnapshot(c), before)
+  // Ordinary volume boundary using many synthetic rows with the same saved
+  // manual-source shape, each independently identified in the isolated DB.
+  python(
+    `import sqlite3,sys,json,uuid
+c=sqlite3.connect(sys.argv[1]);row=json.loads(sys.argv[2])
+for i in range(100):
+  row["proposalId"]="calendar-proposal-"+str(uuid.uuid4())
+  c.execute("INSERT INTO proposals(proposal_id,matter_id,revision,body) VALUES(?,?,?,?)",(row["proposalId"],row["id"],row["revision"],json.dumps(row,ensure_ascii=False)))
+c.commit();c.close()
+`,
+    db(c),
+    JSON.stringify(legacy),
+  )
+  before = inspectionSnapshot(c)
+  const many = req(inspectOp, args)
+  assert.equal(many.items.length, 100)
+  assert.equal(many.pending, 100)
+  assert.equal(many.truncated, true)
+  assert.equal(new Set(many.items.map((r) => r.proposalId)).size, 100)
+  assert.deepEqual(inspectionSnapshot(c), before)
+  const ledger = join(c.home, 'personal', 'ledger.sqlite')
+  python(
+    `import sqlite3,sys
+from pathlib import Path
+c=sqlite3.connect(sys.argv[1]);matter,case=sys.argv[2:4]
+h=c.execute("SELECT hash FROM matters WHERE id=?",(matter,)).fetchone()[0]
+content=(Path(case)/"案卷台账.json").read_bytes()
+c.execute("INSERT INTO pending VALUES(?,?,?,?,?,?,?,?,?,?)",("inspection-interrupted","{}","matter.update",matter,2,case,h,"future-hash",content,"{}"))
+c.commit();c.close()
+`,
+    ledger,
+    a.id,
+    a.path,
+  )
+  before = inspectionSnapshot(c)
+  req(inspectOp, args, undefined, true)
+  assert.deepEqual(inspectionSnapshot(c), before)
+})
+
+test('严格庭期核对拒绝缺失已登记目录身份，不在读取时补登记', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  stage(req, input)
+  const args = inspectArgs(c, a)
+  assert.equal(req(inspectOp, args).pending, 1)
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("DELETE FROM directory_identity WHERE matter_id=?",(sys.argv[2],));c.execute("DELETE FROM directory_stable_identity WHERE matter_id=?",(sys.argv[2],));c.commit();c.close()',
+    join(c.home, 'personal', 'ledger.sqlite'),
+    a.id,
+  )
+  const before = inspectionSnapshot(c)
+  assert.match(req(inspectOp, args, undefined, true), /目录身份/)
+  assert.deepEqual(inspectionSnapshot(c), before)
+})
+
+test('严格庭期核对实际等待同一工作区写队列或保守拒绝，不绕锁且不留下写入', async (t) => {
+  const c = setup(t),
+    { req, a, input } = c
+  stage(req, input)
+  const args = inspectArgs(c, a)
+  const original = inspectionSnapshot(c)
+  const lock = join(c.home, 'personal', 'workspace-writer.sqlite')
+  const released = join(c.home, 'fixture-inspection-released')
+  const child = spawn(
+    'python3',
+    [
+      '-c',
+      `import sqlite3,sys,time
+from pathlib import Path
+c=sqlite3.connect(sys.argv[1]);c.execute("BEGIN IMMEDIATE")
+print("locked",flush=True)
+time.sleep(0.7)
+Path(sys.argv[2]).write_text("released")
+c.rollback();c.close()
+`,
+      lock,
+      released,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  t.after(() => {
+    if (child.exitCode === null) child.kill()
+  })
+  const closed = new Promise((resolve) => {
+    child.on('error', () => resolve(null))
+    child.on('close', resolve)
+  })
+  await new Promise((resolve, reject) => {
+    child.on('error', reject)
+    child.stdout.once('data', (buf) =>
+      String(buf).includes('locked') ? resolve() : reject(new Error('锁夹具未就绪')),
+    )
+  })
+  const env = { ...process.env, SUITAGENT_HOME: c.home }
+  delete env.SUITAGENT_GRANT
+  const attempt = spawnSync(cli, [inspectOp, '-'], { input: JSON.stringify(args), encoding: 'utf8', env })
+  assert.ifError(attempt.error)
+  if (attempt.status === 0) {
+    assert.ok(existsSync(released))
+    assert.equal(JSON.parse(attempt.stdout).result.pending, 1)
+  } else {
+    assert.equal(attempt.status, 2)
+    assert.match(JSON.parse(attempt.stderr).error, /工作区锁|本地写入队列/)
+  }
+  assert.equal(await closed, 0)
+  assert.ok(existsSync(released))
+  unlinkSync(released)
+  assert.deepEqual(inspectionSnapshot(c), original)
+  assert.equal(req(inspectOp, args).pending, 1)
+  assert.deepEqual(inspectionSnapshot(c), original)
 })

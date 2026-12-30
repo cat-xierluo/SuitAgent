@@ -171,7 +171,11 @@ async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) 
         .then(Pending::begin);
     tauri::async_runtime::spawn_blocking(move || {
         let _pending = pending;
-        let ws = Workspace::from_env(demo, None)?;
+        let ws = if op == "calendar.proposal.inspect" {
+            Workspace::from_env_inspection(demo, None)?
+        } else {
+            Workspace::from_env(demo, None)?
+        };
         if let Some(action) = op.strip_prefix("extensions.") {
             return ws.desktop_extensions(action, params);
         }
