@@ -6,6 +6,8 @@ import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
+import { ProviderGuidance } from './ProviderGuidance'
+import type { Inspection } from './providerGuidanceData'
 import { connectionLabel, connectionLabelConflict } from './displayLabel'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
@@ -75,7 +77,6 @@ function validTrialReceipt(value: Profile, prior: Profile, started: number) {
   )
 }
 
-type Inspection = { baseUrl: string; protocol: Protocol; host: string; local: boolean }
 const protocolNames: Record<Protocol | 'auto', string> = {
   auto: '自动识别',
   chat: 'Chat Completions',
@@ -181,7 +182,26 @@ export default function ConnectionsPage({
   const formCurrent = formInWorkspace && formOrigin.current?.identity === scopeIdentity
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
-  const [inspection, setInspection] = useState<Inspection | null>(null)
+  const [inspectionState, setInspection] = useState<{
+    value: Inspection
+    origin: object
+    source: Execute
+    address: string
+    protocol: Form['protocol']
+    preset: string
+  } | null>(null)
+  const origin = formOrigin.current
+  const inspection =
+    active &&
+    formCurrent &&
+    form?.kind === 'api' &&
+    inspectionState?.origin === origin &&
+    inspectionState?.source === execute &&
+    inspectionState?.address === form.baseUrl.trim() &&
+    inspectionState?.protocol === form.protocol &&
+    inspectionState?.preset === form.preset
+      ? inspectionState.value
+      : null
   const [inspectError, setInspectError] = useState(false)
   const [errorState, setErrorState] = useState('')
   const errorWorkspace = useRef(scopeKey)
@@ -386,22 +406,27 @@ export default function ConnectionsPage({
     const version = ++inspectVersion.current
     setInspection(null)
     setInspectError(false)
-    if (!formCurrent || !form || form.kind !== 'api' || !validAddress(form.baseUrl)) return
+    if (!active || !origin || !formCurrent || !form || form.kind !== 'api' || !validAddress(form.baseUrl))
+      return
+    const address = form.baseUrl.trim(),
+      protocol = form.protocol,
+      preset = form.preset
     const timer = window.setTimeout(() => {
       void execute<Inspection>('connection.inspect', {
-        baseUrl: form.baseUrl.trim(),
-        protocol: form.protocol,
-        preset: form.preset,
+        baseUrl: address,
+        protocol,
+        preset,
       })
         .then((result) => {
-          if (version === inspectVersion.current) setInspection(result)
+          if (version === inspectVersion.current)
+            setInspection({ value: result, origin, source: execute, address, protocol, preset })
         })
         .catch(() => {
           if (version === inspectVersion.current) setInspectError(true)
         })
     }, 450)
     return () => window.clearTimeout(timer)
-  }, [execute, formCurrent, form?.kind, form?.baseUrl, form?.protocol, form?.preset])
+  }, [execute, active, origin, formCurrent, form?.kind, form?.baseUrl, form?.protocol, form?.preset])
   const change = (patch: Partial<Form>) => {
     if (!formCurrent) return
     setForm((f) => (f ? { ...f, ...patch } : f))
@@ -1367,6 +1392,13 @@ export default function ConnectionsPage({
                         })}
                         {inspection.local ? t(' · 本机地址') : ''}
                       </div>
+                    )}
+                    {inspection && (
+                      <ProviderGuidance
+                        inspection={inspection}
+                        address={form.baseUrl}
+                        protocol={form.protocol}
+                      />
                     )}
                     <label>
                       {t('接口协议')}
