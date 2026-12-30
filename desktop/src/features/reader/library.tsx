@@ -61,6 +61,7 @@ type Hit = {
 }
 type SearchResult = { hits: Hit[]; total: number; skipped: number; truncated: boolean }
 type PlanItem = { path: string; target: string; version: string; problem: string }
+const selectionLimit = 500
 const blank = (): Filter => ({ query: '', tag: '', group: '', extension: '', favorite: false, scope: '' })
 const parent = (path: string) => path.split('/').slice(0, -1).join('/')
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -115,6 +116,8 @@ export default function Library({
   const navRef = useRef<HTMLElement>(null)
   const deepRef = useRef(false)
   const scanSequence = useRef(0)
+  const matterRef = useRef(matter.id)
+  matterRef.current = matter.id
   const [deep, setDeep] = useState(false)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Filter>(blank)
@@ -122,6 +125,20 @@ export default function Library({
   const [mode, setMode] = useState('all')
   const [sort, setSort] = useState('name')
   const [selected, setSelected] = useState<string[]>([])
+  const selectionEpoch = useRef(0)
+  const busyOwner = useRef<symbol | null>(null)
+  const beginWrite = () => {
+    if (busyOwner.current || applying) return null
+    const owner = Symbol('library-write')
+    busyOwner.current = owner
+    setApplying(true)
+    return owner
+  }
+  const endWrite = (owner: symbol) => {
+    if (busyOwner.current !== owner) return
+    busyOwner.current = null
+    setApplying(false)
+  }
   const [inspector, setInspector] = useState(() => window.innerWidth > 1220)
   const { dialog, ask } = useLibraryDialog()
   const rowsRef = useRef<HTMLDivElement>(null)
@@ -143,6 +160,7 @@ export default function Library({
   const [hidden, setHidden] = useState(false)
   const scanNow = useCallback(async () => {
     const seq = ++scanSequence.current
+    setSelected([])
     setLoading(true)
     setError('')
     try {
@@ -204,9 +222,13 @@ export default function Library({
   )
   useEffect(() => {
     searchSequence.current++
+    selectionEpoch.current++
     setSelected([])
     setHits(null)
   }, [filter, mode])
+  useEffect(() => {
+    selectionEpoch.current++
+  }, [selected])
   useEffect(() => {
     if (rowsRef.current) rowsRef.current.scrollTop = 0
   }, [filter, mode, hits, sort])
@@ -349,7 +371,7 @@ export default function Library({
   ]
     .filter(Boolean)
     .join(' · ')
-  const selectReady = items.filter((x) => x.state === 'ok').slice(0, 500)
+  const selectReady = items.filter((x) => x.state === 'ok').slice(0, selectionLimit)
   const hasChildren = new Set(dirs.map((x) => parent(x.path)))
   const selectMode = (next: string, patch: Partial<Filter> = {}) => {
     setMode(next)
@@ -357,19 +379,32 @@ export default function Library({
     setHits(null)
     setSelected([])
   }
-  const action = async (fn: () => Promise<void>, success: string) => {
-    setApplying(true)
+  const action = async (
+    fn: () => Promise<void>,
+    success: string,
+    valid: () => boolean = () => true,
+    onSuccess?: () => void,
+    inheritedOwner?: symbol,
+  ) => {
+    const owner = inheritedOwner ?? beginWrite()
+    if (!owner || busyOwner.current !== owner) return
     setError('')
     try {
       await fn()
-      await refreshLabels.current?.()
-      notify(success, 'success')
+      const current = valid()
+      if (current) {
+        onSuccess?.()
+        await refreshLabels.current?.()
+      }
+      notify(current ? success : `${matter.name} · ${success}`, 'success')
     } catch (e) {
-      await refreshLabels.current?.()
-      setError(message(e))
-      notify(message(e), 'error')
+      if (valid()) {
+        await refreshLabels.current?.()
+        setError(message(e))
+      }
+      notify(valid() ? message(e) : `${matter.name} · ${message(e)}`, 'error')
     } finally {
-      setApplying(false)
+      if (!inheritedOwner) endWrite(owner)
     }
   }
   const currentVersion = async (x: Item) =>
@@ -377,7 +412,10 @@ export default function Library({
   const annotate = async (
     targets: Item[],
     patch: (x: Item) => { favorite: boolean; tags: string[]; groups: string[]; note: string },
+    valid: () => boolean = () => true,
   ) => {
+    if (targets.length > selectionLimit)
+      throw new Error(t('已选 {n} 份', { n: selectionLimit }) + t('，已达到上限'))
     if (stale && targets.some((x) => x.path === current))
       throw new Error(t('当前原件与预览版本不同，请重新打开。'))
     if (targets.some((x) => x.isDir || x.state !== 'ok'))
@@ -390,6 +428,7 @@ export default function Library({
         ...patch(x),
       })),
     )
+    if (!valid()) throw new Error(t('案卷当前不可用，请刷新。'))
     await execute('library.annotate', { id: matter.id, items: rows })
   }
   const selectedItems = (scan?.items || []).filter((x) => selected.includes(x.path))
@@ -405,8 +444,9 @@ export default function Library({
         })
       )?.value ?? null
     if (target === null || !target.trim()) return
+    const owner = beginWrite()
+    if (!owner) return
     try {
-      setApplying(true)
       const candidate = scan?.items.find((y) => y.path === target.trim() && !y.isDir)
       const version =
         candidate?.version ||
@@ -427,23 +467,33 @@ export default function Library({
         }))
       )
         return
-      await action(async () => {
-        await execute('library.relink', {
-          id: matter.id,
-          path: x.path,
-          target: target.trim(),
-          version,
-          revision: x.revision,
-        })
-        if (current === x.path) await open({ path: target, version })
-      }, t('已确认关联，请重新核对'))
+      await action(
+        async () => {
+          await execute('library.relink', {
+            id: matter.id,
+            path: x.path,
+            target: target.trim(),
+            version,
+            revision: x.revision,
+          })
+          if (current === x.path) await open({ path: target, version })
+        },
+        t('已确认关联，请重新核对'),
+        undefined,
+        undefined,
+        owner,
+      )
     } catch (e) {
       setError(t('无法核验目标版本：{error}', { error: message(e) }))
     } finally {
-      setApplying(false)
+      endWrite(owner)
     }
   }
   const batchAdd = async (kind: 'tags' | 'groups') => {
+    const seq = scanSequence.current
+    const epoch = selectionEpoch.current
+    const valid = () =>
+      seq === scanSequence.current && epoch === selectionEpoch.current && matterRef.current === matter.id
     if (selectedItems.some((x) => drafts.has(x.path))) {
       setError(t('所选材料尚有未保存标注，请先保存或放弃修改。'))
       return
@@ -456,19 +506,36 @@ export default function Library({
         confirm: t('保存标注'),
       })
     )?.value
-    if (!value || !parts(value).length) return
+    if (!value || !parts(value).length || !valid()) return
     void action(
       () =>
-        annotate(selectedItems, (x) => ({
-          favorite: x.favorite,
-          tags: kind === 'tags' ? [...new Set([...x.tags, ...parts(value)])] : x.tags,
-          groups: kind === 'groups' ? [...new Set([...x.groups, ...parts(value)])] : x.groups,
-          note: x.note,
-        })),
+        annotate(
+          selectedItems,
+          (x) => ({
+            favorite: x.favorite,
+            tags: kind === 'tags' ? [...new Set([...x.tags, ...parts(value)])] : x.tags,
+            groups: kind === 'groups' ? [...new Set([...x.groups, ...parts(value)])] : x.groups,
+            note: x.note,
+          }),
+          valid,
+        ),
       t('批量标注已保存'),
+      valid,
     )
   }
   const makePlan = async () => {
+    const seq = scanSequence.current
+    const epoch = selectionEpoch.current
+    const valid = () =>
+      seq === scanSequence.current &&
+      epoch === selectionEpoch.current &&
+      matterRef.current === matter.id &&
+      !navRef.current?.closest<HTMLElement>('.sa-read')?.hidden &&
+      !navRef.current?.closest<HTMLElement>('.sa-view')?.hidden
+    if (selectedItems.length > selectionLimit) {
+      setError(t('已选 {n} 份', { n: selectionLimit }) + t('，已达到上限'))
+      return
+    }
     if (selectedItems.some((x) => drafts.has(x.path))) {
       setError(t('请先处理所选材料的未保存标注，再移动原件。'))
       return
@@ -494,11 +561,12 @@ export default function Library({
       value: single ? selectedItems[0].name : undefined,
       confirm: t('预览移动'),
     })
-    if (!answer) return
+    if (!answer || !valid()) return
     const targetDir = answer.directory
     const name = single ? answer.value : null
+    const owner = beginWrite()
+    if (!owner) return
     try {
-      setApplying(true)
       setError('')
       const rows = await Promise.all(
         selectedItems.map(async (x) => ({
@@ -509,10 +577,12 @@ export default function Library({
           version: await currentVersion(x),
         })),
       )
+      if (!valid()) return
       const result = await execute<{ items: PlanItem[]; canApply: boolean }>('file.plan', {
         id: matter.id,
         items: rows,
       })
+      if (!valid()) return
       const ok = result.canApply && result.items.every((x) => !x.problem)
       const confirm = await ask({
         title: ok ? t('确认移动原件') : t('无法移动'),
@@ -533,27 +603,35 @@ export default function Library({
         ),
         confirm: ok ? t('确认执行') : t('知道了'),
       })
-      if (!ok || !confirm) return
+      if (!ok || !confirm || !valid()) return
+      let movedItems: (PlanItem & { moved: boolean })[] = []
       await action(
         async () => {
           const moved = await execute<{ items: (PlanItem & { moved: boolean })[] }>('file.relocate', {
             id: matter.id,
             items: rows,
           })
-          setSelected([])
-          const active = moved.items.find((x) => x.moved && x.path === current)
-          if (active) await open({ ...opened, path: active.target, version: active.version })
+          movedItems = moved.items
           const failed = moved.items.filter((x) => !x.moved || x.problem)
           if (failed.length)
             throw new Error(t('请检查整理结果。') + failed.map((x) => x.path + ' ' + x.problem).join('；'))
-          selectMode('directory', { scope: targetDir })
         },
         t('已移动到 {path}', { path: targetDir || t('案卷根目录') }),
+        valid,
+        () => {
+          const active = movedItems.find((x) => x.moved && x.path === current)
+          if (active)
+            void open({ ...opened, path: active.target, version: active.version }).catch((e) =>
+              notify(`${matter.name} · ${message(e)}`, 'error'),
+            )
+          selectMode('directory', { scope: targetDir })
+        },
+        owner,
       )
     } catch (e) {
       setError(t('无法预览移动：{error}', { error: message(e) }))
     } finally {
-      setApplying(false)
+      endWrite(owner)
     }
   }
   const search = async (offset = 0, query = filter.query.trim()) => {
@@ -909,14 +987,14 @@ export default function Library({
               <button
                 className="sr-select-batch"
                 title={t('按当前排列选择前 500 份可标注材料')}
-                disabled={!selectReady.length || !matter.writable}
+                disabled={!selectReady.length || !matter.writable || loading}
                 onClick={() => setSelected(selected.length ? [] : selectReady.map((x) => x.path))}
               >
                 {selected.length
                   ? t('取消全选')
-                  : items.length > 500
+                  : selectReady.length === 500 && items.filter((x) => x.state === 'ok').length > 500
                     ? t('选前 500')
-                    : t('{n} 项 · 全选', { n: items.length })}
+                    : t('{n} 项 · 全选', { n: selectReady.length })}
               </button>
             )}
           </span>
@@ -1085,11 +1163,22 @@ export default function Library({
                 <div className={`sr-file-row ${current === x.path ? 'active' : ''}`} key={x.path}>
                   <input
                     type="checkbox"
-                    disabled={x.state !== 'ok' || applying}
-                    aria-label={t('选择 {name}', { name: x.name })}
+                    disabled={
+                      x.state !== 'ok' ||
+                      applying ||
+                      loading ||
+                      (!selected.includes(x.path) && selected.length >= selectionLimit)
+                    }
+                    aria-label={t('选择 {name}', { name: x.path })}
                     checked={selected.includes(x.path)}
                     onChange={(e) =>
-                      setSelected((v) => (e.target.checked ? [...v, x.path] : v.filter((p) => p !== x.path)))
+                      setSelected((v) =>
+                        e.target.checked
+                          ? v.length < selectionLimit
+                            ? [...v, x.path]
+                            : v
+                          : v.filter((p) => p !== x.path),
+                      )
                     }
                   />
                   <button
@@ -1179,6 +1268,18 @@ export default function Library({
         {selected.length > 0 && (
           <div className="sr-selection">
             <span>{t('已选 {n} 份', { n: selected.length })}</span>
+            {selected.length >= selectionLimit && (
+              <span role="status">
+                {t('已选 {n} 份', { n: selectionLimit })}
+                {t('，已达到上限')} · {t('清空选择')}
+              </span>
+            )}
+            <details>
+              <summary>{t('已选 {n} 份', { n: selectedItems.length })}</summary>
+              {selectedItems.map((x) => (
+                <div key={x.path}>{x.path}</div>
+              ))}
+            </details>
             <button onClick={() => setSelected([])}>{t('清空选择')}</button>
           </div>
         )}
@@ -1206,18 +1307,21 @@ export default function Library({
             <FolderPlus size={15} /> {t('新建目录')}
           </button>
           <button
-            disabled={!selected.length || !matter.writable || applying}
+            disabled={!selected.length || !matter.writable || applying || loading}
             onClick={() => batchAdd('tags')}
           >
             {t('加标签')}
           </button>
           <button
-            disabled={!selected.length || !matter.writable || applying}
+            disabled={!selected.length || !matter.writable || applying || loading}
             onClick={() => batchAdd('groups')}
           >
             {t('加分组')}
           </button>
-          <button disabled={!selected.length || !matter.writable || applying} onClick={() => void makePlan()}>
+          <button
+            disabled={!selected.length || !matter.writable || applying || loading}
+            onClick={() => void makePlan()}
+          >
             {t('移动 / 改名')}
           </button>
         </div>
@@ -1436,9 +1540,9 @@ export default function Library({
                 </button>
                 <button
                   onClick={() =>
-                    void action(async () => {
-                      await execute('workspace.revealFile', { id: matter.id, path: item.path })
-                    }, t('已在系统中显示'))
+                    void execute('workspace.revealFile', { id: matter.id, path: item.path })
+                      .then(() => notify(t('已在系统中显示'), 'success'))
+                      .catch((e) => notify(message(e), 'error'))
                   }
                 >
                   <MapPin size={14} /> {t('系统定位')}
