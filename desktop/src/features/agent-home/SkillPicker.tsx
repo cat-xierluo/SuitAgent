@@ -181,7 +181,15 @@ export default function SkillPicker({
               </div>
               {!catalog.items.some(
                 (item) => item.kind === 'skill' && item.enabled && (demo || !item.example),
-              ) && <p data-skill-empty>{t('当前没有已启用的技能。')}</p>}
+              ) && (
+                <>
+                  <p data-skill-empty>{t('当前没有已启用的技能。')}</p>
+                  {!demo &&
+                    catalog.items.some(
+                      (item) => item.kind === 'skill' && item.example && item.reason === '仅在演示工作区提供',
+                    ) && <p>{t('目录中的演示技能仅在演示工作区提供。')}</p>}
+                </>
+              )}
             </>
           )}
           {preview && (

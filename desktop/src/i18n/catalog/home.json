@@ -527,6 +527,10 @@
   "正在核对技能…": ["Checking skills…", "スキルを確認中…"],
   "目录已过期，请核对": ["Catalog expired; please check", "カタログの有効期限切れ。ご確認ください"],
   "当前没有已启用的技能。": ["No skills are currently enabled.", "現在、有効なスキルはありません。"],
+  "目录中的演示技能仅在演示工作区提供。": [
+    "The demo skill in this catalog is available only in the demo workspace.",
+    "このカタログのデモスキルはデモワークスペースでのみ利用できます。"
+  ],
   "带入输入框": ["Add to input", "入力欄に追加"],
   "复制完整指引": ["Copy full instructions", "指示全文をコピー"]
 }
