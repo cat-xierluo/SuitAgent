@@ -11,6 +11,7 @@ mod channel_mcp;
 mod connections;
 mod extensions;
 mod filing;
+mod intake_receipts;
 pub use filing::{connector::serve_oa, handoff::serve_assistant};
 mod ollama;
 mod organize;
@@ -358,7 +359,11 @@ impl Workspace {
                 if m["status"] == "archived" {
                     return Err("案件已归档，请先恢复办理再收件".into());
                 }
-                return attachments::import(&m, &p);
+                return if p.get("requestId").is_some_and(|v| !v.is_null()) {
+                    intake_receipts::run(&self.root, &m, &p)
+                } else {
+                    attachments::import(&m, &p)
+                };
             }
             // Text extraction and PDF parsing must not occupy the writer queue.
             drop(_gate);
@@ -457,6 +462,20 @@ impl Workspace {
             );
         }
         if op == "receipt.get" {
+            if let Some(id) = p.get("intakeMatterId").filter(|v| !v.is_null()) {
+                if !matches!(who, Identity::Owner) {
+                    return Err("仅本人可查收件回执".into());
+                }
+                let id = id
+                    .as_str()
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or("缺少案卷")?;
+                let _ = ledger(&self.root, "matter.files", &json!({"id":id}))?;
+                return intake_receipts::status(
+                    &self.root,
+                    &json!({"id":id,"requestId":p["requestId"],"candidate":p["intakeCandidate"]}),
+                );
+            }
             let reply = ledger(&self.root, op, &p);
             return match &user.matter {
                 None => reply,
