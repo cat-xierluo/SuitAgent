@@ -10,6 +10,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 use uuid::Uuid;
+mod event_receipts;
+pub use event_receipts::inspect_event_receipt;
 mod rebind;
 mod stable_identity;
 
@@ -920,9 +922,7 @@ fn register(c: &Connection, op: &str, p: &Value, intent: &str, m: &Matter, h: &s
     serde_json::to_value(m).map_err(err)
 }
 
-/// Inspect an existing matter without initializing, remembering or recovering any
-/// ledger state. The caller must hold the same workspace gate as execute.
-pub fn inspect_matter(root: &Path, id: &str) -> R<Value> {
+fn open_inspection(root: &Path) -> R<Connection> {
     use std::io::Read;
     let path = root.join("ledger.sqlite");
     if !safe_metadata(&path)?.is_some_and(|m| m.is_file()) {
@@ -946,11 +946,17 @@ pub fn inspect_matter(root: &Path, id: &str) -> R<Value> {
     if &header[..16] != b"SQLite format 3\0" || header[18] != 1 || header[19] != 1 {
         return Err("台账格式或日志模式不可核验".into());
     }
-    let c = Connection::open_with_flags(
+    Connection::open_with_flags(
         path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NOFOLLOW,
     )
-    .map_err(err)?;
+    .map_err(err)
+}
+
+/// Inspect an existing matter without initializing, remembering or recovering any
+/// ledger state. The caller must hold the same workspace gate as execute.
+pub fn inspect_matter(root: &Path, id: &str) -> R<Value> {
+    let c = open_inspection(root)?;
     let tx = c.unchecked_transaction().map_err(err)?;
     let (m, h) = lookup(&tx, id)?;
     rebind::require_files(&tx, &m, &h)?;

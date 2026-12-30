@@ -124,6 +124,7 @@ const LOCAL: &[&str] = &[
     "calendar.list",
     "calendar.proposal.preview",
     "calendar.proposal.decision.preview",
+    "calendar.proposal.decision.receipt.inspect",
     "calendar.proposal.stage",
     "calendar.proposal.list",
     "calendar.proposal.get",

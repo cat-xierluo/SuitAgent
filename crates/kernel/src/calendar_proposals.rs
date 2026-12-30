@@ -637,7 +637,187 @@ fn decision_preview(root: &Path, p: &Value) -> Reply {
     Ok(out)
 }
 
+// Reconcile evidence of an independently recorded formal event, not an
+// instruction to execute or adopt a pending proposal.
+fn inspect_decision_receipt(root: &Path, p: &Value) -> Reply {
+    keys(
+        p,
+        &[
+            "id",
+            "proposalId",
+            "revision",
+            "proposalStamp",
+            "action",
+            "requestId",
+            "event",
+        ],
+    )?;
+    let id = field(p, "id")?;
+    let key = proposal_id(p)?;
+    let req = bounded(p, "requestId", 160)?;
+    if req.chars().any(char::is_control) {
+        return Err("请求号无效".into());
+    }
+    let db = inspect_store(root)?.ok_or("尚无待核庭期")?;
+    let row = fetch(&db, id, key)?;
+    if row["status"] != "pending" || row["revision"] != revision(p)? {
+        return Err("提议修订已变化，请重新核对".into());
+    }
+    let v = &row["preview"];
+    let mut signed = v.clone();
+    signed
+        .as_object_mut()
+        .ok_or("原提议不可核验")?
+        .remove("stamp");
+    if v["stamp"] != stamp(&signed)
+        || v["stamp"] != field(p, "proposalStamp")?
+        || v["id"] != id
+        || v["kind"] != "庭审"
+    {
+        return Err("提议绑定或摘要不可核验".into());
+    }
+    let action = field(p, "action")?;
+    let targeted = matches!(action, "reschedule" | "cancel");
+    if !matches!(action, "register" | "separate" | "reschedule" | "cancel") {
+        return Err("仅可核对已有正式庭期登记、另场、改期或取消的台账回执".into());
+    }
+    let event = &p["event"];
+    if action == "cancel" {
+        keys(event, &["id", "revision"])?;
+    } else {
+        keys(
+            event,
+            &[
+                "id", "revision", "branchId", "title", "kind", "start", "end", "notes", "remindAt",
+            ],
+        )?;
+        for field in ["branchId", "title", "kind", "start", "end"] {
+            if !event[field].is_string() || event[field] != v[field] {
+                return Err("原请求与候选日期、标题或程序不一致".into());
+            }
+        }
+        if event["start"].is_null() || event["end"].is_null() {
+            return Err("日期缺项不能核为已登记".into());
+        }
+        for field in ["notes", "remindAt"] {
+            if event.get(field).is_some_and(|x| !x.is_string()) {
+                return Err("原请求的备注或提醒格式不明确".into());
+            }
+        }
+        if event["notes"]
+            .as_str()
+            .is_some_and(|x| x.chars().count() > 10000)
+            || event["remindAt"]
+                .as_str()
+                .is_some_and(|x| !x.is_empty() && x.len() != 16)
+        {
+            return Err("原请求备注或提醒超出正式日程格式".into());
+        }
+    }
+    let events = v["formalHearings"].as_array().ok_or("原正式庭期不可核验")?;
+    let target = if targeted {
+        let eid = field(event, "id")?;
+        let rev = event["revision"]
+            .as_u64()
+            .filter(|r| *r > 0 && *r <= MAX_REVISION)
+            .ok_or("正式日程修订不可核验")?;
+        if !v["eventId"].is_null() && v["eventId"] != eid {
+            return Err("所选正式日程与候选绑定不一致".into());
+        }
+        Some(
+            events
+                .iter()
+                .find(|e| {
+                    e["id"] == eid
+                        && e["revision"] == rev
+                        && e["branchId"] == v["branchId"]
+                        && e["kind"] == "庭审"
+                })
+                .ok_or("目标不属于原案原程序原修订")?,
+        )
+    } else {
+        if event.get("id").is_some() || event["revision"] != 0 || !v["eventId"].is_null() {
+            return Err("新场次不得带已有目标或正式修订".into());
+        }
+        None
+    };
+    let ledger_op = if action == "cancel" {
+        "matter.event.delete"
+    } else {
+        "matter.event.save"
+    };
+    let args =
+        json!({"actor":"我","id":id,"revision":v["matterRevision"],"requestId":req,"event":event});
+    let evidence = suitagent_ledger::inspect_event_receipt(root, ledger_op, &args)?;
+    let receipt_state = evidence["state"].as_str().ok_or("回执状态不可核验")?;
+    let mut out = json!({"id":id,"proposalId":key,"revision":row["revision"],"proposalStamp":v["stamp"],
+        "requestId":req,"action":action,"receiptState":receipt_state,"reason":evidence["reason"],
+        "status":"needs_review","canApply":false,"adoptionConfirmed":false,"previewOnly":true,
+        "sourceStatus":"unverified","eventSetVerified":false});
+    if receipt_state != "receipt-confirmed" {
+        if let Some(value) = evidence.get("observedFileState") {
+            out["observedFileState"] = value.clone();
+        }
+        return Ok(out);
+    }
+    let current = &evidence["current"];
+    let prior = &evidence["prior"];
+    if prior["id"] != id
+        || prior["revision"] != v["matterRevision"]
+        || !branch_exists(prior, &v["branchId"])
+        || json!(formal(prior, &v["branchId"])) != v["formalHearings"]
+        || evidence["before"] != target.cloned().unwrap_or(Value::Null)
+    {
+        out["reason"] = json!("proposal-original-snapshot-mismatch");
+        return Ok(out);
+    }
+    // Only expose matched event evidence, never the current/prior matter
+    // objects or a different request's payload.
+    out["eventSetVerified"] = json!(true);
+    out["receiptRevision"] = evidence["receiptRevision"].clone();
+    out["before"] = evidence["before"].clone();
+    out["after"] = evidence["after"].clone();
+    out["comparedEventCounts"] = evidence["comparedEventCounts"].clone();
+    out["eventComparisonBasis"] = json!("verified-ledger-prior-bytes-and-exact-receipt");
+    let (snapshots, coverage_complete) = history(&row)?;
+    let mut files = std::collections::HashSet::new();
+    let mut complete = coverage_complete;
+    let mut checks = std::collections::HashMap::new();
+    for item in snapshots {
+        let source = &item["source"];
+        let valid = *checks
+            .entry(stamp(source))
+            .or_insert_with(|| verify_snapshot_source(root, id, current, source).is_ok());
+        if !valid {
+            complete = false;
+        } else if source["kind"] == "file" {
+            files.insert(source_identity(source));
+        }
+    }
+    let source = &v["source"];
+    if verify_snapshot_source(root, id, current, source).is_err() {
+        out["reason"] = json!("source-version-unverified");
+        return Ok(out);
+    }
+    if source["kind"] != "file" {
+        out["sourceStatus"] = json!("manual");
+        out["reason"] = json!("source-manually-entered");
+        return Ok(out);
+    }
+    out["sourceStatus"] = json!("current-file-verified");
+    if !complete || (targeted && files.len() < 2) {
+        out["reason"] = json!("source-history-unverified");
+        return Ok(out);
+    }
+    out["status"] = json!("receipt-evidence-matched");
+    out["reason"] = json!("exact-intent-result-and-current-source");
+    Ok(out)
+}
+
 pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
+    if op == "calendar.proposal.decision.receipt.inspect" {
+        return inspect_decision_receipt(root, p);
+    }
     if op == "calendar.proposal.decision.preview" {
         return decision_preview(root, p);
     }

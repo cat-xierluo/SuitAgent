@@ -309,8 +309,12 @@ fn run(args: Vec<String>) -> Result<Option<Value>> {
             ));
         }
     }
-    let workspace = Workspace::from_env(o.demo, o.custom)
-        .map_err(|e| CallError::new("workspace_unavailable", e))?;
+    let workspace = if o.op == "calendar.proposal.decision.receipt.inspect" {
+        Workspace::from_env_inspection(o.demo, o.custom)
+    } else {
+        Workspace::from_env(o.demo, o.custom)
+    }
+    .map_err(|e| CallError::new("workspace_unavailable", e))?;
     let result = workspace.invoke(&who, &o.op, params)?;
     Ok(Some(envelope(&o.op, result)))
 }

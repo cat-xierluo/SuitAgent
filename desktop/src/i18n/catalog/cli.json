@@ -223,6 +223,18 @@
     "An array of event objects sorted by start time.",
     "開始時刻順に並べた予定オブジェクトの配列。"
   ],
+  "只读核对一项正式庭期回执": [
+    "Inspect one formal hearing receipt read-only",
+    "正式期日の回執を読み取り専用で確認"
+  ],
+  "精确请求与已存回执的证据状态、匹配日程前后值及依据核验；canApply、adoptionConfirmed 始终为 false。": [
+    "Evidence state of the exact request and stored receipt, matched event before/after values and source verification; canApply and adoptionConfirmed are always false.",
+    "正確な要求と保存済み回執の証拠状態、該当予定の前後値と根拠確認。canApply と adoptionConfirmed は常に false です。"
+  ],
+  "action 为 register、separate、reschedule 或 cancel；event 必须是原本人正式写入的完整参数，含目标修订（新建为 0）。只核对同案同程序庭审及来源，不恢复未确认请求，不修改日程或提议；本人专用。": [
+    "action is register, separate, reschedule or cancel; event must contain the exact parameters of the original owner write, including target revision (0 for a new event). Checks only hearings in the same case and proceeding and their sources. Does not recover pending requests or change events or proposals. Owner only.",
+    "action は register、separate、reschedule、cancel のいずれか。event は対象リビジョン（新規は0）を含む本人の元の正式書込引数と完全に一致する必要があります。同じ案件・手続の期日と根拠のみを確認します。未確認要求の復旧や予定・提案の変更は行いません。本人専用です。"
+  ],
   "核对待核庭期的拟定决定": ["Preview a proposed hearing decision", "確認待ち期日の判断案をプレビュー"],
   "原正式值、拟改值、同程序可能目标、冲突与限制；previewOnly 为 true，canApply 为 false。": [
     "Original event, proposed values, possible targets in the same proceeding, conflicts and limitations; previewOnly is true and canApply is false.",

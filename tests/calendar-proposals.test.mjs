@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -12,7 +12,7 @@ import {
   symlinkSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { client } from './support.mjs'
+import { client, cli } from './support.mjs'
 
 function setup(t) {
   const c = client(t, false)
@@ -746,4 +746,527 @@ test('来源历史上限明确拒绝新增修订、不截断历史，原候选�
   assert.equal(withdrawn.status, 'withdrawn')
   assert.deepEqual(withdrawn.sourceHistory, row.sourceHistory)
   assert.deepEqual(req('matter.get', { id: a.id }), a)
+})
+
+const receiptOp = 'calendar.proposal.decision.receipt.inspect'
+function receiptArgs(row, action, requestId, event) {
+  return {
+    id: row.id,
+    proposalId: row.proposalId,
+    revision: row.revision,
+    proposalStamp: row.preview.stamp,
+    action,
+    requestId,
+    event,
+  }
+}
+function saveFixture(req, matter, event, requestId) {
+  return req('matter.event.save', { id: matter.id, revision: matter.revision, requestId, event })
+}
+
+test('只读回执核对：原请求、实存结果、旧台账历史及当前来源绑定，跨案与错误意图不泄漏', (t) => {
+  const c = setup(t)
+  const { req, a, b, input } = c
+  let initial = saveFixture(
+    req,
+    a,
+    {
+      revision: 0,
+      branchId: a.branches[1].id,
+      kind: '庭审',
+      title: '虚构保全',
+      start: '2030-01-05T07:00',
+      end: '2030-01-05T08:00',
+    },
+    'other-procedure',
+  )
+  initial = saveFixture(
+    req,
+    initial,
+    {
+      revision: 0,
+      branchId: input.branchId,
+      kind: '期限',
+      title: '虚构期限',
+      start: '2030-01-05T10:00',
+      end: '2030-01-05T11:00',
+    },
+    'other-kind',
+  )
+  const { row } = stage(req, { ...input, start: '2030-01-05T09:30', end: '2030-01-05T10:30' })
+  const event = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+    notes: '本人当时填入的虚构备注',
+  }
+  const p = receiptArgs(row, 'register', 'formal-fixture', event)
+  let before = snapshot(c)
+  const absent = req(receiptOp, p)
+  assert.equal(absent.receiptState, 'absent')
+  assert.equal(absent.status, 'needs_review')
+  assert.equal(absent.adoptionConfirmed, false)
+  assert.deepEqual(snapshot(c), before)
+  const saved = saveFixture(req, initial, event, p.requestId)
+  const target = saved.events.at(-1)
+  // Independently created receipt from another case is not exposed.
+  saveFixture(req, b, { ...event, branchId: b.branches[0].id }, 'foreign-fixture')
+  const grant = req('grant.create', { id: a.id, label: '虚构授予', scope: 'record', hours: 1 })
+  before = snapshot(c)
+  const match = req(receiptOp, p)
+  assert.equal(match.status, 'receipt-evidence-matched')
+  assert.equal(match.receiptState, 'receipt-confirmed')
+  assert.equal(match.eventSetVerified, true)
+  assert.equal(match.canApply, false)
+  assert.equal(match.adoptionConfirmed, false)
+  assert.equal(match.before, null)
+  assert.deepEqual(match.after, target)
+  assert.deepEqual(match.comparedEventCounts, [2, 3])
+  assert.equal(match.sourceStatus, 'current-file-verified')
+  assert.ok(!('current' in match) && !('prior' in match))
+  assert.deepEqual(req(receiptOp, p), match)
+  const foreign = req(receiptOp, { ...p, requestId: 'foreign-fixture' })
+  assert.equal(foreign.receiptState, 'absent')
+  const wrong = req(receiptOp, { ...p, event: { ...event, notes: '不同虚构意图' } })
+  assert.equal(wrong.receiptState, 'conflict')
+  assert.ok(!('after' in wrong))
+  req(receiptOp, { ...p, id: b.id }, undefined, true)
+  req(receiptOp, { ...p, revision: row.revision + 1 }, undefined, true)
+  req(receiptOp, { ...p, proposalStamp: 'stale' }, undefined, true)
+  req(receiptOp, { ...p, event: { ...event, kind: '期限' } }, undefined, true)
+  req(receiptOp, p, grant.token, true)
+  assert.deepEqual(snapshot(c), before)
+  assert.equal(req('calendar.proposal.get', { id: a.id, proposalId: row.proposalId }).status, 'pending')
+  const later = req('matter.update', {
+    id: a.id,
+    revision: saved.revision,
+    name: '虚构后续办理',
+    requestId: 'later-fixture',
+  })
+  before = snapshot(c)
+  const historical = req(receiptOp, p)
+  assert.equal(historical.receiptRevision, saved.revision)
+  assert.deepEqual(historical.after, target)
+  assert.equal(historical.status, 'receipt-evidence-matched')
+  assert.deepEqual(snapshot(c), before)
+  writeFileSync(join(a.path, c.path), c.text.replace('09:30', '10:30'))
+  before = snapshot(c)
+  const stale = req(receiptOp, p)
+  assert.equal(stale.receiptState, 'receipt-confirmed')
+  assert.equal(stale.status, 'needs_review')
+  assert.equal(stale.reason, 'source-version-unverified')
+  assert.deepEqual(snapshot(c), before)
+  writeFileSync(join(a.path, c.path), c.text)
+  // A missing old historical byte record cannot establish the other events.
+  const ledgerPath = join(c.home, 'personal', 'ledger.sqlite')
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("DELETE FROM history_content WHERE matter_id=? AND revision=?",(sys.argv[2],int(sys.argv[3])));c.commit();c.close()',
+    ledgerPath,
+    a.id,
+    String(initial.revision),
+  )
+  before = snapshot(c)
+  const unknown = req(receiptOp, p)
+  assert.equal(unknown.receiptState, 'unknown')
+  assert.equal(unknown.eventSetVerified, false)
+  assert.ok(!('after' in unknown))
+  assert.deepEqual(snapshot(c), before)
+  assert.deepEqual(req('matter.get', { id: a.id }), later)
+})
+
+function secondNotice(c) {
+  const file = 'fictional-second-receipt-notice.txt',
+    text = '虚构第二份通知：下午14:00，第二庭。'
+  writeFileSync(join(c.a.path, file), text)
+  return {
+    kind: 'file',
+    path: file,
+    version: c.req('file.excerpt', { id: c.a.id, path: file }).version,
+    quote: text,
+  }
+}
+
+test('既存改期和取消回执核对同ID/修订，两份来源及另场，旧候选仍不采纳', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const baseEvent = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+    notes: '虚构原备注',
+  }
+  let m = saveFixture(req, a, baseEvent, 'first-hearing')
+  const target = m.events.at(-1)
+  const v = stage(
+    req,
+    { ...input, eventId: target.id, start: baseEvent.start, end: baseEvent.end },
+    'bound-candidate',
+  )
+  const source = secondNotice(c)
+  const updated = { ...input, eventId: target.id, start: '2030-01-05T14:00', end: '2030-01-05T15:00', source }
+  const rev = revise(req, v.row, updated, 'candidate-revised').row
+  const event = {
+    ...baseEvent,
+    id: target.id,
+    revision: target.revision,
+    start: updated.start,
+    end: updated.end,
+  }
+  const p = receiptArgs(rev, 'reschedule', 'formal-rescheduled', event)
+  m = saveFixture(req, m, event, p.requestId)
+  let before = snapshot(c)
+  const match = req(receiptOp, p)
+  assert.equal(match.status, 'receipt-evidence-matched')
+  assert.equal(match.before.id, target.id)
+  assert.equal(match.after.id, target.id)
+  assert.equal(match.after.revision, target.revision + 1)
+  assert.deepEqual(match.comparedEventCounts, [1, 1])
+  req(receiptOp, { ...p, event: { ...event, revision: target.revision + 1 } }, undefined, true)
+  assert.deepEqual(snapshot(c), before)
+  // A distinct new event is checked independently, not merged by time.
+  const separate = stage(
+    req,
+    { ...input, start: '2030-01-05T15:30', end: '2030-01-05T16:30' },
+    'separate-candidate',
+  ).row
+  const newEvent = { ...baseEvent, start: '2030-01-05T15:30', end: '2030-01-05T16:30' }
+  const separateP = receiptArgs(separate, 'separate', 'separate-fixture', newEvent)
+  m = saveFixture(req, m, newEvent, separateP.requestId)
+  const other = m.events.at(-1)
+  before = snapshot(c)
+  const another = req(receiptOp, separateP)
+  assert.equal(another.status, 'receipt-evidence-matched')
+  assert.equal(another.after.id, other.id)
+  assert.deepEqual(another.comparedEventCounts, [1, 2])
+  assert.deepEqual(snapshot(c), before)
+  const cancelFirst = stage(
+    req,
+    { ...input, eventId: target.id, start: updated.start, end: updated.end },
+    'cancel-candidate',
+  ).row
+  const cancel = revise(req, cancelFirst, { ...updated }, 'cancel-source').row
+  const del = { id: target.id, revision: target.revision + 1 }
+  const cancelP = receiptArgs(cancel, 'cancel', 'cancel-fixture', del)
+  m = req('matter.event.delete', { id: a.id, revision: m.revision, requestId: cancelP.requestId, event: del })
+  before = snapshot(c)
+  const cancelled = req(receiptOp, cancelP)
+  assert.equal(cancelled.status, 'receipt-evidence-matched')
+  assert.equal(cancelled.before.id, target.id)
+  assert.equal(cancelled.after, null)
+  assert.deepEqual(cancelled.comparedEventCounts, [2, 1])
+  req(receiptOp, { ...cancelP, event: { id: other.id, revision: other.revision } }, undefined, true)
+  req(receiptOp, { ...cancelP, action: 'dismiss' }, undefined, true)
+  assert.deepEqual(snapshot(c), before)
+  assert.equal(req('calendar.proposal.list', { id: a.id }).pending, 3)
+  assert.deepEqual(req('matter.get', { id: a.id }), m)
+  assert.deepEqual(m.events, [other])
+})
+
+test('未确认的精确请求只报 pending，不恢复写后中断或清理他案请求；错配保持待核', (t) => {
+  const c = setup(t)
+  const { req, a, b, input } = c
+  const { row } = stage(req, { ...input, start: '2030-01-05T09:30', end: '2030-01-05T10:30' })
+  const event = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+  }
+  const p = receiptArgs(row, 'register', 'interrupted-fixture', event)
+  const ledgerPath = join(c.home, 'personal', 'ledger.sqlite')
+  const oldA = readFileSync(join(a.path, '案卷台账.json'))
+  saveFixture(req, a, event, p.requestId)
+  saveFixture(req, b, { ...event, branchId: b.branches[0].id }, 'other-interrupted-fixture')
+  // Synthetic post-file/pre-finalize state, built from real ordinary event
+  // requests and their exact recorded old and new ledger bytes.
+  python(
+    `import sqlite3,sys
+from pathlib import Path
+db,aid,bid,ap,bp,areq,breq=sys.argv[1:]
+with sqlite3.connect(db) as c:
+    for id,path,req in [(aid,ap,areq),(bid,bp,breq)]:
+        intent,op,revision,result=c.execute("SELECT intent,op,revision,result FROM receipts WHERE request_id=?",(req,)).fetchone()
+        old,oldhash=c.execute("SELECT snapshot,hash FROM history WHERE matter_id=? AND revision=?",(id,revision-1)).fetchone()
+        newhash=c.execute("SELECT hash FROM matters WHERE id=?",(id,)).fetchone()[0]
+        content=(Path(path)/"案卷台账.json").read_bytes()
+        c.execute("UPDATE matters SET snapshot=?,hash=? WHERE id=?",(old,oldhash,id))
+        c.execute("DELETE FROM receipts WHERE request_id=?",(req,))
+        c.execute("INSERT INTO pending VALUES(?,?,?,?,?,?,?,?,?,?)",(req,intent,op,id,revision,path,oldhash,newhash,content,result))
+`,
+    ledgerPath,
+    a.id,
+    b.id,
+    a.path,
+    b.path,
+    p.requestId,
+    'other-interrupted-fixture',
+  )
+  let before = snapshot(c)
+  const pending = req(receiptOp, p)
+  assert.equal(pending.receiptState, 'pending')
+  assert.equal(pending.observedFileState, 'new')
+  assert.equal(pending.status, 'needs_review')
+  assert.equal(pending.adoptionConfirmed, false)
+  assert.equal(pending.eventSetVerified, false)
+  assert.equal(req(receiptOp, { ...p, event: { ...event, notes: '不同虚构意图' } }).receiptState, 'conflict')
+  assert.deepEqual(snapshot(c), before)
+  writeFileSync(join(a.path, '案卷台账.json'), oldA)
+  before = snapshot(c)
+  assert.equal(req(receiptOp, p).observedFileState, 'old')
+  assert.deepEqual(snapshot(c), before)
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("INSERT INTO pending_conflicts VALUES(?)",(sys.argv[2],));c.commit();c.close()',
+    ledgerPath,
+    p.requestId,
+  )
+  before = snapshot(c)
+  assert.equal(req(receiptOp, p).reason, 'pending-conflict')
+  assert.deepEqual(snapshot(c), before)
+  // Both stores must fail closed in WAL mode without creating sidecars.
+  for (const candidate of [ledgerPath, db(c)]) {
+    python(
+      'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("PRAGMA journal_mode=WAL").fetchone();c.close()',
+      candidate,
+    )
+    before = snapshot(c)
+    req(receiptOp, p, undefined, true)
+    assert.deepEqual(snapshot(c), before)
+    python(
+      'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("PRAGMA journal_mode=DELETE").fetchone();c.close()',
+      candidate,
+    )
+  }
+})
+
+test('已有回执的结果必须与实际落盘字节匹配，手工来源与缺目录身份保守待核', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row } = stage(req, {
+    ...input,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+    source: { kind: 'manual', note: '虚构人工依据' },
+  })
+  const event = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+  }
+  const p = receiptArgs(row, 'register', 'manual-formal-fixture', event)
+  const m = saveFixture(req, a, event, p.requestId)
+  let before = snapshot(c)
+  const manual = req(receiptOp, p)
+  assert.equal(manual.receiptState, 'receipt-confirmed')
+  assert.equal(manual.status, 'needs_review')
+  assert.equal(manual.sourceStatus, 'manual')
+  assert.equal(manual.adoptionConfirmed, false)
+  assert.deepEqual(snapshot(c), before)
+  const ledgerPath = join(c.home, 'personal', 'ledger.sqlite')
+  python(
+    `import sqlite3,sys,json
+with sqlite3.connect(sys.argv[1]) as c:
+    row=json.loads(c.execute("SELECT result FROM receipts WHERE request_id=?",(sys.argv[2],)).fetchone()[0])
+    row["events"][0]["notes"]="不同虚构回执备注"
+    c.execute("UPDATE receipts SET result=? WHERE request_id=?",(json.dumps(row,ensure_ascii=False),sys.argv[2]))
+`,
+    ledgerPath,
+    p.requestId,
+  )
+  before = snapshot(c)
+  const wrong = req(receiptOp, p)
+  assert.equal(wrong.receiptState, 'conflict')
+  assert.equal(wrong.reason, 'receipt-result-bytes-mismatch')
+  assert.equal(wrong.eventSetVerified, false)
+  assert.ok(!('after' in wrong))
+  assert.deepEqual(snapshot(c), before)
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("DELETE FROM directory_identity WHERE matter_id=?",(sys.argv[2],));c.execute("DELETE FROM directory_stable_identity WHERE matter_id=?",(sys.argv[2],));c.commit();c.close()',
+    ledgerPath,
+    a.id,
+  )
+  before = snapshot(c)
+  const unbound = req(receiptOp, p)
+  assert.equal(unbound.receiptState, 'unknown')
+  assert.equal(unbound.reason, 'directory-identity-unverified')
+  assert.deepEqual(snapshot(c), before)
+  assert.equal(m.events.length, 1)
+})
+
+test('真实重新定位后的原回执不自动变成已核来源证据', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row } = stage(req, { ...input, start: '2030-01-05T09:30', end: '2030-01-05T10:30' })
+  const event = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+  }
+  const p = receiptArgs(row, 'register', 'relocation-formal-fixture', event)
+  const m = saveFixture(req, a, event, p.requestId)
+  assert.equal(req(receiptOp, p).status, 'receipt-evidence-matched')
+  const moved = join(c.home, 'fictional-relocated-case')
+  renameSync(a.path, moved)
+  const plan = req('matter.rebind.preview', { id: a.id, revision: m.revision, path: moved })
+  const rebound = req('matter.rebind', {
+    id: a.id,
+    revision: m.revision,
+    path: plan.path,
+    previousPath: plan.previousPath,
+    hash: plan.hash,
+    targetIdentity: plan.targetIdentity,
+    requestId: 'fixture-rebind',
+  })
+  const scoped = { ...c, a: { ...a, path: rebound.path } }
+  const before = snapshot(scoped)
+  const out = req(receiptOp, p)
+  assert.equal(out.receiptState, 'unknown')
+  assert.equal(out.status, 'needs_review')
+  assert.equal(out.reason, 'case-binding-changed')
+  assert.equal(out.adoptionConfirmed, false)
+  assert.deepEqual(snapshot(scoped), before)
+})
+
+function lockSnapshot(c) {
+  const root = join(c.home, 'personal')
+  const files = [join(c.home, 'writer.sqlite'), join(root, 'workspace-writer.sqlite')]
+  return {
+    homeItems: readdirSync(c.home).sort(),
+    rootItems: readdirSync(root).sort(),
+    locks: files.map((p) => (existsSync(p) ? readFileSync(p) : null)),
+    cases: snapshot(c),
+  }
+}
+test('回执只读入口不会初始化空工作区、演示种子或访问库；现有锁也不创建辅助文件', (t) => {
+  const fakeArgs = {
+    id: 'fictional-missing-case',
+    proposalId: 'calendar-proposal-00000000-0000-4000-8000-000000000000',
+    revision: 1,
+    proposalStamp: 'fictional',
+    action: 'register',
+    requestId: 'fictional',
+    event: { revision: 0 },
+  }
+  for (const demo of [false, true]) {
+    const c = client(t, demo)
+    const root = join(c.home, demo ? 'demo' : 'personal')
+    assert.deepEqual(readdirSync(c.home), [])
+    c.req(receiptOp, fakeArgs, undefined, true)
+    assert.deepEqual(readdirSync(c.home), [])
+    mkdirSync(root)
+    c.req(receiptOp, fakeArgs, undefined, true)
+    c.req(receiptOp, fakeArgs, 'fictional-unauthorized-grant', true)
+    assert.deepEqual(readdirSync(c.home), [demo ? 'demo' : 'personal'])
+    assert.deepEqual(readdirSync(root), [])
+  }
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row } = stage(req, { ...input, start: '2030-01-05T09:30', end: '2030-01-05T10:30' })
+  const event = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+  }
+  const p = receiptArgs(row, 'register', 'gate-formal-fixture', event)
+  saveFixture(req, a, event, p.requestId)
+  let before = lockSnapshot(c)
+  assert.equal(req(receiptOp, p).status, 'receipt-evidence-matched')
+  req(receiptOp, p, 'fictional-unauthorized-grant', true)
+  assert.deepEqual(lockSnapshot(c), before)
+  const root = join(c.home, 'personal')
+  for (const file of [join(c.home, 'writer.sqlite'), join(root, 'workspace-writer.sqlite')]) {
+    renameSync(file, file + '.away')
+    before = lockSnapshot(c)
+    req(receiptOp, p, undefined, true)
+    assert.deepEqual(lockSnapshot(c), before)
+    assert.ok(!existsSync(file))
+    renameSync(file + '.away', file)
+  }
+  const file = join(root, 'workspace-writer.sqlite')
+  python(
+    'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("CREATE TABLE fixture(x)");c.execute("PRAGMA journal_mode=WAL").fetchone();c.close()',
+    file,
+  )
+  before = lockSnapshot(c)
+  req(receiptOp, p, undefined, true)
+  assert.deepEqual(lockSnapshot(c), before)
+})
+
+test('回执核对不绕过在途写队列，辅助文件存在时保守拒绝', async (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row } = stage(req, { ...input, start: '2030-01-05T09:30', end: '2030-01-05T10:30' })
+  const event = {
+    revision: 0,
+    branchId: input.branchId,
+    kind: '庭审',
+    title: input.title,
+    start: '2030-01-05T09:30',
+    end: '2030-01-05T10:30',
+  }
+  const p = receiptArgs(row, 'register', 'concurrent-gate-fixture', event)
+  saveFixture(req, a, event, p.requestId)
+  const lock = join(c.home, 'personal', 'workspace-writer.sqlite')
+  const released = join(c.home, 'fixture-lock-released')
+  const child = spawn(
+    'python3',
+    [
+      '-c',
+      `import sqlite3,sys,time
+from pathlib import Path
+c=sqlite3.connect(sys.argv[1]);c.execute("BEGIN IMMEDIATE")
+print("locked",flush=True)
+time.sleep(0.7)
+Path(sys.argv[2]).write_text("released")
+c.rollback();c.close()
+`,
+      lock,
+      released,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  t.after(() => {
+    if (child.exitCode === null) child.kill()
+  })
+  const closed = new Promise((resolve) => {
+    child.on('error', () => resolve(null))
+    child.on('close', (code) => resolve(code))
+  })
+  await new Promise((resolve, reject) => {
+    child.on('error', reject)
+    child.stdout.once('data', (buf) =>
+      String(buf).includes('locked') ? resolve() : reject(new Error('锁夹具未就绪')),
+    )
+  })
+  const env = { ...process.env, SUITAGENT_HOME: c.home }
+  delete env.SUITAGENT_GRANT
+  const attempt = spawnSync(cli, [receiptOp, '-'], { input: JSON.stringify(p), encoding: 'utf8', env })
+  assert.ifError(attempt.error)
+  if (attempt.status === 0) {
+    // On a backend without an auxiliary file the same gate must wait.
+    assert.ok(existsSync(released))
+    assert.equal(JSON.parse(attempt.stdout).result.status, 'receipt-evidence-matched')
+  } else {
+    assert.equal(attempt.status, 2)
+    assert.match(JSON.parse(attempt.stderr).error, /工作区锁|本地写入队列/)
+  }
+  assert.equal(await closed, 0)
+  assert.ok(existsSync(released))
+  assert.equal(req(receiptOp, p).status, 'receipt-evidence-matched')
 })
