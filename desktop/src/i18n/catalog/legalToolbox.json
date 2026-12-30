@@ -96,9 +96,21 @@
     "Civil procedure service dates, mailing in transit and court-approved extensions require separate verification.",
     "民事訴訟の送達日、郵送中の期間、裁判所が認める延長は別途確認が必要です。"
   ],
-  "未内置节假日或调休数据、未计算小时、中止、中断、延长等特殊情形。不要直接作为最终法律期限。": [
-    "No built-in holiday or adjusted workday calendar. Hours, suspension, interruption and extensions are not calculated. Do not use as the final legal deadline.",
-    "祝休日・振替出勤日のデータは内蔵していません。時間、停止、中断、延長等は計算対象外です。最終的な法的期限として使用しないでください。"
+  "全国放假调休日历核对候选：{date}（不等于法律届满日）": [
+    "National holiday calendar candidate: {date} (not a legal deadline).",
+    "全国祝休日カレンダーの確認候補：{date}（法的満了日ではありません）"
+  ],
+  "该日期超出已收录的年度通知范围，无法给出日历候选。": [
+    "This date is outside the included annual notices; no calendar candidate is available.",
+    "収録済みの年次通知の範囲外のため、カレンダー候補はありません。"
+  ],
+  "日历候选仅核对末日及随后的全国休假、周末、调休上班安排，不扣减期间内假期；法院及其他机构实际办公、地方安排与特殊规定仍须另核。": [
+    "The candidate checks national holidays, weekends and make-up workdays on and after the unadjusted end date only. Holidays inside the period are not deducted. Verify actual court and other office hours, local arrangements and special rules separately.",
+    "候補は調整前満了日以降の全国休日、週末、振替出勤日のみを確認します。期間中の休日は控除しません。裁判所等の実際の業務時間、地域の取扱い、特則は別途確認してください。"
+  ],
+  "日历仅收录2026及2027年全国通知；未计算小时、中止、中断、延长等特殊情形。不要直接作为最终法律期限。": [
+    "Only the 2026 and 2027 national notices are included. Hours, suspension, interruption and extensions are not calculated. Do not use as the final legal deadline.",
+    "2026年・2027年の全国通知のみ収録しています。時間、停止、中断、延長等は計算対象外です。最終的な法的期限として使用しないでください。"
   ],
   "依据：《中华人民共和国民法典》第200–204条；核对日：2026-12-30。": [
     "Source: Civil Code of the People's Republic of China, Art. 200–204. Checked 2026-12-30.",

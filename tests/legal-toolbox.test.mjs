@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   courtFee,
   periodEnd,
+  publishedCalendarCheck,
   simpleInterest,
   CalculationError,
 } from '../desktop/src/features/legal-toolbox/calculator.ts'
@@ -171,4 +172,43 @@ test('单利的日数、闰年、各年分母、零利率/零天数、合计一�
     rejected(() => simpleInterest('1', rate, '2024-01-01', '2024-01-02', '365'), 'rate')
   rejected(() => simpleInterest('1', '1', '2024-02-30', '2024-03-01', '365'), 'date')
   rejected(() => simpleInterest('1', '1', '2024-01-01', '2024-01-02', '30/360'), 'kind')
+})
+
+test('全国年度通知只提供末日核对候选，调休优先，未知年份不推断，原始及人工日期不变', () => {
+  for (const [raw, expected] of [
+    ['2026-01-02', '2026-01-04'],
+    ['2026-02-14', '2026-02-14'],
+    ['2026-02-15', '2026-02-24'],
+    ['2026-05-09', '2026-05-09'],
+    ['2026-10-06', '2026-10-08'],
+    ['2027-01-01', '2027-01-04'],
+    ['2027-01-31', '2027-01-31'],
+    ['2027-02-05', '2027-02-14'],
+    ['2027-02-13', '2027-02-14'],
+    ['2027-02-14', '2027-02-14'],
+    ['2027-04-03', '2027-04-06'],
+    ['2027-05-05', '2027-05-06'],
+    ['2027-05-08', '2027-05-08'],
+    ['2027-06-09', '2027-06-10'],
+    ['2027-09-15', '2027-09-16'],
+    ['2027-09-26', '2027-09-26'],
+    ['2027-10-07', '2027-10-08'],
+    ['2027-10-09', '2027-10-09'],
+    ['2027-12-31', '2027-12-31'],
+    ['2028-01-01', null],
+    ['2025-12-31', null],
+  ]) {
+    const result = publishedCalendarCheck(raw)
+    assert.equal(result.candidate, expected, raw)
+    assert.equal(result.sources.length, expected ? 1 : 0, raw)
+  }
+  assert.equal(publishedCalendarCheck('2027-02-13').sources[0].notice, '国办发明电〔2026〕10号')
+  assert.equal(publishedCalendarCheck('2026-01-02').sources[0].notice, '国办发明电〔2025〕7号')
+  const period = periodEnd('procedure', '2027-02-04', '1', 'days', '2027-02-15')
+  assert.equal(publishedCalendarCheck(period.original).candidate, '2027-02-14')
+  assert.deepEqual(period, { original: '2027-02-05', supplied: '2027-02-15' })
+  const interiorHoliday = periodEnd('procedure', '2027-02-04', '11', 'days')
+  assert.equal(interiorHoliday.original, '2027-02-15')
+  assert.equal(publishedCalendarCheck(interiorHoliday.original).candidate, '2027-02-15')
+  rejected(() => publishedCalendarCheck('2027-02-29'), 'date')
 })

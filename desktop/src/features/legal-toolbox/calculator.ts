@@ -130,6 +130,68 @@ function dateString(date: Date) {
   return date.toISOString().slice(0, 10)
 }
 
+// Published mainland-China national calendar only. Ordinary weekends are
+// advisory rest days; listed make-up workdays override them. Unknown years
+// intentionally have no candidate, including any cross-year traversal.
+const nationalCalendar: Readonly<
+  Record<
+    number,
+    {
+      holidays: readonly (readonly [string, string])[]
+      workdays: readonly string[]
+      notice: string
+      url: string
+    }
+  >
+> = {
+  2026: {
+    holidays: [
+      ['01-01', '01-03'],
+      ['02-15', '02-23'],
+      ['04-04', '04-06'],
+      ['05-01', '05-05'],
+      ['06-19', '06-21'],
+      ['09-25', '09-27'],
+      ['10-01', '10-07'],
+    ],
+    workdays: ['01-04', '02-14', '02-28', '05-09', '09-20', '10-10'],
+    notice: '国办发明电〔2025〕7号',
+    url: 'https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html',
+  },
+  2027: {
+    holidays: [
+      ['01-01', '01-03'],
+      ['02-05', '02-13'],
+      ['04-03', '04-05'],
+      ['05-01', '05-05'],
+      ['06-09', '06-09'],
+      ['09-15', '09-15'],
+      ['10-01', '10-07'],
+    ],
+    workdays: ['01-31', '02-14', '05-08', '09-26', '10-09'],
+    notice: '国办发明电〔2026〕10号',
+    url: 'https://gaj.wuhan.gov.cn/jmzx/gwyxx/202611/t20261106_2875651.html',
+  },
+}
+
+export function publishedCalendarCheck(original: string) {
+  const date = civilDate(original)
+  const sources: { year: number; notice: string; url: string }[] = []
+  while (true) {
+    const year = date.getUTCFullYear()
+    const calendar = nationalCalendar[year]
+    if (!calendar) return { candidate: null, sources }
+    if (!sources.some((s) => s.year === year))
+      sources.push({ year, notice: calendar.notice, url: calendar.url })
+    const day = dateString(date)
+    const monthDay = day.slice(5)
+    const weekend = date.getUTCDay() === 0 || date.getUTCDay() === 6
+    const holiday = calendar.holidays.some(([first, last]) => first <= monthDay && monthDay <= last)
+    if (calendar.workdays.includes(monthDay) || (!weekend && !holiday)) return { candidate: day, sources }
+    date.setUTCDate(date.getUTCDate() + 1)
+  }
+}
+
 export function periodEnd(
   kind: PeriodKind,
   start: string,

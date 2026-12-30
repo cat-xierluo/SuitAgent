@@ -4,6 +4,7 @@ import {
   CalculationError,
   courtFee,
   periodEnd,
+  publishedCalendarCheck,
   simpleInterest,
   type FeeKind,
   type PeriodKind,
@@ -191,6 +192,7 @@ function Period() {
     setResult(undefined)
     setError(undefined)
   }
+  const calendar = result ? publishedCalendarCheck(result.original) : undefined
   function calculate(event: FormEvent) {
     event.preventDefault()
     clear()
@@ -296,6 +298,23 @@ function Period() {
             <span>{t('未核法定休假日的原始届满日期')}</span>
             <strong>{result.original}</strong>
           </div>
+          {calendar && (
+            <div>
+              <p>
+                {calendar.candidate
+                  ? t('全国放假调休日历核对候选：{date}（不等于法律届满日）', { date: calendar.candidate })
+                  : t('该日期超出已收录的年度通知范围，无法给出日历候选。')}
+              </p>
+              {calendar.sources.map((source) => (
+                <Source key={source.year} title={source.notice} address={source.url} />
+              ))}
+              <p>
+                {t(
+                  '日历候选仅核对末日及随后的全国休假、周末、调休上班安排，不扣减期间内假期；法院及其他机构实际办公、地方安排与特殊规定仍须另核。',
+                )}
+              </p>
+            </div>
+          )}
           {result.supplied && (
             <p>{t('本人输入的调整日期：{date}。工具未核验该日是否依法顺延。', { date: result.supplied })}</p>
           )}
@@ -304,7 +323,11 @@ function Period() {
           {kind === 'procedure' && <p>{t('民事诉讼送达、在途交邮及法院准许顺延情形须另行核实。')}</p>}
         </div>
       )}
-      <p>{t('未内置节假日或调休数据、未计算小时、中止、中断、延长等特殊情形。不要直接作为最终法律期限。')}</p>
+      <p>
+        {t(
+          '日历仅收录2026及2027年全国通知；未计算小时、中止、中断、延长等特殊情形。不要直接作为最终法律期限。',
+        )}
+      </p>
       {kind === 'civil' ? (
         <Source
           title={t('依据：《中华人民共和国民法典》第200–204条；核对日：2026-12-30。')}
