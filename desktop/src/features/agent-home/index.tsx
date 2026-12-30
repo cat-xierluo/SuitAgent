@@ -34,6 +34,13 @@ import type { Features, FileRef, Matter } from '../../types'
 import type { Task, Role } from '../agents'
 import { RunConnection } from '../connections/RunConnection'
 import { ready, type ConnectionOptions } from '../connections/types'
+import {
+  connectionLabel,
+  connectionLabelConflict,
+  connectionSnapshot,
+  snapshotLabel,
+  type ConnectionSnapshot,
+} from '../connections/displayLabel'
 import { useWorkspaceScope } from '../connections/WorkspaceScope'
 import { notIssued, ScopedCallError } from '../connections/scopedInvoke'
 import { TaskOutput } from '../agents/TaskOutput'
@@ -110,7 +117,7 @@ type HomeDraft = {
   newCase: boolean
   mode: Mode
   connectionId: string
-  connectionName: string
+  connectionDisplay?: { id: string; snapshot: ConnectionSnapshot }
   job: Job | ''
   sources: Source[]
   page: number
@@ -181,20 +188,45 @@ export default function AgentHome(props: Props) {
   const [chooser, show] = useState(false)
   const [mode, setMode] = useState<Mode>(initial?.mode ?? 'run')
   const [connectionId, chooseConnection] = useState(initial?.connectionId ?? '')
+  const [shownWorkspace, setShownWorkspace] = useState(scopeKey)
   const selectionScope = useRef(scope?.identity)
-  const selectionRevision = useRef<number | undefined>(undefined)
-  const selectedName = useRef(initial?.connectionName ?? '')
+  const [selectionRevision, setSelectionRevision] = useState<number>()
+  const selectionDisplay = useRef(initial?.connectionDisplay)
+  const profiles = props.connections.profiles
+  const profileRead = props.connections.profileRead
+  const listUsable = profileRead === undefined || profileRead === 'ready'
+  const sameWorkspace = selectionScope.current === scope?.identity
+  const listedProfile = sameWorkspace ? profiles.find((p) => p.id === connectionId) : undefined
   const connection =
-    selectionScope.current === scope?.identity
-      ? props.connections.profiles.find(
-          (p) => p.id === connectionId && (!scope || p.revision === selectionRevision.current),
-        )
+    listUsable && (!scope || listedProfile?.revision === selectionRevision) ? listedProfile : undefined
+  if (connection)
+    selectionDisplay.current = { id: connection.id, snapshot: connectionSnapshot(connection, profiles) }
+  const previousDisplay =
+    shownWorkspace === scopeKey && selectionDisplay.current?.id === connectionId
+      ? selectionDisplay.current.snapshot
       : undefined
-  if (connection) selectedName.current = connection.name
+  const removed = !!previousDisplay && sameWorkspace && profileRead === 'ready' && !listedProfile
+  const display = removed ? { ...previousDisplay, name: '' } : previousDisplay
+  const displayLabel = display ? snapshotLabel(display) : tr('接入已变更')
+  const conflicts = !!connection && connectionLabelConflict(connection, profiles)
+  useEffect(() => {
+    if (
+      scope &&
+      sameWorkspace &&
+      previousDisplay &&
+      (profileRead === 'failed' || (listUsable && !connection))
+    )
+      setSelectionRevision(undefined)
+  }, [scope, sameWorkspace, previousDisplay, profileRead, listUsable, connection])
   useEffect(() => {
     if (!props.picked) return
+    const picked = profiles.find((p) => p.id === props.picked?.id)
+    if (picked && connectionLabelConflict(picked, profiles)) {
+      warn(tr('接入标记冲突，请先核对设置。'))
+      return
+    }
     selectionScope.current = scope?.identity
-    selectionRevision.current = props.picked.revision
+    setSelectionRevision(props.picked.revision)
     chooseConnection(props.picked.id)
     setMode('external')
     warn('')
@@ -213,7 +245,6 @@ export default function AgentHome(props: Props) {
     !!draft.client.trim() ||
     draft.branchName !== '接谈与分析' ||
     !!working
-  const [shownWorkspace, setShownWorkspace] = useState(scopeKey)
   const savedDrafts = useRef(homeMemory.drafts)
   const [restoreReview, setRestoreReview] = useState(
     !!initial && !!(initial.prompt || initial.sources.length || initial.draft.name || initial.draft.client),
@@ -272,7 +303,7 @@ export default function AgentHome(props: Props) {
       newCase,
       mode,
       connectionId,
-      connectionName: selectedName.current,
+      connectionDisplay: selectionDisplay.current,
       job,
       sources,
       page,
@@ -290,7 +321,7 @@ export default function AgentHome(props: Props) {
       newCase,
       mode,
       connectionId,
-      connectionName: selectedName.current,
+      connectionDisplay: selectionDisplay.current,
       job,
       sources,
       page,
@@ -304,8 +335,9 @@ export default function AgentHome(props: Props) {
     creating(saved?.newCase ?? false)
     setMode(saved?.mode ?? 'run')
     chooseConnection(saved?.connectionId ?? '')
-    selectedName.current = saved?.connectionName ?? ''
+    selectionDisplay.current = saved?.connectionDisplay
     selectionScope.current = undefined
+    setSelectionRevision(undefined)
     setJob(saved?.job ?? '')
     attach(saved?.sources ?? [])
     setPage(saved?.page ?? 1)
@@ -883,6 +915,10 @@ export default function AgentHome(props: Props) {
       warn(tr('这句话提到了其他案件。请切换办理对象，或核对后调整交办内容。尚未收件或派工。'))
       return
     }
+    if (mode === 'external' && conflicts) {
+      warn(tr('接入标记冲突，请先核对设置。'))
+      return
+    }
     if (
       mode === 'external' &&
       (!ready(connection) ||
@@ -1424,14 +1460,20 @@ export default function AgentHome(props: Props) {
         <span className="ah-push" />
         <label
           className="ah-select ah-method"
-          title={mode === 'external' ? connection?.name : tr(modes[mode])}
+          title={mode === 'external' ? displayLabel : tr(modes[mode])}
+          style={mode === 'external' && display ? { minWidth: 150 } : undefined}
         >
           <Terminal size={16} />
-          <span>
-            {mode === 'external'
-              ? connection?.name || selectedName.current || tr('请检查接入')
-              : tr(modes[mode])}
-          </span>
+          {mode === 'external' && display ? (
+            <>
+              <span data-connection-marker style={{ flexShrink: 0, overflow: 'visible' }}>
+                {display.marker}
+              </span>
+              <span style={{ minWidth: 0 }}>{display.name || tr('已保存接入')}</span>
+            </>
+          ) : (
+            <span>{mode === 'external' ? tr('请检查接入') : tr(modes[mode])}</span>
+          )}
           <ChevronDown size={12} />
           <select
             value={mode === 'external' ? (connection ? 'external:' + connectionId : 'stale-selection') : mode}
@@ -1444,9 +1486,20 @@ export default function AgentHome(props: Props) {
                 return
               }
               if (value.startsWith('external:')) {
-                selectionScope.current = scope?.identity
                 const id = value.slice('external:'.length)
-                selectionRevision.current = props.connections.profiles.find((p) => p.id === id)?.revision
+                const chosen = profiles.find((p) => p.id === id)
+                if (!listUsable || !chosen) return
+                if (connectionLabelConflict(chosen, profiles)) {
+                  warn(tr('接入标记冲突，请先核对设置。'))
+                  return
+                }
+                if (
+                  !ready(chosen) ||
+                  (scope && chosen.kind === 'harness' && scope.status(chosen) !== 'matched')
+                )
+                  return
+                selectionScope.current = scope?.identity
+                setSelectionRevision(chosen.revision)
                 chooseConnection(id)
                 setMode('external')
               } else setMode(value as Mode)
@@ -1458,18 +1511,24 @@ export default function AgentHome(props: Props) {
             <option value="model">{tr('本机模型 · 预览后执行')}</option>
             {mode === 'external' && !connection && (
               <option value="stale-selection" disabled>
-                {selectedName.current || tr('接入已变更')}
+                {removed ? tr('{name}（已移除）', { name: displayLabel }) : displayLabel}
               </option>
             )}
-            {!!props.connections.profiles.length && (
+            {!!profiles.length && (
               <optgroup label={tr('发送前逐项预览')}>
-                {props.connections.profiles.map((p) => (
+                {profiles.map((p) => (
                   <option
                     key={p.id}
-                    disabled={!ready(p) || (!!scope && p.kind === 'harness' && scope.status(p) !== 'matched')}
+                    disabled={
+                      !listUsable ||
+                      !ready(p) ||
+                      connectionLabelConflict(p, profiles) ||
+                      (!!scope && p.kind === 'harness' && scope.status(p) !== 'matched')
+                    }
                     value={'external:' + p.id}
                   >
-                    {p.name} · {p.model || (p.kind === 'harness' ? tr('默认模型') : tr('未选模型'))}
+                    {connectionLabel(p, profiles)}
+                    {connectionLabelConflict(p, profiles) ? tr('（标记冲突）') : ''}
                     {ready(p) && (!scope || p.kind !== 'harness' || scope.status(p) === 'matched')
                       ? ''
                       : tr('（请检查接入）')}
@@ -1480,6 +1539,10 @@ export default function AgentHome(props: Props) {
             <option value="connect">{tr('设置 · 模型与 Agent…')}</option>
           </select>
         </label>
+        {mode === 'external' && conflicts && <span role="status">{tr('接入标记冲突，请先核对设置。')}</span>}
+        {mode === 'external' && !connection && (
+          <span role="status">{tr('服务可能已更改或不可用，请重新选择，或前往设置检查。')}</span>
+        )}
         {mode === 'external' &&
           scope &&
           connection?.kind === 'harness' &&

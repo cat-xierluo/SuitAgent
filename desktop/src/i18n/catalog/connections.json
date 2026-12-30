@@ -1,4 +1,16 @@
 {
+  "已保存接入": ["Saved connection", "保存済みの接続"],
+  "{name} · 接入 {number}": ["{name} · Connection {number}", "{name} · 接続 {number}"],
+  "{action} · {name}": ["{action} · {name}", "{action} · {name}"],
+  "列表隐藏服务地址": ["Service address hidden in this list", "一覧ではサービスアドレスを非表示"],
+  "列表隐藏程序路径": ["Program path hidden in this list", "一覧ではプログラムパスを非表示"],
+  " · 已选择模型": [" · Model selected", " · モデル選択済み"],
+  "接入标记冲突，请先核对设置。": [
+    "Connection markers conflict; check settings first.",
+    "接続の識別が重複しています。設定を確認してください。"
+  ],
+  "（标记冲突）": [" (marker conflict)", "（識別が重複）"],
+  "{name}（已移除）": ["{name} (removed)", "{name}（削除済み）"],
   "同请求号有记录，本次结果仍待核。": [
     "A record exists for this request number; this attempt remains unverified.",
     "同じリクエスト番号の記録がありますが、今回の結果は未確認です。"

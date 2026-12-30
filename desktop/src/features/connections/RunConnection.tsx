@@ -6,6 +6,13 @@ import { errorText, makeId } from '../../model'
 import type { Task } from '../agents'
 import { selectable, usable, type ConnectionOptions, type Routes } from './types'
 import { ModelPicker } from './ModelPicker'
+import {
+  connectionLabel,
+  connectionLabelConflict,
+  connectionSnapshot,
+  snapshotLabel,
+  type ConnectionSnapshot,
+} from './displayLabel'
 import { restoreFocus } from './restoreFocus'
 import { useWorkspaceScope } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
@@ -94,6 +101,7 @@ export function RunConnection({
   initialId,
   initialRevision,
   profiles,
+  profileRead,
   disabled,
   onConnections,
   onResult,
@@ -112,7 +120,13 @@ export function RunConnection({
   const [routeError, setRouteError] = useState(false)
   const [recommended, setRecommended] = useState(false)
   const touched = useRef(!!initialId)
-  const [pair, present] = useState<{ bound: Bound; preview: Preview; scope?: object; selection: string }>()
+  const [pair, present] = useState<{
+    bound: Bound
+    preview: Preview
+    display: ConnectionSnapshot
+    scope?: object
+    selection: string
+  }>()
   const [issue, fail] = useState('')
   const [pending, setPending] = useState<'preview' | 'send' | ''>('')
   const action = useRef(false)
@@ -132,8 +146,19 @@ export function RunConnection({
     }
   }, [scope?.identity])
   const profile = wrongScope ? undefined : profiles.find((p) => p.id === choice)
-  const chosenLabel = useRef<{ id: string; name: string } | undefined>(undefined)
-  if (profile) chosenLabel.current = { id: profile.id, name: profile.name }
+  const listUsable = profileRead === undefined || profileRead === 'ready'
+  const conflict = !!profile && connectionLabelConflict(profile, profiles)
+  const chosenLabel = useRef<{ id: string; snapshot: ConnectionSnapshot } | undefined>(undefined)
+  if (listUsable && profile && (!scope || selectedRevision === profile.revision))
+    chosenLabel.current = { id: profile.id, snapshot: connectionSnapshot(profile, profiles) }
+  const previousDisplay = chosenLabel.current?.id === choice ? chosenLabel.current.snapshot : undefined
+  const removed = !wrongScope && profileRead === 'ready' && !profile && !!previousDisplay
+  const stale = !!choice && (!listUsable || !profile || selectedRevision !== profile.revision)
+  const staleLabel = removed
+    ? t('{name}（已移除）', { name: snapshotLabel({ ...previousDisplay, name: '' }) })
+    : previousDisplay
+      ? snapshotLabel(previousDisplay)
+      : t('接入已变更')
   const route = routes?.routes.find((item) => item.roleId === task.roleId)
   const matchesRecommendation = (data: Routes | undefined) => {
     const item = data?.routes.find((r) => r.roleId === task.roleId)
@@ -141,6 +166,7 @@ export function RunConnection({
       !!item &&
       item.state === 'ready' &&
       !!profile &&
+      !conflict &&
       item.profileId === profile.id &&
       item.profileRevision === profile.revision &&
       item.model === (profile.kind === 'api' ? model || profile.model : profile.model)
@@ -157,6 +183,8 @@ export function RunConnection({
   }
   const validDestination =
     !wrongScope &&
+    listUsable &&
+    !conflict &&
     usable(profile, model || profile?.model) &&
     (!scope || profile?.kind !== 'harness' || scope.status(profile) === 'matched') &&
     selectedRevision === profile?.revision &&
@@ -169,6 +197,10 @@ export function RunConnection({
   latestSelection.current = { key: selectionKey, ready: validDestination && !disabled }
   const sameSelection = () => latestSelection.current.key === selectionKey
   const preview = pair?.preview
+  useEffect(() => {
+    if (scope && !wrongScope && previousDisplay && (profileRead === 'failed' || (listUsable && stale)))
+      setSelectedRevision(undefined)
+  }, [scope, wrongScope, previousDisplay, profileRead, listUsable, stale])
   useEffect(() => {
     if (!scope && initialId && choice === initialId && selectedRevision === undefined && profile)
       setSelectedRevision(profile.revision)
@@ -193,13 +225,14 @@ export function RunConnection({
       invalidateRecommendation()
   }, [recommended, pending, pair, routeError, routes, routeValid])
   const applyRecommendation = () => {
-    if (!routes) return
+    if (!routes || wrongScope || !listUsable) return
     const suggestion = routes.routes.find((item) => item.roleId === task.roleId)
     if (!suggestion) return
     const p = profiles.find((item) => item.id === suggestion.profileId)
     if (
       suggestion.state !== 'ready' ||
       !p ||
+      connectionLabelConflict(p, profiles) ||
       (scope && p.kind === 'harness' && scope.status(p) !== 'matched') ||
       p.revision !== suggestion.profileRevision ||
       !usable(p, suggestion.model) ||
@@ -216,7 +249,7 @@ export function RunConnection({
   }
   useEffect(() => {
     if (!touched.current) applyRecommendation()
-  }, [routes, profiles, task.roleId])
+  }, [routes, profiles, task.roleId, listUsable])
   const dismiss = (approvalId: string) => {
     if (approvalId) void execute('connection.dismiss', { approvalId }).catch(() => {})
   }
@@ -284,7 +317,13 @@ export function RunConnection({
         return
       }
       ticket.current = data.approvalId
-      present({ bound, preview: data, scope: scope?.identity, selection: selectionKey })
+      present({
+        bound,
+        preview: data,
+        display: connectionSnapshot({ id: bound.connectionId, name: data.name }, profiles),
+        scope: scope?.identity,
+        selection: selectionKey,
+      })
     } catch (e) {
       if (!currentAction()) return
       fail(errorText(e))
@@ -396,22 +435,35 @@ export function RunConnection({
           <>
             <select
               aria-label={t('接入方式')}
-              value={choice}
+              value={stale ? 'stale-selection' : choice}
               onChange={(e) => {
+                const value = e.target.value
+                const chosen = profiles.find((item) => item.id === value)
+                if (!listUsable || wrongScope || (value && !chosen)) return
+                if (chosen && connectionLabelConflict(chosen, profiles)) {
+                  fail(t('接入标记冲突，请先核对设置。'))
+                  return
+                }
+                if (
+                  chosen &&
+                  (!selectable(chosen) ||
+                    (scope && chosen.kind === 'harness' && scope.status(chosen) !== 'matched'))
+                )
+                  return
                 touched.current = true
                 setRecommended(false)
                 setChanged(false)
-                choose(e.target.value)
-                setSelectedRevision(profiles.find((item) => item.id === e.target.value)?.revision)
+                choose(value)
+                setSelectedRevision(chosen?.revision)
                 setModel('')
                 fail('')
               }}
               disabled={unavailable}
             >
               <option value="">{t('选择模型服务或本机助理')}</option>
-              {choice && !profile && (
-                <option value={choice} disabled>
-                  {chosenLabel.current?.id === choice ? chosenLabel.current.name : t('接入已移除')}
+              {stale && (
+                <option value="stale-selection" disabled>
+                  {staleLabel}
                 </option>
               )}
               {!wrongScope &&
@@ -420,10 +472,14 @@ export function RunConnection({
                     key={p.id}
                     value={p.id}
                     disabled={
-                      !selectable(p) || (!!scope && p.kind === 'harness' && scope.status(p) !== 'matched')
+                      !listUsable ||
+                      !selectable(p) ||
+                      connectionLabelConflict(p, profiles) ||
+                      (!!scope && p.kind === 'harness' && scope.status(p) !== 'matched')
                     }
                   >
-                    {p.name} · {p.kind === 'api' ? p.protocol : p.model || t('默认模型')}
+                    {connectionLabel(p, profiles)}
+                    {connectionLabelConflict(p, profiles) ? t('（标记冲突）') : ''}
                     {selectable(p) && (!scope || p.kind !== 'harness' || scope.status(p) === 'matched')
                       ? ''
                       : t('（请检查设置）')}
@@ -505,6 +561,7 @@ export function RunConnection({
         />
       )}
       {choice && !canSend && <p>{t('服务可能已更改或不可用，请重新选择，或前往设置检查。')}</p>}
+      {conflict && <p role="status">{t('接入标记冲突，请先核对设置。')}</p>}
       {scope && profile?.kind === 'harness' && scope.status(profile) !== 'matched' && (
         <p role="status">
           {t('程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。')}{' '}
@@ -539,7 +596,7 @@ export function RunConnection({
           </button>
         </p>
       )}
-      {preview && (
+      {pair && preview && (
         <Sheet label={t('确认发送内容')} busy={!!pending} onCancel={cancel}>
           <header>
             <span className="cn-eyebrow">
@@ -552,7 +609,7 @@ export function RunConnection({
           <div className="cn-payload" tabIndex={0}>
             <div className="cn-destination">
               <b>
-                {preview.name} · {preview.model || t('程序默认模型')}
+                {snapshotLabel(pair.display)} · {preview.model || t('程序默认模型')}
               </b>
               <span>
                 {preview.kind === 'harness' ? t('本机程序') : preview.protocol} · {preview.destination}

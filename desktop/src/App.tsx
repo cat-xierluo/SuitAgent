@@ -41,6 +41,7 @@ import Catalog from './features/catalog'
 import AgentDesk from './features/agents'
 import Grants from './features/agents/Grants'
 import type { Connections, Profile } from './features/connections'
+import type { ProfileRead } from './features/connections/types'
 import { WorkspaceScope, type WorkspaceMemory } from './features/connections/WorkspaceScope'
 import { scopedInvoke } from './features/connections/scopedInvoke'
 import SettingsView, { type Section } from './features/settings'
@@ -55,6 +56,8 @@ import type { Features, Matter, RecordEntry, CalendarEntry, FileRef } from './ty
 
 const mainKeys: string[] = [...destinations.map((d) => d.key), 'settings']
 type Notice = { message: string; type?: string }
+const noProfiles: Profile[] = []
+
 export default function App({ initialDemo }: { initialDemo: boolean }) {
   useLanguage()
   const workspaceLocks = useRef(new Map<string, Set<string>>())
@@ -144,16 +147,17 @@ function Workspace({
     workspace: string
     generation: number
     profiles: Profile[]
+    read: ProfileRead
   }>()
   const workspaceRef = useRef({ workspace: data?.workspace, generation: 0 })
   if (workspaceRef.current.workspace !== data?.workspace)
     workspaceRef.current = { workspace: data?.workspace, generation: workspaceRef.current.generation + 1 }
-  const profiles =
+  const currentProfileState =
     profileState &&
     profileState.workspace === data?.workspace &&
     profileState.generation === workspaceRef.current.generation
-      ? profileState.profiles
-      : []
+      ? profileState
+      : undefined
   const [picked, setPicked] = useState<{ id: string; revision: number; generation: number }>()
   const profileRequest = useRef(0)
   const connectionDirty = useRef(false)
@@ -213,6 +217,15 @@ function Workspace({
     const workspace = data?.workspace
     const generation = workspaceRef.current.generation
     if (!workspace) return
+    setProfileState((previous) => ({
+      workspace,
+      generation,
+      read: 'loading',
+      profiles:
+        previous?.workspace === workspace && previous.generation === generation
+          ? previous.profiles
+          : noProfiles,
+    }))
     try {
       const result = await scopedInvoke<Connections>(
         workspace,
@@ -223,10 +236,10 @@ function Workspace({
       )
       if (!Array.isArray(result?.profiles)) throw Error('工作区来源无法确认。')
       if (n === profileRequest.current && workspaceRef.current.generation === generation)
-        setProfileState({ workspace, generation, profiles: result.profiles })
+        setProfileState({ workspace, generation, profiles: result.profiles, read: 'ready' })
     } catch {
       if (n === profileRequest.current && workspaceRef.current.generation === generation) {
-        setProfileState({ workspace, generation, profiles: [] })
+        setProfileState({ workspace, generation, profiles: noProfiles, read: 'failed' })
         notify(t('接入设置读取失败。仍可用内置工具，请到设置中的「模型与 Agent」检查。'), 'error')
       }
     }
@@ -697,7 +710,13 @@ function Workspace({
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   )
-  const connections = { profiles, onConnections: () => openSettings('models'), reloadProfiles, requestState }
+  const connections = {
+    profiles: currentProfileState?.profiles ?? noProfiles,
+    profileRead: currentProfileState?.read ?? ('loading' as const),
+    onConnections: () => openSettings('models'),
+    reloadProfiles,
+    requestState,
+  }
   const badges = {
     today: items.length + (data.exchangePending ?? 0),
     cases: matters.length,
