@@ -10,6 +10,9 @@ export interface ModelCapabilities {
   outputTokenLimit?: number
   supportsThinking?: boolean
   generationMethods?: string[]
+  maxOutputTokensParameter?: number
+  supportsPdfInput?: boolean
+  supportsStructuredOutputs?: boolean
 }
 export interface Preset {
   id: string

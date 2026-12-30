@@ -407,4 +407,198 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
       }
     }
   })
+  const anthropic = {
+    ...profile,
+    protocol: 'anthropic',
+    preset: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    modelLifecycle: {
+      'fictional-model': 'deprecated',
+      'other-model': 'active',
+      'unknown-model': 'unknown',
+      'retired-model': 'retired',
+    },
+    modelCapabilities: {
+      'fictional-model': {
+        inputTokenLimit: 64000,
+        maxOutputTokensParameter: 2048,
+        supportsImageInput: false,
+        supportsPdfInput: true,
+        supportsThinking: false,
+        supportsStructuredOutputs: true,
+      },
+      'other-model': { supportsPdfInput: false },
+    },
+  }
+  const anthropicFresh = {
+    ...anthropic,
+    revision: 2,
+    modelsReadAt: fresh.modelsReadAt,
+    modelCapabilities: {
+      'fictional-model': { inputTokenLimit: 128000, supportsThinking: true },
+    },
+  }
+  const allRetired = {
+    ...anthropicFresh,
+    models: [],
+    modelLifecycle: {
+      'fictional-model': 'retired',
+      'other-model': 'retired',
+      'unknown-model': 'retired',
+      'retired-model': 'retired',
+    },
+    modelCapabilities: undefined,
+  }
+  for (const [lang, input, parameter, pdf, structured, thinking, negative, positive] of [
+    [
+      'zh-CN',
+      '声明输入上限',
+      '声明 max_tokens 参数上限',
+      'PDF 输入',
+      '结构化输出',
+      '思考能力',
+      '声明不支持',
+      '声明支持',
+    ],
+    [
+      'en-US',
+      'Declared input limit',
+      'Declared max_tokens parameter limit',
+      'PDF input',
+      'Structured outputs',
+      'Thinking capability',
+      'Declared unsupported',
+      'Declared supported',
+    ],
+    [
+      'ja-JP',
+      '宣言された入力上限',
+      '宣言された max_tokens パラメータ上限',
+      'PDF 入力',
+      '構造化出力',
+      '思考能力',
+      '非対応との宣言',
+      '対応との宣言',
+    ],
+  ]) {
+    test(
+      'Anthropic input and request parameter limits remain distinct, explicit capability flags: ' + lang,
+      async () => {
+        setLanguage(lang)
+        const root = createRoot(document.querySelector('#root'))
+        try {
+          await render(root, bridge(anthropic))
+          assert(summary(), 'Anthropic declaration panel missing')
+          const text = summary().textContent
+          for (const value of [
+            input,
+            parameter,
+            pdf,
+            structured,
+            thinking,
+            negative,
+            positive,
+            '64000',
+            '2048',
+            anthropic.modelsReadAt,
+          ])
+            assert(text.includes(value), value)
+          assert(!text.includes('Declared output limit'))
+          await change(document.querySelector('.cn-model input'), 'other-model')
+          assert(summary().textContent.includes(pdf))
+          assert(summary().textContent.includes(negative))
+          assert(!summary().textContent.includes(thinking))
+          assert(!summary().textContent.includes(parameter))
+          await change(document.querySelector('.cn-model input'), 'unknown-model')
+          assert.equal(summary(), null)
+          await change(document.querySelector('.cn-model input'), 'retired-model')
+          assert.equal(summary(), null)
+        } finally {
+          await act(async () => root.unmount())
+        }
+      },
+    )
+  }
+
+  test('Anthropic exact current refresh, mismatch failure, late view and complete retired catalog', async () => {
+    setLanguage('zh-CN')
+    for (const mode of ['exact', 'mismatch', 'failure', 'late', 'retired', 'clear']) {
+      let observed = anthropic,
+        finish,
+        read = false
+      const result =
+        mode === 'retired'
+          ? allRetired
+          : mode === 'clear'
+            ? { ...anthropicFresh, modelCapabilities: undefined }
+            : anthropicFresh
+      const initial = bridge(anthropic)
+      const execute = async (op, p) => {
+        if (op === 'connection.list' && read)
+          return { profiles: [structuredClone(observed)], presets: [], secureSupported: false }
+        if (op !== 'connection.models') return initial(op, p)
+        assert.deepEqual(p, { id: anthropic.id, revision: anthropic.revision, confirm: true })
+        if (mode === 'failure') throw Error('synthetic failure')
+        read = true
+        observed =
+          mode === 'mismatch' ? { ...anthropicFresh, modelCapabilities: anthropic.modelCapabilities } : result
+        if (mode === 'late')
+          return new Promise((resolve) => {
+            finish = () => resolve(structuredClone(result))
+          })
+        return structuredClone(result)
+      }
+      const root = createRoot(document.querySelector('#root'))
+      try {
+        await render(root, execute)
+        assert(summary()?.textContent.includes('64000'))
+        await click(button('读取模型'))
+        await click(button('确认读取', document.querySelector('dialog.cn-notice[open]')))
+        if (mode === 'late') {
+          assert(finish)
+          await render(root, bridge({ ...anthropic, id: 'another-profile', modelCapabilities: undefined }))
+          await act(async () => {
+            finish()
+            await tick()
+          })
+          assert.equal(summary(), null)
+        } else if (mode === 'exact') {
+          assert(summary()?.textContent.includes('128000'))
+          assert(summary()?.textContent.includes(anthropicFresh.modelsReadAt))
+          assert(!summary()?.textContent.includes('2048'))
+        } else if (mode === 'clear' || mode === 'retired') {
+          assert.equal(summary(), null)
+          if (mode === 'retired') assert(document.body.textContent.includes('目录已刷新，但没有可选择的模型'))
+        } else {
+          assert(summary()?.textContent.includes('64000'))
+          assert(summary()?.textContent.includes(anthropic.modelsReadAt))
+        }
+      } finally {
+        await act(async () => root.unmount())
+      }
+    }
+  })
+
+  test('Anthropic declarations require exact selectable lifecycle evidence and correct scope', async () => {
+    setLanguage('zh-CN')
+    for (const bad of [
+      { ...anthropic, baseUrl: 'https://api.anthropic.com/v2' },
+      { ...anthropic, baseUrl: 'http://127.0.0.1:18081/v1' },
+      { ...anthropic, protocol: 'chat' },
+      { ...anthropic, modelsReadAt: undefined },
+      { ...anthropic, modelLifecycle: undefined },
+      { ...anthropic, modelLifecycle: { ...anthropic.modelLifecycle, 'fictional-model': 'retired' } },
+      { ...anthropic, modelCapabilities: { 'fictional-model': { outputTokenLimit: 1024 } } },
+      { ...anthropic, modelCapabilities: undefined },
+      { ...allRetired, modelCapabilities: { 'fictional-model': { supportsThinking: true } } },
+    ]) {
+      const root = createRoot(document.querySelector('#root'))
+      try {
+        await render(root, bridge(bad))
+        assert.equal(summary(), null)
+      } finally {
+        await act(async () => root.unmount())
+      }
+    }
+  })
 }

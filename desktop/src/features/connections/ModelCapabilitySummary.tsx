@@ -13,6 +13,8 @@ export function ModelCapabilitySummary({ profile, model }: { profile: Profile; m
     [t('视频输入'), declaration.supportsVideoInput],
     [t('推理能力'), declaration.supportsReasoning],
     [t('思考能力'), declaration.supportsThinking],
+    [t('PDF 输入'), declaration.supportsPdfInput],
+    [t('结构化输出'), declaration.supportsStructuredOutputs],
   ] as const
   return (
     <div className="cn-meta" data-model-capabilities>
@@ -28,6 +30,13 @@ export function ModelCapabilitySummary({ profile, model }: { profile: Profile; m
       )}
       {declaration.outputTokenLimit !== undefined && (
         <div>{t('声明输出上限：{count} tokens', { count: declaration.outputTokenLimit })}</div>
+      )}
+      {declaration.maxOutputTokensParameter !== undefined && (
+        <div>
+          {t('声明 max_tokens 参数上限：{count} tokens（不保证实际输出）', {
+            count: declaration.maxOutputTokensParameter,
+          })}
+        </div>
       )}
       {declaration.generationMethods !== undefined && (
         <div>

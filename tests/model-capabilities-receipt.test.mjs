@@ -269,3 +269,152 @@ test('Gemini receipt readback rejects changed or missing method evidence and ret
     'confirmed',
   )
 })
+
+const anthropic = {
+  ...prior,
+  baseUrl: 'https://api.anthropic.com/v1',
+  protocol: 'anthropic',
+  preset: 'anthropic',
+  modelLifecycle: { 'fictional-model': 'deprecated', 'unknown-model': 'unknown', 'retired-model': 'retired' },
+  modelCapabilities: {
+    'fictional-model': {
+      inputTokenLimit: 64000,
+      maxOutputTokensParameter: 2048,
+      supportsImageInput: false,
+      supportsPdfInput: true,
+      supportsThinking: false,
+      supportsStructuredOutputs: true,
+    },
+    'unknown-model': { supportsPdfInput: false },
+  },
+}
+const anthropicFresh = {
+  ...anthropic,
+  revision: 8,
+  modelsReadAt: fresh.modelsReadAt,
+  modelCapabilities: { 'fictional-model': { inputTokenLimit: 128000, supportsThinking: true } },
+}
+test('Anthropic explicit supported fields and parameter limit are bound to nonretired catalog members', () => {
+  assert(currentCatalogProfile([structuredClone(anthropic)], anthropic))
+  assert(validModelCatalogReceipt(anthropicFresh, anthropic))
+  assert(currentCatalogProfile([structuredClone(anthropicFresh)], anthropicFresh))
+  assert(validModelCatalogReceipt({ ...anthropicFresh, modelCapabilities: undefined }, anthropic))
+  for (const fields of [
+    { contextWindow: 64000 },
+    { outputTokenLimit: 4096 },
+    { supportsReasoning: false },
+    { supportsVideoInput: true },
+    { generationMethods: ['generateContent'] },
+    { inputTokenLimit: 0 },
+    { maxOutputTokensParameter: -1 },
+    { maxOutputTokensParameter: Number.MAX_SAFE_INTEGER + 1 },
+    { maxOutputTokensParameter: 1.5 },
+    { supportsPdfInput: null },
+    { supportsStructuredOutputs: 'false' },
+    { supportsThinking: 0 },
+  ]) {
+    assert(
+      !validModelCatalogReceipt(
+        { ...anthropicFresh, modelCapabilities: { 'fictional-model': fields } },
+        anthropic,
+      ),
+    )
+  }
+  assert(
+    !validModelCatalogReceipt(
+      {
+        ...anthropicFresh,
+        modelCapabilities: {
+          'retired-model': { supportsPdfInput: true },
+        },
+      },
+      anthropic,
+    ),
+  )
+  const allRetired = {
+    ...anthropicFresh,
+    models: [],
+    modelLifecycle: {
+      'fictional-model': 'retired',
+      'unknown-model': 'retired',
+      'retired-model': 'retired',
+    },
+    modelCapabilities: undefined,
+  }
+  assert(validModelCatalogReceipt(allRetired, anthropic))
+  assert(
+    !validModelCatalogReceipt({ ...allRetired, modelCapabilities: anthropic.modelCapabilities }, anthropic),
+  )
+  assert(
+    !validModelCatalogReceipt(
+      {
+        ...anthropicFresh,
+        models: ['fictional-model', 'unknown-model', 'retired-model'],
+        modelCapabilities: { 'retired-model': { supportsPdfInput: true } },
+      },
+      anthropic,
+    ),
+  )
+  for (const baseUrl of [
+    'https://api.anthropic.com/v2',
+    'https://api.anthropic.com:8443/v1',
+    'http://127.0.0.1:18881/v1',
+  ]) {
+    assert(
+      !validModelCatalogReceipt(
+        { ...anthropicFresh, baseUrl },
+        { ...anthropic, baseUrl, modelCapabilities: undefined },
+      ),
+    )
+  }
+  assert(!validModelCatalogReceipt({ ...fresh, modelCapabilities: anthropic.modelCapabilities }, prior))
+  assert(
+    !validModelCatalogReceipt({ ...geminiFresh, modelCapabilities: anthropic.modelCapabilities }, gemini),
+  )
+  const legacy = { ...anthropic, modelLifecycle: undefined, modelCapabilities: undefined }
+  assert(!validModelCatalogReceipt({ ...anthropicFresh, modelLifecycle: undefined }, legacy))
+  assert(
+    !validModelCatalogReceipt(
+      { ...anthropicFresh, modelsReadAt: undefined },
+      { ...legacy, modelsReadAt: undefined },
+    ),
+  )
+})
+test('Anthropic exact readback preserves prior evidence on mismatch; a valid all-retired directory clears declarations', async () => {
+  const hooks = {
+    current: () => true,
+    observedProfiles: () => [anthropic],
+    request: async () => structuredClone(anthropicFresh),
+    readBack: async () => list(structuredClone(anthropicFresh)),
+  }
+  assert.equal((await readModelCatalog(anthropic, hooks)).kind, 'confirmed')
+  for (const value of [
+    { ...anthropicFresh, modelCapabilities: anthropic.modelCapabilities },
+    { ...anthropicFresh, modelCapabilities: undefined },
+    { ...anthropicFresh, modelLifecycle: { ...anthropicFresh.modelLifecycle, 'fictional-model': 'active' } },
+  ])
+    assert.equal(
+      (await readModelCatalog(anthropic, { ...hooks, readBack: async () => list(value) })).kind,
+      'failed',
+    )
+  const cleared = {
+    ...anthropicFresh,
+    models: [],
+    modelLifecycle: {
+      'fictional-model': 'retired',
+      'unknown-model': 'retired',
+      'retired-model': 'retired',
+    },
+    modelCapabilities: undefined,
+  }
+  assert.equal(
+    (
+      await readModelCatalog(anthropic, {
+        ...hooks,
+        request: async () => cleared,
+        readBack: async () => list(cleared),
+      })
+    ).kind,
+    'confirmed',
+  )
+})

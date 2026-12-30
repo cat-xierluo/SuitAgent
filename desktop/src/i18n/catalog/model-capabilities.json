@@ -25,5 +25,11 @@
   "声明方法：{methods}（不代表本应用支持这些方法）": [
     "Declared methods: {methods} (not methods supported by this app)",
     "宣言されたメソッド：{methods}（本アプリの対応メソッドを示すものではありません）"
-  ]
+  ],
+  "声明 max_tokens 参数上限：{count} tokens（不保证实际输出）": [
+    "Declared max_tokens parameter limit: {count} tokens (not guaranteed actual output)",
+    "宣言された max_tokens パラメータ上限：{count} トークン（実際の出力を保証しません）"
+  ],
+  "PDF 输入": ["PDF input", "PDF 入力"],
+  "结构化输出": ["Structured outputs", "構造化出力"]
 }

@@ -19,6 +19,12 @@ const modelId = (id: unknown): id is string =>
   !id.startsWith('AIza')
 
 const kimiFlags = new Set(['supportsImageInput', 'supportsVideoInput', 'supportsReasoning'])
+const anthropicFlags = new Set([
+  'supportsImageInput',
+  'supportsPdfInput',
+  'supportsThinking',
+  'supportsStructuredOutputs',
+])
 const positiveInteger = (value: unknown) =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 
@@ -28,6 +34,8 @@ function scope(profile: Fields) {
   if (profile.protocol === 'chat' && profile.baseUrl === 'https://api.moonshot.cn/v1') return 'kimi'
   if (profile.protocol === 'gemini' && profile.baseUrl === 'https://generativelanguage.googleapis.com/v1beta')
     return 'gemini'
+  if (profile.protocol === 'anthropic' && profile.baseUrl === 'https://api.anthropic.com/v1')
+    return 'anthropic'
 }
 
 // The kernel emits deduplicated, sorted names and only attaches these declarations
@@ -47,13 +55,37 @@ function validGenerationMethods(value: unknown) {
   )
 }
 
-function validField(provider: 'kimi' | 'gemini', key: string, value: unknown) {
+function validField(provider: 'kimi' | 'gemini' | 'anthropic', key: string, value: unknown) {
   if (provider === 'kimi') {
     return key === 'contextWindow' ? positiveInteger(value) : kimiFlags.has(key) && typeof value === 'boolean'
+  }
+  if (provider === 'anthropic') {
+    return key === 'inputTokenLimit' || key === 'maxOutputTokensParameter'
+      ? positiveInteger(value)
+      : anthropicFlags.has(key) && typeof value === 'boolean'
   }
   if (key === 'inputTokenLimit' || key === 'outputTokenLimit') return positiveInteger(value)
   if (key === 'supportsThinking') return typeof value === 'boolean'
   return key === 'generationMethods' && validGenerationMethods(value)
+}
+
+// A standard Anthropic declaration is only emitted for selectable directory IDs.
+// Validate the lifecycle even when rendering an initial list rather than readback.
+function validAnthropicLifecycle(ids: Set<unknown>, lifecycle: unknown) {
+  if (!record(lifecycle)) return false
+  const entries = Object.entries(lifecycle)
+  if (!entries.length || entries.length > 3000) return false
+  const available = new Set()
+  for (const [id, state] of entries) {
+    if (!modelId(id)) return false
+    if (state === 'retired') {
+      if (ids.has(id)) return false
+    } else {
+      if (!ids.has(id) || !['active', 'deprecated', 'unknown'].includes(state as string)) return false
+      available.add(id)
+    }
+  }
+  return available.size === ids.size
 }
 
 export function validCapabilities(profile: Fields, metadata: unknown) {
@@ -71,6 +103,7 @@ export function validCapabilities(profile: Fields, metadata: unknown) {
   )
     return false
   const ids = new Set(profile.models)
+  if (provider === 'anthropic' && !validAnthropicLifecycle(ids, profile.modelLifecycle)) return false
   const entries = Object.entries(metadata)
   return (
     entries.length > 0 &&
