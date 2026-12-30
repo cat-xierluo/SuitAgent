@@ -1,6 +1,12 @@
 export type Protocol = 'chat' | 'responses' | 'anthropic' | 'gemini'
 export type KeyMode = 'none' | 'session' | 'system'
 export type ModelLifecycle = 'active' | 'deprecated' | 'retired' | 'unknown'
+export interface ModelCapabilities {
+  contextWindow?: number
+  supportsImageInput?: boolean
+  supportsVideoInput?: boolean
+  supportsReasoning?: boolean
+}
 export interface Preset {
   id: string
   name: string
@@ -34,6 +40,7 @@ export interface Profile {
   model: string
   models: string[]
   modelLifecycle?: Record<string, ModelLifecycle>
+  modelCapabilities?: Record<string, ModelCapabilities>
   modelsReadAt?: string
   status: 'saved' | 'listed' | 'verified'
   verifiedAt?: string | null

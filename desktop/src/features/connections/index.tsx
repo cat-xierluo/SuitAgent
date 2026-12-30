@@ -22,6 +22,7 @@ import {
   readModelCatalog,
 } from './modelCatalogReceipt'
 import { ModelCatalogTime } from './ModelCatalogTime'
+import { ModelCapabilitySummary } from './ModelCapabilitySummary'
 import { ProviderGuidance } from './ProviderGuidance'
 import type { Inspection } from './providerGuidanceData'
 import './connections.css'
@@ -1161,6 +1162,9 @@ export default function ConnectionsPage({
                     </div>
                   )}
                   {p.kind === 'api' && <ModelCatalogTime profile={p} />}
+                  {p.kind === 'api' && (
+                    <ModelCapabilitySummary profile={p} model={visibleModels[p.id] ?? p.model} />
+                  )}
                   {p.kind === 'api' && p.models.length > 0 && (
                     <details className="cn-catalog">
                       <summary>{t('浏览模型目录')}</summary>

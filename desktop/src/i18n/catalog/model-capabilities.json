@@ -1,0 +1,16 @@
+{
+  "上次目录的型号声明": ["Last catalog model declarations", "前回の一覧のモデル宣言"],
+  "声明上下文上限：{count} tokens": [
+    "Declared context limit: {count} tokens",
+    "宣言されたコンテキスト上限：{count} トークン"
+  ],
+  "图片输入": ["Image input", "画像入力"],
+  "视频输入": ["Video input", "動画入力"],
+  "推理能力": ["Reasoning capability", "推論能力"],
+  "声明支持": ["Declared supported", "対応との宣言"],
+  "声明不支持": ["Declared unsupported", "非対応との宣言"],
+  "未列出的能力未知；不代表当前可调用、套餐权限或本应用支持。": [
+    "Unlisted capabilities are unknown; not current callability, plan access or app support.",
+    "未記載の能力は不明です。現在の呼出可否、プラン権限、本アプリの対応を示すものではありません。"
+  ]
+}

@@ -1,4 +1,5 @@
 import type { Connections, Profile } from './types'
+import { sameCapabilities, validCapabilities } from './modelCapabilities.ts'
 
 type Fields = Record<string, unknown>
 const record = (value: unknown): value is Fields =>
@@ -62,6 +63,10 @@ function sameSnapshot(value: Fields, expected: Profile) {
     sameDirectory(value.models, expected.models) &&
     validLifecycle(expected.protocol, expected.models, expected.modelLifecycle) &&
     sameLifecycle(value.modelLifecycle, expected.modelLifecycle) &&
+    validCapabilities({ ...expected }, expected.modelCapabilities) &&
+    (expected.modelCapabilities === undefined || validModelsReadAt(expected.modelsReadAt)) &&
+    validCapabilities(value, value.modelCapabilities) &&
+    sameCapabilities(value.modelCapabilities, expected.modelCapabilities) &&
     optionalReadTime(expected.modelsReadAt) &&
     value.modelsReadAt === expected.modelsReadAt &&
     value.status === expected.status &&
@@ -170,6 +175,8 @@ export function validModelCatalogReceipt(value: unknown, prior: Profile): value 
     validDirectory(value.models) &&
     validLifecycle(value.protocol, value.models, value.modelLifecycle) &&
     (prior.modelLifecycle === undefined || value.modelLifecycle !== undefined) &&
+    validCapabilities(value, value.modelCapabilities) &&
+    (value.modelCapabilities === undefined || validModelsReadAt(value.modelsReadAt)) &&
     optionalReadTime(value.modelsReadAt) &&
     (prior.modelsReadAt === undefined || value.modelsReadAt !== undefined) &&
     (value.models.length > 0 || value.modelLifecycle !== undefined) &&
