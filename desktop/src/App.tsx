@@ -41,9 +41,11 @@ import Catalog from './features/catalog'
 import AgentDesk from './features/agents'
 import Grants from './features/agents/Grants'
 import type { Connections, Profile } from './features/connections'
+import { WorkspaceScope, type WorkspaceMemory } from './features/connections/WorkspaceScope'
+import { scopedInvoke } from './features/connections/scopedInvoke'
 import SettingsView, { type Section } from './features/settings'
 import { destinations, SideMenu, useSidebar } from './features/settings/navigation'
-import AgentHome from './features/agent-home'
+import AgentHome, { type HomeMemory } from './features/agent-home'
 import Projects from './features/projects'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
@@ -55,6 +57,14 @@ const mainKeys: string[] = [...destinations.map((d) => d.key), 'settings']
 type Notice = { message: string; type?: string }
 export default function App({ initialDemo }: { initialDemo: boolean }) {
   useLanguage()
+  const workspaceLocks = useRef(new Map<string, Set<string>>())
+  const workspaceMemory = useRef(new Map<string, WorkspaceMemory>())
+  const homeMemory = useRef<HomeMemory>({
+    drafts: new Map(),
+    turns: new Map(),
+    requests: new Map(),
+    assignments: new Map(),
+  })
   const [demo, setDemo] = useState(initialDemo)
   function change(next: boolean) {
     clearReviewDrafts()
@@ -64,11 +74,30 @@ export default function App({ initialDemo }: { initialDemo: boolean }) {
   }
   return (
     <AppearanceProvider>
-      <Workspace key={String(demo)} demo={demo} change={change} />
+      <Workspace
+        key={String(demo)}
+        demo={demo}
+        change={change}
+        workspaceLocks={workspaceLocks.current}
+        workspaceMemory={workspaceMemory.current}
+        homeMemory={homeMemory.current}
+      />
     </AppearanceProvider>
   )
 }
-function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) => void }) {
+function Workspace({
+  demo,
+  change,
+  workspaceLocks,
+  workspaceMemory,
+  homeMemory,
+}: {
+  demo: boolean
+  change: (demo: boolean) => void
+  workspaceLocks: Map<string, Set<string>>
+  workspaceMemory: Map<string, WorkspaceMemory>
+  homeMemory: HomeMemory
+}) {
   const { locale: language } = useLanguage()
   const execute = useMemo(() => backend(demo), [demo])
   const [snapshot, setData] = useState<Snapshot | null>(null)
@@ -109,9 +138,23 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   const [tiny, collapse] = useState(false)
   const [busy, setBusy] = useState(false)
   const projectDirty = useRef(false)
+  const homeDirty = useRef(false)
   const roleDirty = useRef(false)
-  const [profiles, setProfiles] = useState<Profile[]>([])
-  const [picked, setPicked] = useState<{ id: string }>()
+  const [profileState, setProfileState] = useState<{
+    workspace: string
+    generation: number
+    profiles: Profile[]
+  }>()
+  const workspaceRef = useRef({ workspace: data?.workspace, generation: 0 })
+  if (workspaceRef.current.workspace !== data?.workspace)
+    workspaceRef.current = { workspace: data?.workspace, generation: workspaceRef.current.generation + 1 }
+  const profiles =
+    profileState &&
+    profileState.workspace === data?.workspace &&
+    profileState.generation === workspaceRef.current.generation
+      ? profileState.profiles
+      : []
+  const [picked, setPicked] = useState<{ id: string; revision: number; generation: number }>()
   const profileRequest = useRef(0)
   const connectionDirty = useRef(false)
   const pendingRequests = useRef(0)
@@ -147,9 +190,10 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
     if (restoring) return
     setRestoring(true)
     const started = navigationSerial.current
+    const snapshotRequest = ++updateId.current
     try {
       const fresh = await execute<Snapshot>('app.snapshot')
-      if (started !== navigationSerial.current) {
+      if (started !== navigationSerial.current || snapshotRequest !== updateId.current) {
         notify(t('当前工作已有变化，上次工作未覆盖当前标签。'), 'info')
         return
       }
@@ -166,16 +210,27 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   }
   const reloadProfiles = useCallback(async () => {
     const n = ++profileRequest.current
+    const workspace = data?.workspace
+    const generation = workspaceRef.current.generation
+    if (!workspace) return
     try {
-      const result = await execute<Connections>('connection.list')
-      if (n === profileRequest.current) setProfiles(result.profiles)
+      const result = await scopedInvoke<Connections>(
+        workspace,
+        demo,
+        'connection.list',
+        {},
+        () => workspaceRef.current.generation === generation,
+      )
+      if (!Array.isArray(result?.profiles)) throw Error('工作区来源无法确认。')
+      if (n === profileRequest.current && workspaceRef.current.generation === generation)
+        setProfileState({ workspace, generation, profiles: result.profiles })
     } catch {
-      if (n === profileRequest.current) {
-        setProfiles([])
+      if (n === profileRequest.current && workspaceRef.current.generation === generation) {
+        setProfileState({ workspace, generation, profiles: [] })
         notify(t('接入设置读取失败。仍可用内置工具，请到设置中的「模型与 Agent」检查。'), 'error')
       }
     }
-  }, [execute, notify])
+  }, [demo, data?.workspace, notify])
   useEffect(() => {
     if (active !== 'home' && active !== 'agents') return
     void reloadProfiles()
@@ -183,11 +238,12 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
     return () => window.removeEventListener('focus', reloadProfiles)
   }, [active, reloadProfiles])
   const reloadSnapshot = useCallback(
-    async (required: boolean) => {
+    async (required: boolean, current?: () => boolean) => {
+      if (current && !current()) return
       const id = ++updateId.current
       try {
         const result = await execute<Snapshot>('app.snapshot')
-        if (id !== updateId.current) return
+        if (id !== updateId.current || (current && !current())) return
         const signature = JSON.stringify(result)
         if (last.current !== signature) {
           last.current = signature
@@ -195,13 +251,17 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
         }
         setFatal('')
       } catch (e) {
-        if (id === updateId.current) setFatal(errorText(e))
+        if (id === updateId.current && (!current || current())) setFatal(errorText(e))
         if (required) throw e
       }
     },
     [execute],
   )
   const refresh = useCallback(() => reloadSnapshot(false), [reloadSnapshot])
+  const refreshIfCurrent = useCallback(
+    (current: () => boolean) => reloadSnapshot(false, current),
+    [reloadSnapshot],
+  )
   const reviewRefresh = useCallback(() => reloadSnapshot(true), [reloadSnapshot])
   useEffect(() => {
     void refresh()
@@ -383,6 +443,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
         connectionDirty.current ||
         pendingRequests.current > 0 ||
         projectDirty.current ||
+        homeDirty.current ||
         dirtyTabs.current.size > 0 ||
         dirtyAttention.current.size > 0 ||
         dirtyLabels.current.size > 0,
@@ -392,6 +453,14 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
     (dirty: boolean) => {
       if (roleDirty.current === dirty) return
       roleDirty.current = dirty
+      syncProtection()
+    },
+    [syncProtection],
+  )
+  const markHome = useCallback(
+    (dirty: boolean) => {
+      if (homeDirty.current === dirty) return
+      homeDirty.current = dirty
       syncProtection()
     },
     [syncProtection],
@@ -420,6 +489,11 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
         dirtyAttention.current.keys().next().value
       if (!key && pendingRequests.current > 0) {
         notify(t('正在等候助理答复，请稍后再切换工作区或退出。'), 'error')
+        return true
+      }
+      if (!key && homeDirty.current) {
+        setActive('home')
+        notify(t('首页还有未完成的交办，请先处理后再切换工作区。'), 'error')
         return true
       }
       if (!key && (connectionDirty.current || roleDirty.current)) {
@@ -630,7 +704,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
     agents: data.agentInbox?.filter((t) => t.status === 'review').length || 0,
   }
   const create = () => setForm({ kind: 'new' })
-  return (
+  const content = (
     <div className={'sa-shell' + (tiny ? ' sa-thin' : '')}>
       <aside className="sa-side">
         <div className="sa-brand">
@@ -816,8 +890,11 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
             )}
             <AgentHome
               {...features}
+              onDraftChange={markHome}
+              refreshIfCurrent={refreshIfCurrent}
+              homeMemory={homeMemory}
               connections={connections}
-              picked={picked}
+              picked={picked?.generation === workspaceRef.current.generation ? picked : undefined}
               rolesRevision={rolesRevision}
               data={data}
               actions={items}
@@ -862,7 +939,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
             onRoleDirty={markRoles}
             onRoleSaved={() => setRolesRevision((n) => n + 1)}
             onChoose={(p) => {
-              setPicked({ id: p.id })
+              setPicked({ id: p.id, revision: p.revision, generation: workspaceRef.current.generation })
               go('home')
             }}
           />
@@ -1124,5 +1201,10 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
         </button>
       )}
     </div>
+  )
+  return (
+    <WorkspaceScope workspace={data.workspace} demo={demo} locks={workspaceLocks} memories={workspaceMemory}>
+      {content}
+    </WorkspaceScope>
   )
 }

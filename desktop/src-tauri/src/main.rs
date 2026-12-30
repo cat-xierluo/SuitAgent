@@ -3,6 +3,7 @@ mod about;
 mod cli_location;
 #[cfg(feature = "fixture-qa")]
 mod fixture_dialog;
+mod workspace_guard;
 use serde_json::{json, Value};
 use suitagent_kernel::{Identity, Reply, Workspace};
 
@@ -221,6 +222,59 @@ async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) 
     .map_err(|e| e.to_string())?
 }
 
+// Separate IPC entry: an older desktop cannot silently ignore the expected root.
+#[tauri::command]
+async fn connection_scoped(
+    app: tauri::AppHandle,
+    demo: bool,
+    workspace: String,
+    op: String,
+    params: Value,
+) -> Reply {
+    let pending = matches!(
+        op.as_str(),
+        "connection.test"
+            | "connection.generate"
+            | "connection.models"
+            | "connection.save"
+            | "connection.remove"
+            | "connection.route"
+            | "matter.create"
+            | "file.import"
+            | "agent.assign"
+            | "agent.run"
+            | "agent.review"
+            | "agent.export"
+            | "agent.generate"
+            | "agent.correction.rebind"
+            | "agent.correction.record"
+    )
+    .then(Pending::begin);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _pending = pending;
+        let ws = Workspace::from_env(demo, None)?;
+        let result = match workspace_guard::call(&ws, demo, &workspace, &op, params) {
+            Ok(result) => result,
+            Err(error) => return workspace_guard::completed_rejection(&ws, &op, error),
+        };
+        if !demo && affects_schedule(&op) && ws.root.join("reminder-plan.sqlite").exists() {
+            let problem = match ws.desktop_reminders("sync") {
+                Ok(r) if r["problem"] == true => {
+                    Some(r["message"].as_str().unwrap_or("请核对提醒").to_owned())
+                }
+                Err(e) => Some(e),
+                _ => None,
+            };
+            if let Some(reason) = problem {
+                let _ = app.emit_to("main", "reminder-issue", reason);
+            }
+        }
+        Ok(json!({"workspace": ws.root, "demo": ws.demo, "result": result}))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn launch_mode() -> bool {
     std::env::args().any(|arg| arg == "--demo")
@@ -301,6 +355,7 @@ fn main() {
             })
             .invoke_handler(tauri::generate_handler![
                 dispatch,
+                connection_scoped,
                 launch_mode,
                 cli_location::cli_location,
                 about::open_author_github,
@@ -314,6 +369,7 @@ fn main() {
     #[cfg(not(feature = "fixture-qa"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         dispatch,
+        connection_scoped,
         launch_mode,
         cli_location::cli_location,
         about::open_author_github,

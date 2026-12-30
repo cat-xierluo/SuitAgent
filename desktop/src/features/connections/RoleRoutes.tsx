@@ -5,6 +5,7 @@ import type { Execute } from '../../types'
 import type { Role } from '../agents'
 import { ModelPicker } from './ModelPicker'
 import { selectable, usable, type Profile, type Route, type Routes } from './types'
+import { useWorkspaceScope } from './WorkspaceScope'
 
 type Draft = {
   roleId: Role['roleId']
@@ -23,8 +24,15 @@ type Props = {
 }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Props) {
-  const [roles, setRoles] = useState<Role[]>([])
-  const [routes, setRoutes] = useState<Routes>()
+  const scope = useWorkspaceScope()
+  const identity = scope?.identity ?? execute
+  const key = scope?.key ?? 'standalone'
+  const draftOrigin = useRef<{ key: string; identity: object } | undefined>(undefined)
+  const [rolesState, setRoles] = useState<Role[]>([])
+  const [routesState, setRoutes] = useState<Routes>()
+  const [source, setSource] = useState(() => execute)
+  const roles = source === execute ? rolesState : []
+  const routes = source === execute ? routesState : undefined
   const [draft, setDraft] = useState<Draft>()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -41,6 +49,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
         if (current === sequence.current) {
           setRoles(r.roles)
           setRoutes(data)
+          setSource(() => execute)
           setError('')
         }
       })
@@ -52,6 +61,8 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
     }
   }, [active, execute])
   const begin = (roleId: Role['roleId'], route?: Route) => {
+    if (draft && draftOrigin.current?.key !== key) return
+    draftOrigin.current = { key, identity }
     const profile = profiles.find((p) => p.id === route?.profileId && p.revision === route.profileRevision)
     setDraft({
       mustChoose: !!route && (route.state !== 'ready' || !profile),
@@ -66,7 +77,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
   const profile = profiles.find((p) => p.id === draft?.profileId)
   const profileChanged = !!draft?.profileId && (!profile || profile.revision !== draft.profileRevision)
   const save = async () => {
-    if (!draft || draft.mustChoose || !routes || busy) return
+    if (!draft || draftOrigin.current?.identity !== identity || draft.mustChoose || !routes || busy) return
     if (
       draft.profileId &&
       (!profile ||
@@ -154,8 +165,20 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
           </article>
         )
       })}
-      {draft && (
+      {draft && draftOrigin.current?.key === key && (
         <div className="cn-route-editor">
+          {draftOrigin.current.identity !== identity && (
+            <button
+              type="button"
+              onClick={() => {
+                draftOrigin.current = { key, identity }
+                setDraft({ ...draft, mustChoose: true })
+                setConfirming(false)
+              }}
+            >
+              {t('恢复表单并重新核对')}
+            </button>
+          )}
           <h3>
             {t('设置「{role}」', {
               role: roleLabel(
@@ -168,7 +191,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
             {t('推荐服务')}
             <select
               value={draft.mustChoose ? '__expired__' : draft.profileId}
-              disabled={busy}
+              disabled={busy || draftOrigin.current?.identity !== identity}
               onChange={(e) => {
                 const p = profiles.find((item) => item.id === e.target.value)
                 setDraft({
@@ -204,7 +227,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
               key={profile.id}
               profile={profile}
               value={draft.model}
-              disabled={busy}
+              disabled={busy || draftOrigin.current?.identity !== identity}
               onChange={(model) => {
                 setDraft({ ...draft, model })
                 setConfirming(false)
@@ -217,7 +240,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
               {profile.model || t('程序默认模型')}
             </p>
           )}
-          {confirming && (
+          {confirming && draftOrigin.current?.identity === identity && (
             <p role="alert">
               {t('确认更改「{role}」的推荐为 {choice}？已有任务不受影响。', {
                 role: roleLabel(
@@ -247,6 +270,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
               type="button"
               disabled={
                 busy ||
+                draftOrigin.current?.identity !== identity ||
                 !!draft.mustChoose ||
                 (!!draft.profileId &&
                   (!profile ||

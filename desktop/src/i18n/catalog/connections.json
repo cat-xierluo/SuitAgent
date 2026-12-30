@@ -1,4 +1,90 @@
 {
+  "同请求号有记录，本次结果仍待核。": [
+    "A record exists for this request number; this attempt remains unverified.",
+    "同じリクエスト番号の記録がありますが、今回の結果は未確認です。"
+  ],
+  "核对后继续未登记材料": ["After checking, continue unregistered materials", "確認後、未登録の資料を続ける"],
+  "请保留已核对的原案、程序和材料后再重提。": [
+    "Keep the reviewed matter, proceeding, and materials unchanged before retrying.",
+    "確認済みの案件、手続き、資料を変更せずに再提出してください。"
+  ],
+  "已核原请求未登记，请核对当前案卷与修订后再决定。": [
+    "The original request was not registered. Review the current matter and revision before deciding.",
+    "元のリクエストは登録されていません。現在の案件とリビジョンを確認してください。"
+  ],
+  "确认按当前修订重提": ["Confirm retry with current revision", "現在のリビジョンで再提出を確認"],
+  "本次材料收件未发出。": [
+    "This material import was not issued.",
+    "今回の資料取り込みは送信されていません。"
+  ],
+  "来源核对未通过，本次试答未发出。": [
+    "The source check failed; this test was not issued.",
+    "接続元を確認できなかったため、今回は試答を送信していません。"
+  ],
+  "原登记仍待核对，请先查询原请求，系统不会重复登记。": [
+    "The original registration is unconfirmed. Check the original request first; it will not be registered again automatically.",
+    "元の登録は未確認です。元のリクエストを先に確認してください。自動で重複登録しません。"
+  ],
+  "本次登记未发出。": ["This registration was not issued.", "今回の登録は送信されていません。"],
+  "请核对原登记，系统不会自动重发。": [
+    "Check the original registration; it will not be resent automatically.",
+    "元の登録を確認してください。自動で再送しません。"
+  ],
+  "材料收件结果待核，请核对原案材料。": [
+    "The material import is unconfirmed. Check the original matter's files.",
+    "資料の取り込み結果は未確認です。元の案件の資料を確認してください。"
+  ],
+  "原登记结果待核，请先查询原请求，系统不会重复登记。": [
+    "The original registration result is unconfirmed. Check the original request; it will not be registered again automatically.",
+    "元の登録結果は未確認です。元のリクエストを確認してください。自動で重複登録しません。"
+  ],
+  "已查到原记录。": ["Original record found.", "元の記録が見つかりました。"],
+  "暂未查到，仍需人工核对。": [
+    "Not found yet; a manual check is still required.",
+    "まだ見つかっていません。引き続き手動確認が必要です。"
+  ],
+  "核对原登记": ["Check original registration", "元の登録を確認"],
+  "查看原记录": ["View original record", "元の記録を表示"],
+  "已核对，清除此提示": ["Checked; clear this notice", "確認して通知を消す"],
+  "来源核对未通过，本次发送未发出。": [
+    "The source check failed; this send was not issued.",
+    "接続元を確認できなかったため、今回は送信していません。"
+  ],
+  "我已核对发送记录": ["I checked the send records", "送信記録を確認しました"],
+  "请先恢复并核对原工作区的草稿。": [
+    "Restore and review the draft in its original workspace first.",
+    "元のワークスペースの下書きを復元し、確認してください。"
+  ],
+  "恢复草稿并核对": ["Restore and review draft", "下書きを復元して確認"],
+  "正在切换工作区…": ["Switching workspace…", "ワークスペースを切り替えています…"],
+  "上次发送结果待核，请核对原任务与服务记录，系统不会自动重发。": [
+    "The previous send result is unconfirmed. Check the original task and service records; it will not be sent again automatically.",
+    "前回の送信結果は未確認です。元のタスクとサービスの記録を確認してください。自動で再送しません。"
+  ],
+  "等待执行，或上次发送结果待核": [
+    "Awaiting execution, or previous send result unconfirmed",
+    "実行待ち、または前回の送信結果が未確認"
+  ],
+  "恢复表单并重新核对": ["Restore form and review", "フォームを復元して再確認"],
+  "刷新任务": ["Refresh task", "タスクを更新"],
+  "已核对记录，重新预览": ["Records checked; preview again", "記録を確認して再プレビュー"],
+  "本次试答结果无法确认，请核对试答历史与服务记录，不会自动重试。": [
+    "This test result is unconfirmed. Check its history and service records; it will not retry automatically.",
+    "今回の試答結果は未確認です。試答履歴とサービス記録を確認してください。自動で再試行しません。"
+  ],
+  "我已核对试答记录": ["I checked the test records", "試答記録を確認しました"],
+  "首页还有未完成的交办，请先处理后再切换工作区。": [
+    "Finish or clear the unfinished request on the home page before switching workspaces.",
+    "ワークスペースを切り替える前に、ホームの未完了の依頼を処理してください。"
+  ],
+  "工作区已变化，请返回原工作区处理保留的交办。": [
+    "The workspace changed. Return to the original workspace to handle the retained request.",
+    "ワークスペースが変更されました。元のワークスペースで保持された依頼を処理してください。"
+  ],
+  "工作区待核，请前往设置检查。": [
+    "The workspace needs verification. Check settings.",
+    "ワークスペースの確認が必要です。設定を確認してください。"
+  ],
   "自动识别": ["Automatic", "自動判別"],
   "操作未完成，请检查配置后重试。": [
     "Action failed. Check the configuration and try again.",
