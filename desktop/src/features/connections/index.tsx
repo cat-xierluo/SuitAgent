@@ -6,6 +6,7 @@ import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
+import { ModelCatalogTime } from './ModelCatalogTime'
 import { ProviderGuidance } from './ProviderGuidance'
 import type { Inspection } from './providerGuidanceData'
 import { connectionLabel, connectionLabelConflict } from './displayLabel'
@@ -1159,6 +1160,7 @@ export default function ConnectionsPage({
                       </button>
                     </div>
                   )}
+                  {p.kind === 'api' && <ModelCatalogTime profile={p} />}
                   {p.kind === 'api' && p.models.length > 0 && (
                     <details className="cn-catalog">
                       <summary>{t('浏览模型目录')}</summary>

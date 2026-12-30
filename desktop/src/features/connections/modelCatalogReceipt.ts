@@ -42,6 +42,17 @@ function sameDirectory(value: unknown, expected: string[]) {
   )
 }
 
+// The kernel emits a local UTC acquisition timestamp with millisecond precision.
+export function validModelsReadAt(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false
+  const time = Date.parse(value)
+  return Number.isFinite(time) && new Date(time).toISOString() === value
+}
+
+function optionalReadTime(value: unknown) {
+  return value === undefined || validModelsReadAt(value)
+}
+
 function sameSnapshot(value: Fields, expected: Profile) {
   return (
     sameConnection(value, expected) &&
@@ -51,6 +62,8 @@ function sameSnapshot(value: Fields, expected: Profile) {
     sameDirectory(value.models, expected.models) &&
     validLifecycle(expected.protocol, expected.models, expected.modelLifecycle) &&
     sameLifecycle(value.modelLifecycle, expected.modelLifecycle) &&
+    optionalReadTime(expected.modelsReadAt) &&
+    value.modelsReadAt === expected.modelsReadAt &&
     value.status === expected.status &&
     value.verifiedAt === expected.verifiedAt &&
     value.servedModel === expected.servedModel
@@ -157,6 +170,8 @@ export function validModelCatalogReceipt(value: unknown, prior: Profile): value 
     validDirectory(value.models) &&
     validLifecycle(value.protocol, value.models, value.modelLifecycle) &&
     (prior.modelLifecycle === undefined || value.modelLifecycle !== undefined) &&
+    optionalReadTime(value.modelsReadAt) &&
+    (prior.modelsReadAt === undefined || value.modelsReadAt !== undefined) &&
     (value.models.length > 0 || value.modelLifecycle !== undefined) &&
     typeof prior.model === 'string' &&
     value.model === (prior.model || value.models[0] || '') &&

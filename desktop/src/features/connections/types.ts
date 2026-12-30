@@ -34,6 +34,7 @@ export interface Profile {
   model: string
   models: string[]
   modelLifecycle?: Record<string, ModelLifecycle>
+  modelsReadAt?: string
   status: 'saved' | 'listed' | 'verified'
   verifiedAt?: string | null
   harnessId?: string

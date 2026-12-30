@@ -140,6 +140,16 @@
   "使用已配置的密钥。": ["The configured key will be used. ", "設定済みのキーを使用します。"],
   "不会发送案情。": ["No case information will be sent.", "案件情報は送信されません。"],
   "正在读取模型目录…": ["Reading model catalog…", "モデル一覧を読み取り中…"],
+  "上次完整读取：{time}（UTC）": ["Last complete read: {time} (UTC)", "前回の完全取得: {time}（UTC）"],
+  "目录读取时间未知（历史记录）": [
+    "Catalog read time unknown (historical record)",
+    "一覧取得日時不明（履歴）"
+  ],
+  "暂无完整目录读取记录": ["No confirmed complete catalog read", "完全な一覧取得の確認記録なし"],
+  "仅是历史目录，不代表当前可用性或试答结果。": [
+    "Historical catalog only; not current availability or a trial result.",
+    "履歴の一覧であり、現在の利用可否や試行結果を示すものではありません。"
+  ],
   "本次目录未确认刷新，保留此前配置与目录。": [
     "Catalog refresh not confirmed; previous settings and catalog are retained.",
     "今回のモデル一覧の更新は確認できていません。以前の設定と一覧を保持します。"

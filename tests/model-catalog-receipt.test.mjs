@@ -261,3 +261,27 @@ test('same revision readback must reproduce lifecycle evidence, regardless of ke
   ])
     assert.equal((await read(value)).kind, 'failed')
 })
+
+test('acquisition time belongs to matching complete receipt and exact readback, not the trial', async () => {
+  const old = { ...prior, modelsReadAt: '2026-12-29T00:00:00.123Z' }
+  const fresh = { ...good, modelsReadAt: '2026-12-30T00:00:00.456Z' }
+  assert(check(fresh, old))
+  assert(check(fresh))
+  assert(check({ ...fresh, modelsReadAt: old.modelsReadAt }, old))
+  assert(!check(good, old))
+  for (const modelsReadAt of [null, '', '2026-02-30T00:00:00.000Z', '2026-12-30T00:00:00Z', 'unknown'])
+    assert(!check({ ...fresh, modelsReadAt }, old))
+  const read = (reply) =>
+    readModelCatalog(
+      old,
+      hooks({
+        observedProfiles: () => [old],
+        request: async () => fresh,
+        readBack: async () => list(reply),
+      }),
+    )
+  assert.equal((await read(fresh)).kind, 'confirmed')
+  assert.equal((await read(good)).kind, 'failed')
+  assert.equal((await read({ ...fresh, modelsReadAt: old.modelsReadAt })).kind, 'failed')
+  assert(!currentCatalogProfile([{ ...old, modelsReadAt: fresh.modelsReadAt }], old))
+})

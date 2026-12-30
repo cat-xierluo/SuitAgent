@@ -173,6 +173,12 @@ if (!cli || !process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTR
             ),
           )
           await waitFor(() => button(fetchLabel))
+          if (process.env.SUITAGENT_CATALOG_TIME && !initiallyEmpty) {
+            assert.match(prior.modelsReadAt, /^\d{4}-\d{2}-\d{2}T.*Z$/)
+            assert(document.querySelector('.cn-catalog-time')?.textContent.includes(prior.modelsReadAt))
+          }
+          if (process.env.SUITAGENT_CATALOG_TIME && initiallyEmpty)
+            assert(document.querySelector('.cn-catalog-time')?.textContent.includes('暂无完整目录读取记录'))
           directory = directory.map((item) => ({ ...item, lifecycle: 'retired' }))
           await click(button(fetchLabel))
           await click(button(confirmLabel, document.querySelector('dialog.cn-notice[open]')))
@@ -185,6 +191,44 @@ if (!cli || !process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTR
           })
           assert.equal(refreshed.model, prior.model)
           assert.equal(refreshed.revision, prior.revision + 1)
+          if (!refreshed.modelsReadAt) {
+            const shown = document.querySelector('.cn-catalog-time')?.textContent || ''
+            assert(
+              shown.includes(
+                {
+                  'zh-CN': '目录读取时间未知',
+                  'en-US': 'Catalog read time unknown',
+                  'ja-JP': '一覧取得日時不明',
+                }[lang],
+              ),
+              shown,
+            )
+          }
+          if (process.env.SUITAGENT_CATALOG_TIME) {
+            assert.match(refreshed.modelsReadAt, /^\d{4}-\d{2}-\d{2}T.*Z$/)
+            const shown = document.querySelector('.cn-catalog-time')?.textContent || ''
+            assert(shown.includes(refreshed.modelsReadAt), shown)
+            assert(
+              shown.includes(
+                {
+                  'zh-CN': '上次完整读取',
+                  'en-US': 'Last complete read',
+                  'ja-JP': '前回の完全取得',
+                }[lang],
+              ),
+              shown,
+            )
+            assert(
+              shown.includes(
+                {
+                  'zh-CN': '不代表当前可用性或试答结果',
+                  'en-US': 'not current availability or a trial result',
+                  'ja-JP': '現在の利用可否や試行結果を示すものではありません',
+                }[lang],
+              ),
+              shown,
+            )
+          }
           assert(
             document.querySelector('.cn-success')?.textContent.includes(emptyHint),
             document.body.textContent,
@@ -210,6 +254,8 @@ if (!cli || !process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTR
             refreshed,
           )
           assert.equal(document.querySelector('.cn-model input').value, prior.model)
+          if (process.env.SUITAGENT_CATALOG_TIME)
+            assert(document.querySelector('.cn-catalog-time')?.textContent.includes(refreshed.modelsReadAt))
           if (!initiallyEmpty && lang === 'zh-CN') {
             directory = [
               { id: 'existing-model', lifecycle: 'retired' },
@@ -236,6 +282,14 @@ if (!cli || !process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTR
             assert.equal(document.querySelector('.cn-model input').value, 'active-model')
             assert(!button(saveLabel).disabled)
             assert(!calls.includes('connection.select'))
+            if (process.env.SUITAGENT_CATALOG_TIME) {
+              await click(button(saveLabel))
+              await waitFor(() => document.querySelector('.cn-success'))
+              const selected = (await call('connection.list')).profiles.find((p) => p.id === prior.id)
+              assert.equal(selected.model, 'active-model')
+              assert.equal(selected.modelsReadAt, mixed.modelsReadAt)
+              assert(document.querySelector('.cn-catalog-time')?.textContent.includes(mixed.modelsReadAt))
+            }
           }
         } finally {
           await act(async () => root.unmount())

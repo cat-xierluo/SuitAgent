@@ -75,6 +75,8 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
       await Promise.resolve()
     })
   }
+  const oldTime = '2026-12-29T12:00:00.123Z'
+  const freshTime = '2026-12-30T12:00:00.456Z'
   async function scenario(mode) {
     const original =
       mode === 'empty'
@@ -86,11 +88,14 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
               verifiedAt: '2026-12-30T00:00:00Z',
               servedModel: 'manual-model',
             }
-          : profile
+          : mode.startsWith('time-')
+            ? { ...profile, modelsReadAt: oldTime }
+            : profile
     const good = {
       ...original,
       revision: 2,
       models,
+      ...(mode.startsWith('time-') ? { modelsReadAt: freshTime } : {}),
       model: original.model || models[0],
       status: original.status === 'verified' ? 'verified' : 'listed',
     }
@@ -110,7 +115,7 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
         requested = true
         requests.push(params)
         if (mode === 'unchanged') return original
-        if (mode === 'request-error') throw Error('synthetic catalog failure')
+        if (mode === 'request-error' || mode === 'time-failed') throw Error('synthetic catalog failure')
         if (mode === 'old-readback' || mode === 'readback-error') return good
         if (mode === 'empty-list') return { ...good, models: [] }
         if (mode === 'switched') return { ...good, model: models[0] }
@@ -118,11 +123,11 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
           observed = { ...good, model: models[0] }
           return good
         }
-        if (mode === 'late')
+        if (mode === 'late' || mode === 'time-late')
           return new Promise((resolve) => {
             release = () => resolve(good)
           })
-        observed = good
+        observed = mode === 'time-mismatch' ? { ...good, modelsReadAt: oldTime } : good
         return good
       }
       throw new Error('unexpected ' + op)
@@ -161,7 +166,7 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
       const dialog = document.querySelector('dialog.cn-notice[open]')
       assert(dialog)
       await click(button('确认读取', dialog))
-      if (mode === 'late') {
+      if (mode === 'late' || mode === 'time-late') {
         assert(
           [...document.querySelectorAll('.cn-row [role="status"]')].some((x) =>
             x.textContent.includes('正在读取模型目录'),
@@ -192,6 +197,7 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
       }
       assert.deepEqual(requests, [{ id: original.id, revision: original.revision, confirm: true }])
       return {
+        row: document.querySelector('.cn-row')?.textContent || '',
         notice: document.querySelector('.cn-success')?.textContent || '',
         error: document.querySelector('.cn-alert')?.textContent || '',
         model: document.querySelector('.cn-model input')?.value,
@@ -260,6 +266,27 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
     assert(result.notice.includes('模型目录已读取'), JSON.stringify(result))
     assert.equal(result.model, 'manual-model')
     assert.equal(result.modelDisabled, false, JSON.stringify(result))
+  })
+  test('saved catalog time is rendered only from its matching profile and confirmed receipt', async () => {
+    for (const mode of ['time-good', 'time-failed', 'time-mismatch', 'time-late']) {
+      const result = await scenario(mode)
+      if (mode === 'time-good') {
+        assert(result.row.includes(freshTime))
+        assert(!result.row.includes(oldTime))
+      } else if (mode === 'time-late') {
+        assert(!result.row.includes(oldTime) && !result.row.includes(freshTime))
+        assert(result.row.includes('目录读取时间未知'))
+      } else {
+        assert(result.row.includes(oldTime))
+        assert(!result.row.includes(freshTime))
+        assert(result.rowStatus.includes('本次目录未确认刷新'))
+      }
+    }
+  })
+  test('legacy directory time stays unknown, independent of the trial time', async () => {
+    const result = await scenario('verified')
+    assert(result.row.includes('目录读取时间未知'))
+    assert(!result.row.includes('2026-12-30T00:00:00Z'))
   })
   test('a late receipt cannot show success for a replacement view', async () => {
     const result = await scenario('late')
