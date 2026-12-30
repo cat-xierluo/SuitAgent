@@ -81,6 +81,7 @@ function load(name) {
     if (key === './library') return load('library.tsx')
     if (key === './dialog') return load('dialog.tsx')
     if (key === './source.ts') return load('source.ts')
+    if (key === './TranscriptPreview') return load('TranscriptPreview.tsx')
     if (key === 'pdfjs-dist/legacy/build/pdf.mjs') return pdf
     if (key === 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url') return '/offline-test-worker'
     assert.fail('Unexpected test dependency ' + key)

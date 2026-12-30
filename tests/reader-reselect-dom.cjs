@@ -149,6 +149,7 @@ function load(path) {
           ),
       }
     if (name === './source.ts') return load('desktop/src/features/reader/source.ts')
+    if (name === './TranscriptPreview') return load('desktop/src/features/reader/TranscriptPreview.tsx')
     if (name === 'pdfjs-dist/legacy/build/pdf.mjs') return pdfjs
     if (name.endsWith('?url')) return '/offline-worker-stub'
     throw Error('Unexpected offline dependency ' + name)
