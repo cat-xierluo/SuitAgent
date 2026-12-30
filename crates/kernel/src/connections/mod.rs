@@ -88,52 +88,8 @@ fn check_model(model: &str, protocol: &str) -> Result<(), String> {
 }
 
 impl Profile {
-    fn harness(&self) -> bool {
-        self.kind == "harness"
-    }
-    fn slot(&self, root: &Path) -> String {
-        // The slot is private to this origin+protocol and its canonical workspace.
-        // Even if a copied connection database is edited the original key is not
-        // available to another endpoint.
-        digest(
-            json!([
-                root.to_string_lossy(),
-                self.id,
-                self.nonce,
-                self.protocol,
-                self.base_url
-            ])
-            .to_string(),
-        )
-    }
-    fn credential(&self, root: &Path) -> Result<Option<Zeroizing<String>>, String> {
-        if self.key_mode == "none" {
-            return Ok(None);
-        }
-        Ok(Some(vault::get(&self.key_mode, &self.slot(root))?))
-    }
     fn public(&self, root: &Path) -> Value {
-        let has_key = match self.key_mode.as_str() {
-            "system" => !self.nonce.is_empty() && vault::secure_supported(),
-            "session" => vault::session_has(&self.slot(root)),
-            _ => false,
-        };
-        let key_state = match self.key_mode.as_str() {
-            "system" if has_key => "systemReference",
-            "session" if has_key => "session",
-            "none" => "none",
-            _ => "missing",
-        };
-        let status = if key_state == "missing" {
-            "saved"
-        } else {
-            &self.status
-        };
-        let mut public = json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
-        "preset":self.preset,"protocol":self.protocol,"baseUrl":self.base_url,"keyMode":self.key_mode,
-        "hasKey":has_key,"keyState":key_state,"model":self.model,"models":self.models,"status":status,
-        "verifiedAt":self.verified_at,"servedModel":self.served_model,
-        "harnessId":self.harness_id,"path":self.path,"detail":self.detail});
+        let mut public = self.public_base(root);
         if !self.model_lifecycle.is_empty() {
             public["modelLifecycle"] = json!(self.model_lifecycle);
         }
@@ -166,6 +122,53 @@ impl Profile {
         if self.status != "verified" {
             self.clear_test()
         }
+    }
+    fn harness(&self) -> bool {
+        self.kind == "harness"
+    }
+    fn slot(&self, root: &Path) -> String {
+        // The slot is private to this origin+protocol and its canonical workspace.
+        // Even if a copied connection database is edited the original key is not
+        // available to another endpoint.
+        digest(
+            json!([
+                root.to_string_lossy(),
+                self.id,
+                self.nonce,
+                self.protocol,
+                self.base_url
+            ])
+            .to_string(),
+        )
+    }
+    fn credential(&self, root: &Path) -> Result<Option<Zeroizing<String>>, String> {
+        if self.key_mode == "none" {
+            return Ok(None);
+        }
+        Ok(Some(vault::get(&self.key_mode, &self.slot(root))?))
+    }
+    fn public_base(&self, root: &Path) -> Value {
+        let has_key = match self.key_mode.as_str() {
+            "system" => !self.nonce.is_empty() && vault::secure_supported(),
+            "session" => vault::session_has(&self.slot(root)),
+            _ => false,
+        };
+        let key_state = match self.key_mode.as_str() {
+            "system" if has_key => "systemReference",
+            "session" if has_key => "session",
+            "none" => "none",
+            _ => "missing",
+        };
+        let status = if key_state == "missing" {
+            "saved"
+        } else {
+            &self.status
+        };
+        json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
+        "preset":self.preset,"protocol":self.protocol,"baseUrl":self.base_url,"keyMode":self.key_mode,
+        "hasKey":has_key,"keyState":key_state,"model":self.model,"models":self.models,"status":status,
+        "verifiedAt":self.verified_at,"servedModel":self.served_model,
+        "harnessId":self.harness_id,"path":self.path,"detail":self.detail})
     }
     fn check_ready(&self, root: &Path) -> Result<(), String> {
         if self.harness() {
