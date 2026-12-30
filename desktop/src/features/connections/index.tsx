@@ -9,7 +9,7 @@ import { ModelPicker } from './ModelPicker'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
 import { createScanGate, runtimeStatus } from './runtimeStatus'
-import { useWorkspaceScope } from './WorkspaceScope'
+import { useWorkspaceScope, type TrialStage } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
 import './connections.css'
 
@@ -505,6 +505,14 @@ export default function ConnectionsPage({
       await refresh(t('模型选择已保存。'))
     })
   }
+  const trialMessage = (stage: TrialStage | undefined) =>
+    t(
+      stage === 'pending'
+        ? '正在等待试答结果…'
+        : stage === 'not-issued'
+          ? '来源核对未通过，本次试答未发出。'
+          : '本次试答结果无法确认，请核对试答历史与服务记录，不会自动重试。',
+    )
   const test = (p: Profile) =>
     confirmStep(
       t('确认试答'),
@@ -529,6 +537,8 @@ export default function ConnectionsPage({
           return
         }
         const trial = ++trialVersion.current
+        const currentTrial = () => trial === trialVersion.current && executeRef.current === execute
+        const needsCurrentTrial = isHarness || !!shared
         if (isHarness) {
           shared?.publish([], true, false, invalidated)
           discoveryGate.current.begin()
@@ -538,15 +548,23 @@ export default function ConnectionsPage({
         setError('')
         setNotice('')
         void (async () => {
+          let unresolved: 'not-issued' | 'unknown' = 'unknown'
           try {
-            const result = await execute<Profile | ClassifiedFailure>('connection.test', {
+            const params = {
               id: p.id,
               revision: p.revision,
               confirm: true,
               ...(isHarness ? { classifyTestFailure: true } : {}),
-            })
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
+            }
+            const result = shared
+              ? await shared.executeTracked<Profile | ClassifiedFailure>(
+                  'connection.test',
+                  params,
+                  () => {},
+                  currentTrial,
+                )
+              : await execute<Profile | ClassifiedFailure>('connection.test', params)
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             if (!result || typeof result !== 'object' || Array.isArray(result)) throw uncertain()
             let success: Profile | undefined
             if ('testFailure' in result) {
@@ -577,15 +595,16 @@ export default function ConnectionsPage({
               if (
                 isHarness
                   ? !validTrialReceipt(result, p, started)
-                  : result.id !== p.id || typeof result.revision !== 'number'
+                  : result.id !== p.id ||
+                    typeof result.revision !== 'number' ||
+                    (!!shared && (result.kind !== p.kind || result.revision !== p.revision + 1))
               )
                 throw uncertain()
               success = result
             }
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             if (isHarness && success) {
               const observed = loaded?.profiles.find((item) => item.id === p.id)
               if (
@@ -608,8 +627,7 @@ export default function ConnectionsPage({
                 setDiscovering(false)
               }
             }
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             if (success) {
               shared?.finishTrial(p.id, attemptId)
               setNotice(
@@ -619,8 +637,8 @@ export default function ConnectionsPage({
               )
             }
           } catch (e) {
-            if (notIssued(e)) shared?.markTrialNotIssued(p.id, attemptId)
-            if (executeRef.current !== execute) return
+            if (notIssued(e)) unresolved = 'not-issued'
+            if (executeRef.current !== execute || (shared && !currentTrial())) return
             const message = errorText(e)
             // Unknown failure stages (including older backends) fail closed.
             if (isHarness) {
@@ -647,6 +665,7 @@ export default function ConnectionsPage({
               }
             }
           } finally {
+            shared?.settleTrial(p.id, attemptId, unresolved)
             endBusy(busyOwner)
           }
         })()
@@ -825,16 +844,12 @@ export default function ConnectionsPage({
                 )}
                 {shared?.trialPending(p.id) !== undefined && (
                   <div className="cn-warning" role="status">
-                    {t(
-                      shared.trialNotIssued(p.id)
-                        ? '来源核对未通过，本次试答未发出。'
-                        : '本次试答结果无法确认，请核对试答历史与服务记录，不会自动重试。',
-                    )}{' '}
-                    {p.id} · {shared.trialPending(p.id)}{' '}
+                    {trialMessage(shared.trialStage(p.id))} {p.id} · {shared.trialPending(p.id)}{' '}
                     <button
                       type="button"
+                      disabled={shared.trialStage(p.id) === 'pending'}
                       onClick={((token) => () => {
-                        if (token) shared.finishTrial(p.id, token)
+                        if (token) shared.acknowledgeTrial(p.id, token)
                       })(shared.trialToken(p.id))}
                     >
                       {t('我已核对试答记录')}
@@ -932,19 +947,20 @@ export default function ConnectionsPage({
                 <button
                   disabled={
                     busy ||
+                    shared?.trialStage(p.id) === 'pending' ||
                     (p.kind === 'harness' && localStatus(p) !== 'matched') ||
                     !ready(p) ||
                     (visibleModels[p.id] ?? p.model) !== p.model
                   }
                   onClick={() => {
                     const token = shared?.trialToken(p.id)
-                    token && shared
-                      ? confirmStep(
-                          t('我已核对试答记录'),
-                          t('本次试答结果无法确认，请核对试答历史与服务记录，不会自动重试。'),
-                          () => shared.finishTrial(p.id, token),
-                        )
-                      : test(p)
+                    const stage = shared?.trialStage(p.id)
+                    if (stage === 'pending') return
+                    if (token && shared) {
+                      confirmStep(t('我已核对试答记录'), trialMessage(stage), () =>
+                        shared.acknowledgeTrial(p.id, token),
+                      )
+                    } else test(p)
                   }}
                 >
                   {t('试答')}

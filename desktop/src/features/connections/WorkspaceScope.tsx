@@ -13,8 +13,10 @@ export type PendingSend = {
   attemptId: string
   stage?: 'pending' | 'not-issued' | 'unknown'
 }
+export type TrialStage = 'pending' | 'not-issued' | 'unknown'
+type Trial = { revision: number; attemptId: string; stage: TrialStage }
 export type WorkspaceMemory = {
-  trials: Map<string, { revision: number; identity: object; attemptId: string; stage?: 'not-issued' }>
+  trials: Map<string, Trial>
   sends: Map<string, PendingSend>
   desk?: unknown
 }
@@ -35,9 +37,10 @@ type Scope = {
   publish: (states: RuntimeIdentity[], checking: boolean, failed: boolean, locked: Set<string>) => void
   trialPending: (id: string) => number | undefined
   trialToken: (id: string) => string | undefined
-  trialNotIssued: (id: string) => boolean
+  trialStage: (id: string) => TrialStage | undefined
   beginTrial: (id: string, revision: number, attemptId: string) => boolean
-  markTrialNotIssued: (id: string, attemptId: string) => void
+  settleTrial: (id: string, attemptId: string, stage: Exclude<TrialStage, 'pending'>) => void
+  acknowledgeTrial: (id: string, attemptId: string) => void
   finishTrial: (id: string, attemptId: string) => void
   sendPending: (id: string) => PendingSend | undefined
   beginSend: (item: PendingSend) => boolean
@@ -99,22 +102,30 @@ export function WorkspaceScope({
         scopedInvoke(workspace, demo, op, params, () => live() && current(), onIssued),
       trialPending: (id) => session.memory.trials.get(id)?.revision,
       trialToken: (id) => session.memory.trials.get(id)?.attemptId,
-      trialNotIssued: (id) => session.memory.trials.get(id)?.stage === 'not-issued',
+      trialStage: (id) => session.memory.trials.get(id)?.stage,
       beginTrial: (id, revision, attemptId) => {
         if (!live() || session.memory.trials.has(id)) return false
-        session.memory.trials.set(id, { revision, identity: session, attemptId })
+        session.memory.trials.set(id, { revision, attemptId, stage: 'pending' })
         if (live()) redraw((n) => n + 1)
         return true
       },
-      markTrialNotIssued: (id, attemptId) => {
+      settleTrial: (id, attemptId, stage) => {
         const item = session.memory.trials.get(id)
-        if (item?.attemptId === attemptId) session.memory.trials.set(id, { ...item, stage: 'not-issued' })
-        if (live()) redraw((n) => n + 1)
+        if (item?.attemptId !== attemptId || item.stage !== 'pending') return
+        session.memory.trials.set(id, { ...item, stage })
+        if (current.current?.memory === session.memory) redraw((n) => n + 1)
+      },
+      acknowledgeTrial: (id, attemptId) => {
+        const item = session.memory.trials.get(id)
+        if (!live() || item?.attemptId !== attemptId || item.stage === 'pending') return
+        session.memory.trials.delete(id)
+        redraw((n) => n + 1)
       },
       finishTrial: (id, attemptId) => {
-        if (!live()) return
-        if (session.memory.trials.get(id)?.attemptId === attemptId) session.memory.trials.delete(id)
-        if (live()) redraw((n) => n + 1)
+        const item = session.memory.trials.get(id)
+        if (!live() || item?.attemptId !== attemptId || item.stage !== 'pending') return
+        session.memory.trials.delete(id)
+        redraw((n) => n + 1)
       },
       sendPending: (id) => session.memory.sends.get(id),
       beginSend: (item) => {

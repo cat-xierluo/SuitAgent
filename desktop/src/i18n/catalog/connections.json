@@ -247,6 +247,7 @@
   "接入已移除": ["Connection removed", "接続は削除されました"],
   "（请检查设置）": [" (check settings)", "（設定を確認）"],
   "准备预览…": ["Preparing preview…", "プレビューを準備中…"],
+  "正在等待试答结果…": ["Waiting for the test response…", "試行結果を待機中…"],
   "等待答复…": ["Waiting for response…", "応答を待機中…"],
   "预览发送": ["Preview before sending", "送信前にプレビュー"],
   "还可交给模型服务或本机助理": [
