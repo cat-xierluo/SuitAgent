@@ -1,8 +1,8 @@
 {
   "关于": ["About", "アプリ情報"],
-  "在一个工作区管理案件、查阅卷宗，和助理一起推进工作。": [
-    "Manage cases, review files and work with your assistants in one workspace.",
-    "一つのワークスペースで案件と記録を管理し、アシスタントと一緒に業務を進められます。"
+  "面向律师与法律团队的本地优先法律 Agent 工作台，连接案件、材料、任务与可复核交付。": [
+    "A local-first legal Agent workspace for lawyers and legal teams, connecting matters, documents, tasks and reviewable deliverables.",
+    "弁護士と法務チームのためのローカルファーストの法律 Agent ワークスペース。案件、資料、タスク、確認可能な成果物をつなぎます。"
   ],
   "使用许可与署名": ["License and credits", "利用許諾とクレジット"],
   "个人使用许可证": ["Personal Use License", "個人利用ライセンス"],

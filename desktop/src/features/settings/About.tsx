@@ -73,7 +73,7 @@ export default function About({ version }: { version: string }) {
             <h2 id="about-name">SuitAgent</h2>
             <span>v{version}</span>
           </div>
-          <p>{t('在一个工作区管理案件、查阅卷宗，和助理一起推进工作。')}</p>
+          <p>{t('面向律师与法律团队的本地优先法律 Agent 工作台，连接案件、材料、任务与可复核交付。')}</p>
         </div>
       </header>
       <section aria-labelledby="about-update">
