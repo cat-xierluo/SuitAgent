@@ -73,6 +73,7 @@ let i = 0,
   old = false,
   fault = null,
   lockedProbe = null,
+  reviewListing = null,
   calls = [],
   opened = [],
   created = 0
@@ -109,6 +110,9 @@ globalThis.caseIntakeInvoke = async (cmd, args) => {
     return { workspace: args.workspace, demo: false, result }
   }
   const result = cli(n, args.op, args.params)
+  if (args.op === 'file.list' && reviewListing) {
+    return { workspace: args.workspace, demo: false, result: await reviewListing(result, args.params) }
+  }
   if (args.op === 'file.import') created += result.saved.filter((item) => item.created).length
   return { workspace: args.workspace, demo: false, result }
 }
@@ -468,5 +472,121 @@ for (const lang of ['en-US', 'ja-JP']) {
   assert(text().includes(lang === 'en-US' ? 'no proceeding is assigned' : '手続は未指定'))
 }
 pass('三语范围文案')
+await step(() => setLanguage('zh-CN'))
+i = 0
+const pagedRoot = mk(0, '大案卷', 'paged-root')
+const pagedIntake = mk(0, '大收件目录', 'paged-intake')
+const fill = (folder, count) => {
+  for (let index = 0; index < count; index++) {
+    writeFileSync(join(folder, `page-${String(index).padStart(3, '0')}.txt`), '虚构')
+  }
+}
+const list = (m, path, offset) => cli(0, 'file.list', { id: m.id, path, offset, limit: 200 })
+fill(pagedRoot.path, 201 - list(pagedRoot, '', 0).total)
+mkdirSync(path(pagedIntake, ''), { recursive: true })
+fill(path(pagedIntake, ''), 200)
+const conflictName = 'zzz-existing.txt'
+writeFileSync(path(pagedIntake, conflictName), '原件')
+for (const [matter, folder] of [
+  [pagedRoot, ''],
+  [pagedIntake, '00 收件'],
+]) {
+  const first = list(matter, folder, 0)
+  const second = list(matter, folder, 200)
+  assert.deepEqual(
+    [first.total, first.entries.length, first.skipped, first.truncated, second.offset, second.entries.length],
+    [201, 200, 0, false, 200, 1],
+  )
+}
+assert.equal(list(pagedIntake, '00 收件', 200).entries[0].name, conflictName)
+const fresh = source('paged-new', 'fresh.txt', '虚构新件')
+const pages = []
+reviewListing = (page, params) => {
+  pages.push([params.id, params.path, page.offset])
+  return page
+}
+const importCount = count()
+await render([pagedRoot, pagedIntake])
+await select(pagedRoot.id)
+await preview(fresh)
+assert.equal(count(), importCount)
+assert(!existsSync(path(pagedRoot, 'fresh.txt')))
+assert(button('确认收到本案'), '根目录 201 项应可确认')
+assert.deepEqual(
+  pages.filter(([id, folder]) => id === pagedRoot.id && folder === '').map(([, , offset]) => offset),
+  [0, 200],
+)
+await click('取消预览')
+await select(pagedIntake.id)
+await preview(fresh)
+assert(button('确认收到本案'), '收件目录 201 项应可确认')
+assert.deepEqual(
+  pages.filter(([id, folder]) => id === pagedIntake.id && folder === '00 收件').map(([, , offset]) => offset),
+  [0, 200],
+)
+assert.equal(count(), importCount)
+assert(!existsSync(path(pagedIntake, 'fresh.txt')))
+await click('确认收到本案')
+assert.equal(count(), importCount + 1)
+assert.equal(readFileSync(path(pagedIntake, 'fresh.txt'), 'utf8'), '虚构新件')
+assert(!existsSync(path(pagedRoot, 'fresh.txt')))
+pass('根目录与收件目录各 201 项均完成分页，确认前零写，确认后仅写所选案')
+
+await preview(source('paged-conflict', conflictName, '不同内容'))
+assert(text().includes('同名内容不同') && !button('确认收到本案'))
+assert.equal(count(), importCount + 1)
+assert.equal(readFileSync(path(pagedIntake, conflictName), 'utf8'), '原件')
+pass('第二页同名异件阻止确认并保留原件')
+
+const another = source('paged-another', 'another.txt', '虚构另件')
+const repeated = list(pagedIntake, '00 收件', 0).entries[0]
+for (const alter of [
+  (page) => ({ ...page, entries: [] }),
+  (page) => ({ ...page, offset: 0 }),
+  (page) => ({ ...page, total: page.total + 1 }),
+  (page) => ({ ...page, entries: [repeated, ...page.entries.slice(1)] }),
+  (page) => ({ ...page, skipped: 1 }),
+  (page) => ({ ...page, truncated: true }),
+  () => {
+    throw Error('fixture missing page')
+  },
+]) {
+  pages.length = 0
+  reviewListing = (page, params) => {
+    pages.push([params.id, params.path, page.offset])
+    return page.offset === 200 ? alter(page) : page
+  }
+  await preview(another)
+  assert(
+    pages.some(([id, folder, offset]) => id === pagedIntake.id && folder === '00 收件' && offset === 200),
+  )
+  assert(text().includes('尚未核实') && !button('确认收到本案'))
+  assert.equal(count(), importCount + 1)
+}
+assert(!existsSync(path(pagedIntake, 'another.txt')))
+pass('第二页缺失、错位、总数变化、重复、跳过、截断或读取失败均禁止确认')
+
+const pageHold = gate()
+pages.length = 0
+reviewListing = async (page, params) => {
+  pages.push([params.id, params.path, page.offset])
+  if (page.offset === 200) await pageHold.promise
+  return page
+}
+await preview(another)
+assert(pages.some(([id, folder, offset]) => id === pagedIntake.id && folder === '00 收件' && offset === 200))
+assert(area().querySelector('select').disabled && !button('确认收到本案'))
+await render([pagedRoot])
+await select(pagedRoot.id)
+await step(() => pageHold.release())
+assert(!button('确认收到本案') && !text().includes('尚未核实'))
+assert.equal(count(), importCount + 1)
+assert(!existsSync(path(pagedRoot, 'another.txt')) && !existsSync(path(pagedIntake, 'another.txt')))
+reviewListing = null
+await preview(another)
+assert(button('确认收到本案') && text().includes(pagedRoot.name))
+await click('取消预览')
+assert.equal(count(), importCount + 1)
+pass('同工作区切案后丢弃迟到页，新案必须重新预览')
 await step(() => root.unmount())
 console.log('PASS all; fixture', run)
