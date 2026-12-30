@@ -14,6 +14,7 @@ import { useWorkspaceScope } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
 import { observedApiTrialReceipt, validApiTrialReceipt } from './apiTrialReceipt'
 import { inspectCanonicalCredentialScope } from './apiCredentialScope'
+import { canReadModelCatalog, currentCatalogProfile, readModelCatalog } from './modelCatalogReceipt'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
@@ -220,6 +221,12 @@ export default function ConnectionsPage({
   const detected = scanSource.current === execute ? detectedState : []
   const discoveryGate = useRef(createScanGate())
   const [draftModels, setDraftModels] = useState<Record<string, string>>({})
+  const draftModelsRef = useRef(draftModels)
+  draftModelsRef.current = draftModels
+  const [catalogReads, setCatalogReads] = useState<
+    Record<string, { identity: object; revision: number; attempt: number; stage: 'reading' | 'unconfirmed' }>
+  >({})
+
   const modelOrigin = useRef<{ key: string; identity: object } | undefined>(undefined)
   const modelRevisions = useRef<Record<string, number>>({})
   const visibleModels = !modelOrigin.current || modelOrigin.current.key === scopeKey ? draftModels : {}
@@ -247,6 +254,7 @@ export default function ConnectionsPage({
   const loadVersion = useRef(0)
   const appliedLoadVersion = useRef(0)
   const trialVersion = useRef(0)
+  const catalogVersion = useRef(0)
   useEffect(() => {
     setInvalidated(new Set())
   }, [execute])
@@ -353,6 +361,7 @@ export default function ConnectionsPage({
     return () => {
       loadVersion.current++
       trialVersion.current++
+      catalogVersion.current++
       inspectVersion.current++
       discoveryGate.current.begin()
     }
@@ -552,11 +561,86 @@ export default function ConnectionsPage({
         (p.keyMode === 'none' ? '' : t('使用已配置的密钥。')) +
         t('不会发送案情。'),
       () => {
-        if (hasConflict(p)) return
-        void perform(async () => {
-          await execute<Profile>('connection.models', { id: p.id, revision: p.revision, confirm: true })
-          await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'))
-        })
+        const modelDraftPending = () =>
+          Object.entries(draftModelsRef.current).some(
+            ([id, value]) =>
+              modelOrigin.current?.key !== scopeKey ||
+              value !== dataRef.current?.profiles.find((item) => item.id === id)?.model,
+          )
+        if (busy || hasConflict(p) || modelDraftPending() || !canReadModelCatalog(p)) return
+        if (!currentCatalogProfile(dataRef.current?.profiles, p)) {
+          setError(t('服务已更改或移除，请重新选择。'))
+          return
+        }
+        const busyOwner = beginBusy()
+        if (!busyOwner) return
+        const attempt = ++catalogVersion.current
+        let readVersion: number | undefined
+        const viewCurrent = () =>
+          catalogVersion.current === attempt &&
+          executeRef.current === execute &&
+          scopeIdentityRef.current === scopeIdentity &&
+          (!shared || shared.isCurrent())
+        const current = () =>
+          viewCurrent() &&
+          !modelDraftPending() &&
+          (readVersion === undefined || readVersion === loadVersion.current)
+        const invoke: Execute = (op, params = {}) =>
+          shared ? shared.executeTracked(op, params, () => {}, current) : execute(op, params)
+        const stage = (value: 'reading' | 'unconfirmed') =>
+          setCatalogReads((old) => ({
+            ...old,
+            [p.id]: { identity: scopeIdentity, revision: p.revision, attempt, stage: value },
+          }))
+        stage('reading')
+        setError('')
+        setNotice('')
+        void (async () => {
+          try {
+            const result = await readModelCatalog(p, {
+              current,
+              observedProfiles: () => dataRef.current?.profiles,
+              request: () => invoke('connection.models', { id: p.id, revision: p.revision, confirm: true }),
+              readBack: () => {
+                readVersion = ++loadVersion.current
+                return invoke('connection.list')
+              },
+            })
+            if (!viewCurrent()) return
+            if (result.kind !== 'confirmed' || !current() || readVersion === undefined) {
+              stage('unconfirmed')
+              const detail = result.kind === 'failed' && result.error ? ' ' + errorText(result.error) : ''
+              setError(t('模型目录刷新未确认。请刷新检测核对配置，或手动填写模型 ID。') + detail)
+              return
+            }
+            // Drop only the no-op draft that was deliberately reverted to the saved value.
+            if (
+              draftModelsRef.current[p.id] === p.model &&
+              modelOrigin.current?.identity === scopeIdentity &&
+              modelRevisions.current[p.id] === p.revision
+            ) {
+              delete modelRevisions.current[p.id]
+              if (Object.keys(draftModelsRef.current).length === 1) modelOrigin.current = undefined
+              setDraftModels((drafts) => {
+                const next = { ...drafts }
+                if (next[p.id] === p.model) delete next[p.id]
+                return next
+              })
+            }
+            dataRef.current = result.connections
+            appliedLoadVersion.current = readVersion
+            setDataState({ value: result.connections, source: execute })
+            setCatalogReads((old) => {
+              const next = { ...old }
+              if (next[p.id]?.attempt === attempt) delete next[p.id]
+              return next
+            })
+            onChange()
+            setNotice(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'))
+          } finally {
+            endBusy(busyOwner)
+          }
+        })()
       },
     )
   const select = (p: Profile, model: string) => {
@@ -876,6 +960,13 @@ export default function ConnectionsPage({
           {data?.profiles.map((p) => {
             const label = connectionLabel(p, data.profiles)
             const conflict = connectionLabelConflict(p, data.profiles)
+            const catalogRead = catalogReads[p.id]
+            const catalogStage =
+              catalogRead?.identity === scopeIdentity &&
+              catalogRead.revision === p.revision &&
+              (catalogRead.stage !== 'reading' || catalogRead.attempt === catalogVersion.current)
+                ? catalogRead.stage
+                : undefined
             const actionLabel = (action: string) => t('{action} · {name}', { action: t(action), name: label })
             return (
               <article className="cn-row" key={p.id}>
@@ -956,6 +1047,15 @@ export default function ConnectionsPage({
                   )}
                   {p.kind === 'api' && p.keyState === 'missing' && (
                     <div className="cn-warning">{t('密钥不可用，请编辑并重新填写。')}</div>
+                  )}
+                  {p.kind === 'api' && catalogStage && (
+                    <div className={catalogStage === 'reading' ? 'cn-meta' : 'cn-warning'} role="status">
+                      {t(
+                        catalogStage === 'reading'
+                          ? '正在读取模型目录…'
+                          : '本次目录未确认刷新，保留此前配置与目录。',
+                      )}
+                    </div>
                   )}
                   {p.kind === 'api' && (
                     <div className="cn-model">
@@ -1040,13 +1140,13 @@ export default function ConnectionsPage({
                   </button>
                   {p.kind === 'api' && (
                     <button
-                      aria-label={actionLabel('读取模型')}
-                      disabled={busy || conflict || (p.keyMode !== 'none' && !p.hasKey) || hasModelDraft}
+                      aria-label={actionLabel(catalogStage === 'reading' ? '读取中…' : '读取模型')}
+                      disabled={busy || conflict || !canReadModelCatalog(p) || hasModelDraft}
                       onClick={() => {
                         if (!hasConflict(p)) models(p)
                       }}
                     >
-                      {t('读取模型')}
+                      {t(catalogStage === 'reading' ? '读取中…' : '读取模型')}
                     </button>
                   )}
                   <button
