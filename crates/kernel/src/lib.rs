@@ -6,6 +6,7 @@ mod agents;
 mod attachments;
 mod attention;
 mod calendar_exchange;
+mod calendar_proposals;
 mod channel;
 mod channel_mcp;
 mod connections;
@@ -363,6 +364,9 @@ impl Workspace {
             // Text extraction and PDF parsing must not occupy the writer queue.
             drop(_gate);
             return suitagent_reader::execute(&self.root, &m, op, &p);
+        }
+        if op.starts_with("calendar.proposal.") {
+            return calendar_proposals::execute(&self.root, op, &p);
         }
         if op.starts_with("calendar.")
             || op == "app.snapshot"

@@ -223,6 +223,63 @@
     "An array of event objects sorted by start time.",
     "開始時刻順に並べた予定オブジェクトの配列。"
   ],
+  "预览一项待核庭期提议": ["Preview a pending hearing proposal", "確認待ち期日の提案をプレビュー"],
+  "包含依据、日期缺项、原正式庭期、原提议和确认摘要 stamp。": [
+    "Source, missing dates, original official hearing, prior proposal and confirmation stamp.",
+    "根拠、未入力の日付、元の正式期日、以前の提案と確認 stamp を含みます。"
+  ],
+  "原件依据为 kind=file、案内 path、version、quote，可带 page；人工依据为 kind=manual、note。日期完整明确，否则留空，不计算日期。修订预览带 proposalId、revision。eventId 仅指向同案同程序原庭期。仅本人可用，不写日历。": [
+    "For a document use kind=file, case-relative path, version and quote, optionally page; for manual evidence use kind=manual and note. Specify complete dates or leave them missing; dates are not calculated. Include proposalId and revision when previewing a revision. eventId must point to an original hearing in the same case and proceeding. Owner only; does not write to the calendar.",
+    "原文の根拠は kind=file、案件内の path、version、quote（任意の page）。手入力は kind=manual、note。明確な完全な日付を入力し、不明の場合は空欄とします。日付は計算しません。修正のプレビューでは proposalId と revision を指定します。eventId は同じ案件・手続の元の期日を指定します。本人のみ利用でき、カレンダーには書き込みません。"
+  ],
+  "确认暂存一项待核庭期": ["Confirm staging a pending hearing", "確認待ち期日の一時保存を確定"],
+  "新建或重试返回的候选，含 proposalId、revision、status 和 preview。": [
+    "New or retried proposal, including proposalId, revision, status and preview.",
+    "新規または再試行した提案。proposalId、revision、status、preview を含みます。"
+  ],
+  "使用当前预览原参数及 stamp，confirm 须为 true，相同意图复用 requestId。不写正式日历或提醒，不改变案卷修订。仅本人可用。": [
+    "Return the current preview arguments and stamp, set confirm=true, and reuse requestId for the same intent. Does not write official calendar events or reminders, or change the case revision. Owner only.",
+    "現在のプレビューの引数と stamp を使用し、confirm=true を設定します。同じ意図の再試行では requestId を再利用します。正式期日やリマインダーには書き込まず、案件のリビジョンも変更しません。本人のみ利用できます。"
+  ],
+  "按编号读取待核庭期": ["Read a pending hearing by ID", "IDで確認待ち期日を読み取る"],
+  "指定提议及当前依据核验、原案变化状态。": [
+    "The specified proposal, current evidence status and case change status.",
+    "指定の提案、現在の根拠の確認状態及び案件の変更状態。"
+  ],
+  "只读取本案提议，历史撤回仍可核对。仅本人可用。": [
+    "Reads only a proposal in this case, including withdrawn history. Workspace owner only.",
+    "この案件の提案のみを読み、撤回履歴も確認できます。ワークスペース本人のみ利用できます。"
+  ],
+  "读取本案待核庭期及历史": [
+    "List pending hearings and history for this case",
+    "この案件の確認待ち期日と履歴を一覧表示"
+  ],
+  "包含 pending 数及 items 提议数组，含撤回历史。": [
+    "A pending count and an items array of proposals, including withdrawn history.",
+    "pending 件数と、撤回履歴を含む提案の items 配列。"
+  ],
+  "读取不会自动采用或重绑定原件。仅本人可用。": [
+    "Reading neither adopts a proposal nor rebinds its source automatically. Workspace owner only.",
+    "読み取りによって提案を自動採用したり、根拠を自動的に再関連付けしたりしません。ワークスペース本人のみ利用できます。"
+  ],
+  "确认修订一项待核庭期": ["Confirm revision of a pending hearing", "確認待ち期日の修正を確定"],
+  "同一提议和递增 revision，状态仍为 pending。": [
+    "The same proposal with an incremented revision, still pending.",
+    "revision が増えた同じ提案。状態は pending のままです。"
+  ],
+  "先用同一 proposalId、当前 revision 及新完整参数预览，原样传 stamp、confirm=true。不可改变案卷、程序或正式日程绑定；相同意图复用 requestId。不写正式日历。仅本人可用。": [
+    "Preview with the same proposalId, current revision and complete new arguments. Return the stamp and confirm=true. Cannot change case, proceeding or original event binding; reuse requestId for the same intent. Does not write the official calendar. Owner only.",
+    "同じ proposalId、現在の revision、新しい完全な引数でプレビューし、stamp と confirm=true を返します。案件、手続、元の期日との紐付けは変更できません。同じ意図の再試行では requestId を再利用します。正式カレンダーには書き込みません。本人のみ利用できます。"
+  ],
+  "确认撤回一项待核庭期": ["Confirm withdrawal of a pending hearing", "確認待ち期日の撤回を確定"],
+  "保留撤回历史，status 为 withdrawn，revision 递增。": [
+    "Retains withdrawal history with status withdrawn and an incremented revision.",
+    "撤回履歴を保持し、status は withdrawn、revision は増加します。"
+  ],
+  "本人核对当前提议后 confirm=true，相同意图复用 requestId。仅撤回候选，不删除正式安排。": [
+    "After owner review of the current proposal pass confirm=true; reuse requestId for the same intent. Withdraws the proposal only, never deletes an official event.",
+    "現在の提案を本人が確認して confirm=true を指定し、同じ意図の再試行では requestId を再利用します。提案のみを撤回し、正式な予定は削除しません。"
+  ],
   "新建或更新个人日程": ["Create or update a personal event", "個人予定を新規作成または更新"],
   "保存后的日程对象，包含 id 和 revision。": [
     "The saved event object, including id and revision.",
