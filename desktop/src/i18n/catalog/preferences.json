@@ -496,5 +496,31 @@
   "，凭据缺失时会失败。不要将凭据放入命令行或提示词。": [
     "; calls fail without credentials. Do not put credentials in command lines or prompts.",
     "を使用し、資格情報がない場合は失敗します。資格情報をコマンドラインやプロンプトに入れないでください。"
-  ]
+  ],
+  "当前岗位记录无法核对，输入已保留。": [
+    "Current role records could not be verified; your input was retained.",
+    "現在の役割情報を確認できません。入力を保持しました。"
+  ],
+  "岗位保存回执未确认，输入已保留。": [
+    "Role save receipt not confirmed; your input was retained.",
+    "役割保存の受領記録を確認できません。入力を保持しました。"
+  ],
+  "本次岗位保存已完成，当前版本待重新核对。": [
+    "The role save completed; the current revision needs to be checked again.",
+    "役割の保存は完了しました。現在の版を再確認してください。"
+  ],
+  "本次保存已完成，但当前岗位已更新。历史输入保留，请先重新载入。": [
+    "This save completed, but the current role was updated. The historical input is retained; reload first.",
+    "今回の保存は完了しましたが、現在の役割は更新されています。以前の入力を保持しました。先に再読み込みしてください。"
+  ],
+  "本次保存已完成，当前岗位版本待核。历史输入保留，请先重新载入。": [
+    "This save completed, but the current role revision is unconfirmed. The historical input is retained; reload first.",
+    "今回の保存は完了しましたが、現在の役割の版は未確認です。以前の入力を保持しました。先に再読み込みしてください。"
+  ],
+  "当前版本待核": ["Current revision unconfirmed", "現在の版は未確認"],
+  "当前岗位版本仍未确认，历史输入已保留。": [
+    "Current role revision remains unconfirmed; historical input was retained.",
+    "現在の役割の版は引き続き未確認です。以前の入力を保持しました。"
+  ],
+  "重新核对失败。{error}": ["Recheck failed: {error}", "再確認に失敗しました。{error}"]
 }
