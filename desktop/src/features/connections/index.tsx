@@ -190,11 +190,13 @@ export default function ConnectionsPage({
   const executeRef = useRef(execute)
   executeRef.current = execute
   const [noticeState, setNoticeState] = useState('')
+  const [noticeTone, setNoticeTone] = useState<'success' | 'historical'>('success')
   const noticeWorkspace = useRef(scopeKey)
   const notice = noticeWorkspace.current === scopeKey ? noticeState : ''
-  const setNotice = (message: string) => {
+  const setNotice = (message: string, tone: 'success' | 'historical' = 'success') => {
     if (shared && !shared.isCurrent()) return
     noticeWorkspace.current = scopeKey
+    setNoticeTone(tone)
     setNoticeState(message)
   }
   const [busyByWorkspace, setBusyByWorkspace] = useState<
@@ -335,6 +337,7 @@ export default function ConnectionsPage({
         )
           setError('')
       }
+      return current() ? { version, states } : undefined
     } catch {
       if (current()) setDiscoveryFailed(true)
     } finally {
@@ -673,8 +676,9 @@ export default function ConnectionsPage({
               )
                 throw uncertain()
             }
+            let afterTrial: Awaited<ReturnType<typeof discover>>
             if (isHarness) {
-              if (loaded) await discover()
+              if (loaded) afterTrial = await discover()
               else {
                 setDiscoveryFailed(true)
                 setDiscovering(false)
@@ -683,11 +687,29 @@ export default function ConnectionsPage({
             if (trial !== trialVersion.current || executeRef.current !== execute) throw uncertain()
             if (success) {
               shared?.finishTrial(p.id, attemptId)
-              setNotice(
-                success.servedModel
-                  ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
-                  : t('试答成功。'),
-              )
+              // A verified receipt records the old program's reply, not the
+              // identity of the program now available for the next request.
+              const observed = afterTrial?.states.filter((item) => item?.profileId === success.id)
+              const latest = dataRef.current?.profiles.find((item) => item.id === success.id)
+              const currentMatched =
+                !!afterTrial &&
+                discoveryGate.current.current(afterTrial.version) &&
+                observed?.length === 1 &&
+                observed[0].revision === success.revision &&
+                observed[0].state === 'matched' &&
+                latest?.kind === 'harness' &&
+                latest.revision === success.revision &&
+                latest.harnessId === success.harnessId &&
+                latest.path === success.path
+              if (isHarness && !currentMatched) {
+                setNotice(t('历史试答已返回，当前程序状态仍需核对，请刷新检测。'), 'historical')
+              } else {
+                setNotice(
+                  success.servedModel
+                    ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
+                    : t('试答成功。'),
+                )
+              }
             }
           } catch (e) {
             if (notIssued(e)) shared?.markTrialNotIssued(p.id, attemptId)
@@ -811,7 +833,7 @@ export default function ConnectionsPage({
           </div>
         )}
         {notice && (
-          <div className="cn-success" role="status">
+          <div className={noticeTone === 'historical' ? 'cn-note' : 'cn-success'} role="status">
             {notice}
           </div>
         )}
