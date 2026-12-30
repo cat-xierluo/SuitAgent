@@ -4,6 +4,8 @@
 //! unsupported flags fail without retries. SuitAgent must require both explicit
 //! path enablement and per-send confirmation before calling `run`.
 
+pub(super) mod version;
+
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
@@ -644,6 +646,16 @@ fn launch(
     input: String,
     timeout: Duration,
 ) -> Result<String, String> {
+    launch_limited(path, args, input, timeout, MAX_OUTPUT)
+}
+
+fn launch_limited(
+    path: &Path,
+    args: &[String],
+    input: String,
+    timeout: Duration,
+    max_output: usize,
+) -> Result<String, String> {
     if input.len() > MAX_INPUT {
         return Err("发送内容超过大小上限".into());
     }
@@ -679,7 +691,7 @@ fn launch(
         let mut output = Vec::new();
         let result = stdout
             .by_ref()
-            .take((MAX_OUTPUT + 1) as u64)
+            .take((max_output + 1) as u64)
             .read_to_end(&mut output)
             .map(|_| output)
             .map_err(|_| ());
@@ -697,7 +709,7 @@ fn launch(
                 }
                 Ok(_bytes) if is_input => input_done = true,
                 Ok(bytes) => {
-                    if bytes.len() > MAX_OUTPUT {
+                    if bytes.len() > max_output {
                         return Err(tree.fail(&mut child, "外部程序输出超过大小上限"));
                     }
                     output = Some(bytes);
