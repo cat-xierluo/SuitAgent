@@ -814,7 +814,268 @@ fn inspect_decision_receipt(root: &Path, p: &Value) -> Reply {
     Ok(out)
 }
 
+// This projection displays stored evidence, not the decision/receipt proof.
+// Never use the ordinary readback (matter.get/matter.files may recover writes).
+fn inspection_source(source: &Value) -> Reply {
+    match source["kind"].as_str() {
+        Some("manual") => Ok(json!({"kind":"manual","note":bounded(source,"note",4096)?})),
+        Some("file") => {
+            let page = if source["page"].is_null() {
+                Value::Null
+            } else {
+                json!(source["page"]
+                    .as_u64()
+                    .filter(|n| *n > 0 && *n <= MAX_REVISION)
+                    .ok_or("原通知页码不可核验")?)
+            };
+            let path = bounded(source, "path", 1024)?;
+            if path.contains('\\')
+                || Path::new(path)
+                    .components()
+                    .any(|p| !matches!(p, std::path::Component::Normal(_)))
+            {
+                return Err("原通知相对路径不可核验".into());
+            }
+            Ok(json!({"kind":"file","path":path,
+                "version":bounded(source,"version",256)?,"page":page,
+                "quote":bounded(source,"quote",4096)?,
+                "excerptStamp":bounded(source,"excerptStamp",256)?}))
+        }
+        _ => Err("原通知依据不可核验".into()),
+    }
+}
+
+fn inspection_fields(p: &Value, historical: bool) -> Reply {
+    let start = parse_time(p, "start")?;
+    let end = parse_time(p, "end")?;
+    if matches!((&start,&end),(Some(a),Some(b)) if a >= b) {
+        return Err("待核庭期日期不可核验".into());
+    }
+    let mut out = json!({"title":bounded(p,"title",600)?,"start":start,"end":end,
+        "source":inspection_source(&p["source"])?});
+    for (field_name, max) in [("location", 1024), ("notes", 4096)] {
+        let recorded_key = format!("{field_name}Recorded");
+        let basis_key = format!("{field_name}Basis");
+        let recorded = if historical {
+            p[&recorded_key]
+                .as_bool()
+                .ok_or("来源历史录入标识不可核验")?
+        } else {
+            p.get(field_name).is_some()
+        };
+        let v = &p[field_name];
+        if !v.is_null() {
+            let s = bounded(p, field_name, max)?;
+            if !recorded
+                || s.chars().any(|c| {
+                    c.is_control() && !(field_name == "notes" && matches!(c, '\n' | '\r' | '\t'))
+                })
+            {
+                return Err("来源记录内容不可核验".into());
+            }
+        }
+        out[field_name] = v.clone();
+        out[&recorded_key] = json!(recorded);
+        let basis = &p[&basis_key];
+        out[&basis_key] = if basis.is_null() {
+            Value::Null
+        } else {
+            let kind = field(basis, "kind")?;
+            if !matches!(kind, "owner-cleared" | "owner-entered") {
+                return Err("录入依据不可核验".into());
+            }
+            let rev = revision(basis)?;
+            json!({"kind":kind,"revision":rev,"sourceContextDigest":bounded(basis,"sourceContextDigest",256)?})
+        };
+    }
+    Ok(out)
+}
+
+fn inspection_row(root: &Path, id: &str, m: &Value, row: &Value) -> Reply {
+    let key = proposal_id(row)?;
+    let rev = revision(row)?;
+    let v = &row["preview"];
+    let mut signed = v.clone();
+    signed
+        .as_object_mut()
+        .ok_or("原预览不可核验")?
+        .remove("stamp");
+    if v["stamp"] != stamp(&signed)
+        || v["id"] != id
+        || v["kind"] != "庭审"
+        || !v["formalHearings"].is_array()
+        || v["matterRevision"]
+            .as_u64()
+            .filter(|n| *n <= MAX_REVISION)
+            .is_none()
+    {
+        return Err("待核庭期预览不可核验".into());
+    }
+    let branch = field(v, "branchId")?;
+    let branch_available = branch_exists(m, &v["branchId"]);
+    let matter_changed = !branch_available
+        || m["revision"] != v["matterRevision"]
+        || json!(formal(m, &v["branchId"])) != v["formalHearings"];
+    let mut preview = inspection_fields(v, false)?;
+    let missing: Vec<_> = ["start", "end"]
+        .into_iter()
+        .filter(|name| preview[name].is_null())
+        .collect();
+    if v["missing"] != json!(missing) {
+        return Err("待核庭期缺项与原预览不一致".into());
+    }
+    let original = &v["formalOriginal"];
+    preview["formalOriginal"] = if original.is_null() {
+        if !v["eventId"].is_null() {
+            return Err("原正式目标不可核验".into());
+        }
+        Value::Null
+    } else {
+        if original["id"] != v["eventId"]
+            || original["branchId"] != branch
+            || original["kind"] != "庭审"
+            || !v["formalHearings"].as_array().unwrap().contains(original)
+        {
+            return Err("原正式目标不可核验".into());
+        }
+        json!({"id":field(original,"id")?,"revision":revision(original)?,
+            "title":bounded(original,"title",600)?,"start":parse_time(original,"start")?,
+            "end":parse_time(original,"end")?})
+    };
+    preview["id"] = json!(id);
+    preview["branchId"] = json!(branch);
+    preview["eventId"] = v["eventId"].clone();
+    preview["kind"] = json!("庭审");
+    preview["missing"] = json!(missing);
+    preview["matterRevision"] = v["matterRevision"].clone();
+    preview["stamp"] = v["stamp"].clone();
+
+    let source_status = if preview["source"]["kind"] == "manual" {
+        "manual"
+    } else if verify_snapshot_source(root, id, m, &v["source"]).is_ok() {
+        "verified-current-file"
+    } else {
+        // A stored quote may be visible as history, never as current proof.
+        "unverified"
+    };
+    let mut source_history = Vec::new();
+    let mut complete = false;
+    if row.get("sourceHistory").is_some() {
+        let (items, coverage) = history(row)?;
+        let last = items.last().ok_or("来源历史不可核验")?;
+        let expected_rev = if row["status"] == "withdrawn" {
+            rev.checked_sub(1).ok_or("撤回修订不可核验")?
+        } else {
+            rev
+        };
+        if last["revision"] != expected_rev
+            || *last != snapshot(v, &json!(expected_rev), false)
+            || (items.len() > 1
+                && v["priorHistoryStamp"] != stamp(&json!([&items[..items.len() - 1], coverage])))
+        {
+            return Err("来源历史与已保存预览不一致".into());
+        }
+        for item in items {
+            let mut projected = inspection_fields(&item, true)?;
+            projected["revision"] = item["revision"].clone();
+            projected["previewStamp"] = json!(bounded(&item, "previewStamp", 256)?);
+            projected["snapshotStamp"] = json!(bounded(&item, "snapshotStamp", 256)?);
+            projected["sourceDigest"] = json!(bounded(&item, "sourceDigest", 256)?);
+            projected["legacy"] = json!(item["legacy"].as_bool().ok_or("历史来源标识不可核验")?);
+            projected["sourceStatus"] = json!("historical-not-rechecked");
+            source_history.push(projected);
+        }
+        complete = coverage;
+    }
+    // Legacy rows lacking a persisted history retain their saved preview.
+    // Do not synthesize an origin or a source at the withdrawal revision.
+    let previous = &v["priorProposal"];
+    let previous_preview = if !complete && previous.is_object() {
+        if previous["proposalId"] != key || revision(previous)? >= rev {
+            return Err("原提议历史不可核验".into());
+        }
+        let mut projected = inspection_fields(previous, false)?;
+        projected["revision"] = previous["revision"].clone();
+        projected["previewStamp"] = json!(bounded(previous, "stamp", 256)?);
+        projected["sourceStatus"] = json!("historical-not-rechecked");
+        projected
+    } else {
+        Value::Null
+    };
+    Ok(
+        json!({"id":id,"proposalId":key,"revision":rev,"status":row["status"],
+        "preview":preview,"sourceStatus":source_status,"matterChanged":matter_changed,
+        "branchAvailable":branch_available,"sourceHistory":source_history,
+        "historyCoverageComplete":complete,"previousPreview":previous_preview}),
+    )
+}
+
+fn inspect_proposals(root: &Path, p: &Value) -> Reply {
+    keys(
+        p,
+        &["id", "matterRevision", "expectedWorkspace", "expectedDemo"],
+    )?;
+    let id = field(p, "id")?;
+    let rev = p["matterRevision"]
+        .as_u64()
+        .filter(|n| *n <= MAX_REVISION)
+        .ok_or("请核对当前案卷修订")?;
+    let m = suitagent_ledger::inspect_bound_matter(root, id)?;
+    if m["id"] != id || m["revision"] != rev {
+        return Err("案卷修订已变化，请刷新后核对".into());
+    }
+    // A fresh proposal store need not be created. Limit the shown records
+    // and serialized result; never truncate the history of a shown proposal.
+    const MAX_ROWS: usize = 100;
+    const MAX_BYTES: usize = 16 * 1024 * 1024;
+    let mut items = Vec::new();
+    let mut truncated = false;
+    let mut bytes = 0usize;
+    // A missing main store accompanied by an auxiliary file is not an empty
+    // proposal list. Do not alter the older inspection operations' contract.
+    for suffix in ["-wal", "-shm", "-journal"] {
+        match std::fs::symlink_metadata(root.join(format!("{STORE}{suffix}"))) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            _ => return Err("待核庭期库存在未确认辅助文件".into()),
+        }
+    }
+    if let Some(db) = inspect_store(root)? {
+        let mut stmt=db.prepare("SELECT proposal_id FROM proposals WHERE matter_id=?1 ORDER BY rowid DESC LIMIT 101")
+            .map_err(error)?;
+        let iter = stmt
+            .query_map([id], |r| r.get::<_, String>(0))
+            .map_err(error)?;
+        for key in iter {
+            if items.len() == MAX_ROWS {
+                truncated = true;
+                break;
+            }
+            let raw = fetch(&db, id, &key.map_err(error)?)?;
+            let projected = inspection_row(root, id, &m, &raw)?;
+            bytes = bytes
+                .checked_add(serde_json::to_vec(&projected).map_err(error)?.len())
+                .ok_or("待核庭期核对结果过长")?;
+            if bytes > MAX_BYTES {
+                if items.is_empty() {
+                    return Err("单项待核庭期历史过长，请先核对原记录".into());
+                }
+                truncated = true;
+                break;
+            }
+            items.push(projected);
+        }
+    }
+    let pending = items.iter().filter(|r| r["status"] == "pending").count();
+    Ok(
+        json!({"id":id,"matterRevision":rev,"pending":pending,"items":items,"truncated":truncated,
+        "previewOnly":true,"canApply":false,"adoptionConfirmed":false}),
+    )
+}
+
 pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
+    if op == "calendar.proposal.inspect" {
+        return inspect_proposals(root, p);
+    }
     if op == "calendar.proposal.decision.receipt.inspect" {
         return inspect_decision_receipt(root, p);
     }

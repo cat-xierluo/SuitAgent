@@ -41,6 +41,13 @@ pub fn is_operation(name: &str) -> bool {
     access::known(name)
 }
 
+pub fn is_inspection_operation(name: &str) -> bool {
+    matches!(
+        name,
+        "calendar.proposal.decision.receipt.inspect" | "calendar.proposal.inspect"
+    )
+}
+
 #[derive(Debug)]
 pub struct CallError {
     pub code: &'static str,
@@ -256,9 +263,21 @@ impl Workspace {
         if !p.is_object() {
             return Err(CallError::new("invalid_payload", "参数必须是 JSON 对象"));
         }
-        let receipt_inspection = op == "calendar.proposal.decision.receipt.inspect";
+        let receipt_inspection = is_inspection_operation(op);
         if receipt_inspection && !matches!(who, Identity::Owner) {
             return Err(CallError::new("access_denied", "回执核对仅限工作区本人"));
+        }
+        if op == "calendar.proposal.inspect" {
+            // Compare the supplied scope, never resolve or open a caller's path.
+            if p["expectedWorkspace"].as_str() != self.root.to_str()
+                || p["expectedWorkspace"].as_str().is_none()
+                || p["expectedDemo"].as_bool() != Some(self.demo)
+            {
+                return Err(CallError::new(
+                    "workspace_unavailable",
+                    "当前工作区与核对目标不一致",
+                ));
+            }
         }
         let gate = if receipt_inspection {
             self.gate_for_inspection()
