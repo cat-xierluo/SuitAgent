@@ -151,6 +151,14 @@ impl Profile {
         }
         Ok(())
     }
+    fn check_selection(&self, model: &str) -> Result<(), String> {
+        if self.model != model
+            && self.model_lifecycle.get(model) == Some(&wire::ModelLifecycle::Retired)
+        {
+            return Err("上次完整目录明确标记此型号已退役。请刷新目录或选择其他型号。".into());
+        }
+        Ok(())
+    }
     fn clear_test(&mut self) {
         self.verified_at = None;
         self.served_model = None;
@@ -382,8 +390,14 @@ fn save(root: &Path, mut p: Value) -> Reply {
         } else {
             return Err("新建连接或更换地址、凭据方式后必须重新填写密钥。".into());
         }
-    } else if v.key_mode == "session" && !vault::session_has(&v.slot(root)) {
-        return Err("会话密钥已失效，请重新填写。".into());
+    } else {
+        // Directory evidence belongs to the unchanged endpoint and credential.
+        if let Some(old) = &original {
+            old.check_selection(&v.model)?;
+        }
+        if v.key_mode == "session" && !vault::session_has(&v.slot(root)) {
+            return Err("会话密钥已失效，请重新填写。".into());
+        }
     }
     if rotate || original.as_ref().is_none_or(|x| x.model != v.model) {
         v.clear_test()
@@ -436,12 +450,8 @@ pub(super) fn dispatch(
             if !model.is_empty() || !v.harness() {
                 check_model(model, &v.protocol)?
             }
+            v.check_selection(model)?;
             if v.model != model {
-                if v.model_lifecycle.get(model) == Some(&wire::ModelLifecycle::Retired) {
-                    return Err(
-                        "上次完整目录明确标记此型号已退役。请刷新目录或选择其他型号。".into(),
-                    );
-                }
                 v.model = model.into();
                 if v.key_mode == "session" && vault::session_has(&v.slot(root)) {
                     reject_key_in_metadata(&v, &vault::get("session", &v.slot(root))?)?;
