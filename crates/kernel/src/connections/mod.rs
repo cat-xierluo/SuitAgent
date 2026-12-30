@@ -10,7 +10,7 @@ mod vault;
 mod wire;
 
 use crate::{error, field, Identity, Reply, Workspace};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -126,15 +126,19 @@ impl Profile {
         "verifiedAt":self.verified_at,"servedModel":self.served_model,
         "harnessId":self.harness_id,"path":self.path,"detail":self.detail})
     }
+    fn check_harness_identity(&self) -> Result<(), String> {
+        let pin = harness::pin(&self.harness_id)?;
+        if pin["fingerprint"] != self.fingerprint || pin["path"] != self.path {
+            return Err("本机助理的程序已发生变化，请在设置中重新启用。".into());
+        }
+        Ok(())
+    }
     fn check_ready(&self, root: &Path) -> Result<(), String> {
         if self.harness() {
             if !self.model.is_empty() {
-                check_model(&self.model, "harness")?
+                check_model(&self.model, "harness")?;
             }
-            let pin = harness::pin(&self.harness_id)?;
-            if pin["fingerprint"] != self.fingerprint || pin["path"] != self.path {
-                return Err("本机助理的程序已发生变化，请在设置中重新启用。".into());
-            }
+            self.check_harness_identity()?;
         } else {
             check_model(&self.model, &self.protocol)?;
             if self.key_mode == "session" && !vault::session_has(&self.slot(root)) {
@@ -254,6 +258,46 @@ fn list(root: &Path) -> Reply {
     Ok(
         json!({"profiles":rows,"presets":endpoint::presets(),"secureSupported":vault::secure_supported()}),
     )
+}
+
+// Optional, owner-only snapshot for saved local assistants. No caller-supplied
+// path or digest is accepted, and the database is opened strictly read-only.
+fn discover_with_runtime(root: &Path) -> Reply {
+    let items = harness::discover();
+    let path = root.join("connections.sqlite");
+    let mut states = Vec::new();
+    if path.is_symlink() {
+        return Err("连接库路径异常。".into());
+    }
+    if path.exists() {
+        let c =
+            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(error)?;
+        let mut stmt = c
+            .prepare("SELECT body FROM profiles ORDER BY rowid")
+            .map_err(error)?;
+        for raw in stmt
+            .query_map([], |r| r.get::<_, String>(0))
+            .map_err(error)?
+        {
+            let v = stored(raw.map_err(error)?)?;
+            if !v.harness() {
+                continue;
+            }
+            let state = match items.iter().find(|item| item["id"] == v.harness_id) {
+                None => "missing",
+                Some(item) if item["canRun"] != true => "unavailable",
+                Some(item) if item["path"] != v.path => "changed",
+                Some(_) if v.fingerprint.is_empty() => "unknown",
+                Some(_) => match harness::pin_expected(&v.harness_id, &v.path) {
+                    Ok(Some(digest)) if digest == v.fingerprint => "matched",
+                    Ok(_) => "changed",
+                    Err(_) => "unknown",
+                },
+            };
+            states.push(json!({"profileId":v.id,"revision":v.revision,"state":state}));
+        }
+    }
+    Ok(json!({"items":items,"runtime":states}))
 }
 
 fn reject_key_in_metadata(v: &Profile, key: &str) -> Result<(), String> {
@@ -419,6 +463,7 @@ pub(super) fn dispatch(
         "connection.routes" | "connection.route" => routing::execute(root, op, &p),
         "connection.list" => list(root),
         "connection.inspect" => endpoint::inspect(&p),
+        "connection.discover" if p["includeRuntime"] == true => discover_with_runtime(root),
         "connection.discover" => Ok(json!({"items":harness::discover()})),
         "connection.save" => save(root, p),
         "connection.select" => {
@@ -481,9 +526,43 @@ pub(super) fn dispatch(
                     updated.clear_test()
                 }
             } else {
-                v.check_ready(root)?;
-                let (reply, actual) = v.ask(root, "这是一次连接测试。", "仅回复 OK")?;
+                // Opt-in only: the settings page needs a stable failure stage. Default
+                // CLI/SDK callers retain the existing error/result contract.
+                let classified = v.harness() && p["classifyTestFailure"] == true;
+                let failure = |stage: &str, message: String| json!({"testFailure":{"stage":stage,"message":message}});
+                let (reply, actual) = if classified {
+                    if !v.model.is_empty() {
+                        if let Err(message) = check_model(&v.model, "harness") {
+                            return Ok(failure("execution", message));
+                        }
+                    }
+                    if let Err(message) = v.check_harness_identity() {
+                        return Ok(failure("identity", message));
+                    }
+                    let model = (!v.model.is_empty()).then_some(v.model.as_str());
+                    match harness::run_classified(
+                        &v.harness_id,
+                        &v.fingerprint,
+                        "这是一次连接测试。",
+                        "仅回复 OK",
+                        model,
+                    ) {
+                        Ok(reply) => (reply, None),
+                        Err(harness::RunFailure::Identity(message)) => {
+                            return Ok(failure("identity", message))
+                        }
+                        Err(harness::RunFailure::Execution(message)) => {
+                            return Ok(failure("execution", message))
+                        }
+                    }
+                } else {
+                    v.check_ready(root)?;
+                    v.ask(root, "这是一次连接测试。", "仅回复 OK")?
+                };
                 if reply.trim().is_empty() {
+                    if classified {
+                        return Ok(failure("execution", "空答复，未确认连通。".into()));
+                    }
                     return Err("空答复，未确认连通。".into());
                 }
                 updated.status = "verified".into();

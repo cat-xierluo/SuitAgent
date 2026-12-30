@@ -7,7 +7,7 @@
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
-use std::fs::{self, File};
+use std::fs;
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -238,8 +238,24 @@ pub(super) fn discover() -> Vec<Value> {
 // Include both the resolved path and bytes, so a replacement or redirect
 // requires a fresh confirmation. Hashing does not execute the candidate.
 fn fingerprint(path: &Path) -> Result<(PathBuf, String), String> {
+    fingerprint_checked(path, None)
+}
+
+fn fingerprint_checked(path: &Path, expected: Option<&Path>) -> Result<(PathBuf, String), String> {
     let real = fs::canonicalize(path).map_err(|_| "无法解析工具路径".to_owned())?;
-    let mut file = File::open(&real).map_err(|_| "无法读取工具文件".to_owned())?;
+    if expected.is_some_and(|p| p != real) {
+        return Err("工具路径已变化".into());
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    if expected.is_some() {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW);
+    }
+    let mut file = options
+        .open(&real)
+        .map_err(|_| "无法读取工具文件".to_owned())?;
     let meta = file.metadata().map_err(|_| "无法检查工具文件".to_owned())?;
     if !meta.is_file() || meta.len() > MAX_BINARY_BYTES {
         return Err("工具文件无效或超过大小上限".into());
@@ -292,6 +308,24 @@ pub(super) fn pin(id: &str) -> Result<Value, String> {
     Ok(
         json!({"id": c.id, "label": c.label, "path": path.to_string_lossy(), "fingerprint": fingerprint, "detail": c.detail}),
     )
+}
+
+// Compare the newly discovered canonical path before opening its contents.
+// A mismatch or changing path never causes the alternative to be fingerprinted.
+pub(super) fn pin_expected(id: &str, expected: &str) -> Result<Option<String>, String> {
+    let c = find_candidates(&search_dirs())
+        .into_iter()
+        .find(|c| c.id == id)
+        .ok_or_else(|| "未发现该工具".to_owned())?;
+    if !c.runnable_file {
+        return Err("工具文件不可直接执行".into());
+    }
+    let wanted = Path::new(expected);
+    if c.path != wanted {
+        return Ok(None);
+    }
+    let (_, digest) = fingerprint_checked(&c.path, Some(wanted))?;
+    Ok(Some(digest))
 }
 
 /// These are instruction delimiters in one user message, not privileged
@@ -694,6 +728,11 @@ fn launch(
     }
 }
 
+pub(super) enum RunFailure {
+    Identity(String),
+    Execution(String),
+}
+
 pub(super) fn run(
     id: &str,
     expected: &str,
@@ -701,21 +740,38 @@ pub(super) fn run(
     prompt: &str,
     model: Option<&str>,
 ) -> Result<String, String> {
-    let args = arguments(id, model)?;
+    run_classified(id, expected, system, prompt, model).map_err(|e| match e {
+        RunFailure::Identity(message) | RunFailure::Execution(message) => message,
+    })
+}
+
+pub(super) fn run_classified(
+    id: &str,
+    expected: &str,
+    system: &str,
+    prompt: &str,
+    model: Option<&str>,
+) -> Result<String, RunFailure> {
+    let args = arguments(id, model).map_err(RunFailure::Execution)?;
     let c = find_candidates(&search_dirs())
         .into_iter()
         .find(|c| c.id == id)
-        .ok_or_else(|| "未发现该工具".to_owned())?;
-    run_candidate(&c, expected, args, describe(id, system, prompt), TIMEOUT)
+        .ok_or_else(|| RunFailure::Identity("未发现该工具".to_owned()))?;
+    run_candidate_classified(&c, expected, args, describe(id, system, prompt), TIMEOUT)
 }
 
-fn run_candidate(
+fn run_candidate_classified(
     c: &Candidate,
     expected: &str,
     args: Vec<String>,
     input: String,
     timeout: Duration,
-) -> Result<String, String> {
+) -> Result<String, RunFailure> {
+    let real = validated_candidate(c, expected).map_err(RunFailure::Identity)?;
+    launch(&real, &args, input, timeout).map_err(RunFailure::Execution)
+}
+
+fn validated_candidate(c: &Candidate, expected: &str) -> Result<PathBuf, String> {
     if !c.runnable_file {
         return Err("工具文件不可直接执行".into());
     }
@@ -723,12 +779,25 @@ fn run_candidate(
     if actual != expected {
         return Err("工具路径或内容已变化，请重新启用并确认".into());
     }
+    Ok(real)
+}
+
+#[cfg(test)]
+fn run_candidate(
+    c: &Candidate,
+    expected: &str,
+    args: Vec<String>,
+    input: String,
+    timeout: Duration,
+) -> Result<String, String> {
+    let real = validated_candidate(c, expected)?;
     launch(&real, &args, input, timeout)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
     use std::io::{self, Write};
     #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
@@ -790,6 +859,33 @@ mod tests {
         assert!(
             run_candidate(&found[0], "", vec![], String::new(), Duration::from_secs(1)).is_err()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn checked_fingerprint_refuses_different_canonical_target_before_read() -> io::Result<()> {
+        let d = tempfile::tempdir()?;
+        let original = d.path().join("original");
+        let other = d.path().join("other");
+        fs::write(&original, b"fictional original")?;
+        fs::write(&other, b"fictional alternate")?;
+        let original = fs::canonicalize(original)?;
+        let other = fs::canonicalize(other)?;
+        assert!(fingerprint_checked(&original, Some(&original)).is_ok());
+        assert_eq!(
+            fingerprint_checked(&other, Some(&original)).unwrap_err(),
+            "工具路径已变化"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let link = d.path().join("link");
+            symlink(&other, &link)?;
+            assert_eq!(
+                fingerprint_checked(&link, Some(&original)).unwrap_err(),
+                "工具路径已变化"
+            );
+        }
         Ok(())
     }
 
@@ -937,6 +1033,34 @@ fn main() {
             .any(|line| line.contains("secret")));
         let error = launch(&fake(), &[], "FAIL".into(), Duration::from_secs(3)).unwrap_err();
         assert!(!error.contains("private diagnostic"));
+    }
+
+    #[test]
+    fn last_identity_check_and_execution_failures_are_separate() -> io::Result<()> {
+        let d = tempfile::tempdir()?;
+        let path = d.path().join(&filenames("codex")[0]);
+        fs::copy(fake(), &path)?;
+        let mut c = candidate("codex", "Codex CLI", path.clone()).unwrap();
+        let pinned = fingerprint(&path).unwrap().1;
+        let failed =
+            run_candidate_classified(&c, &pinned, vec![], "FAIL".into(), Duration::from_secs(3));
+        assert!(matches!(failed, Err(RunFailure::Execution(_))));
+        fs::OpenOptions::new()
+            .append(true)
+            .open(&path)?
+            .write_all(b"changed")?;
+        let changed =
+            run_candidate_classified(&c, &pinned, vec![], "FAIL".into(), Duration::from_secs(3));
+        assert!(matches!(changed, Err(RunFailure::Identity(_))));
+        fs::remove_file(&path)?;
+        let missing =
+            run_candidate_classified(&c, &pinned, vec![], "FAIL".into(), Duration::from_secs(3));
+        assert!(matches!(missing, Err(RunFailure::Identity(_))));
+        c.runnable_file = false;
+        let not_executable =
+            run_candidate_classified(&c, &pinned, vec![], "FAIL".into(), Duration::from_secs(3));
+        assert!(matches!(not_executable, Err(RunFailure::Identity(_))));
+        Ok(())
     }
 
     #[test]
