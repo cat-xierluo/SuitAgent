@@ -207,6 +207,9 @@ fn retired_model_selection_is_bound_to_the_unchanged_session_credential() {
     let request = server.join().unwrap();
     assert!(request.starts_with("GET /v1/models HTTP/"));
     assert_eq!(directory["modelLifecycle"]["retired-model"], "retired");
+    let read_at = directory["modelsReadAt"].as_str().unwrap();
+    assert!(read_at.ends_with('Z'));
+    assert!(chrono::DateTime::parse_from_rfc3339(read_at).is_ok());
 
     let mut edit = json!({
         "id": directory["id"], "revision": directory["revision"], "kind": "api",
@@ -220,11 +223,27 @@ fn retired_model_selection_is_bound_to_the_unchanged_session_credential() {
     let c = db(&ws.root).unwrap();
     let original = current(&c, &directory, false).unwrap();
     assert!(vault::session_has(&original.slot(&ws.root)));
+    // Session loss does not make the historical directory time a current entitlement.
+    vault::remove("session", &original.slot(&ws.root)).unwrap();
+    let missing = call("connection.list", json!({})).unwrap();
+    assert_eq!(missing["profiles"][0]["keyState"], "missing");
+    assert_eq!(missing["profiles"][0]["status"], "saved");
+    assert_eq!(
+        missing["profiles"][0]["modelsReadAt"],
+        directory["modelsReadAt"]
+    );
+    assert!(call(
+        "connection.models",
+        json!({"id": directory["id"], "revision": directory["revision"], "confirm": true}),
+    )
+    .is_err());
+    assert_eq!(call("connection.list", json!({})).unwrap(), missing);
     edit["key"] = json!(format!("fictional-{}", unique()));
     let changed = call("connection.save", edit).unwrap();
     assert_eq!(changed["model"], "retired-model");
     assert_eq!(changed["models"], json!([]));
     assert!(changed.get("modelLifecycle").is_none());
+    assert!(changed.get("modelsReadAt").is_none());
     assert_eq!(changed["status"], "saved");
     assert!(!vault::session_has(&original.slot(&ws.root)));
     call(
@@ -484,4 +503,33 @@ fn multiple_roles_survive_reopen_and_unavailable_credentials_do_not_fallback() {
             .model,
         "alpha"
     );
+}
+
+#[test]
+fn legacy_directory_does_not_infer_acquisition_time_from_other_profile_fields() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let saved = call(
+        "connection.save",
+        json!({"kind":"api","name":"虚构目录","baseUrl":"http://127.0.0.1:18881/v1",
+            "protocol":"chat","keyMode":"none","model":"manual-model",
+            "modelsReadAt":"2000-01-01T00:00:00.000Z"}),
+    )
+    .unwrap();
+    assert!(saved.get("modelsReadAt").is_none());
+    // A pre-existing directory from the old stored profile schema has no date.
+    let c = db(&ws.root).unwrap();
+    let mut legacy = current(&c, &saved, false).unwrap();
+    legacy.models = vec!["historical-model".into()];
+    legacy.status = "verified".into();
+    legacy.verified_at = Some("2026-12-01T00:00:00Z".into());
+    save_row(&c, &mut legacy).unwrap();
+    let raw = serde_json::to_string(&legacy).unwrap();
+    assert!(!raw.contains("modelsReadAt"));
+    assert!(stored(raw).unwrap().models_read_at.is_none());
+    let reopened = call("connection.list", json!({})).unwrap();
+    let profile = &reopened["profiles"][0];
+    assert_eq!(profile["verifiedAt"], "2026-12-01T00:00:00Z");
+    assert_eq!(profile["models"], json!(["historical-model"]));
+    assert!(profile.get("modelsReadAt").is_none());
 }
