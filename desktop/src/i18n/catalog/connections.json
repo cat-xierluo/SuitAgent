@@ -1,9 +1,4 @@
 {
-  "确认切换服务商": ["Confirm provider change", "提供元の切り替えを確認"],
-  "切换将覆盖未保存的名称、地址、协议、密钥和模型。取消可保留当前输入。": [
-    "Switching will replace the unsaved name, address, protocol, key and model. Cancel to keep your inputs.",
-    "切り替えると未保存の名前、アドレス、プロトコル、キー、モデルが上書きされます。キャンセルすると入力を保持します。"
-  ],
   "已保存接入": ["Saved connection", "保存済みの接続"],
   "{name} · 接入 {number}": ["{name} · Connection {number}", "{name} · 接続 {number}"],
   "{action} · {name}": ["{action} · {name}", "{action} · {name}"],
@@ -149,6 +144,11 @@
   "仅是历史目录，不代表当前可用性或试答结果。": [
     "Historical catalog only; not current availability or a trial result.",
     "履歴の一覧であり、現在の利用可否や試行結果を示すものではありません。"
+  ],
+  "确认切换服务商": ["Confirm provider change", "提供元の切り替えを確認"],
+  "切换将覆盖未保存的名称、地址、协议、密钥和模型。取消可保留当前输入。": [
+    "Switching will replace the unsaved name, address, protocol, key and model. Cancel to keep your inputs.",
+    "切り替えると未保存の名前、アドレス、プロトコル、キー、モデルが上書きされます。キャンセルすると入力を保持します。"
   ],
   "本次目录未确认刷新，保留此前配置与目录。": [
     "Catalog refresh not confirmed; previous settings and catalog are retained.",

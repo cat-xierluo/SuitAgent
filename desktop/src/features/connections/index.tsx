@@ -6,9 +6,6 @@ import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
-import { ModelCatalogTime } from './ModelCatalogTime'
-import { ProviderGuidance } from './ProviderGuidance'
-import type { Inspection } from './providerGuidanceData'
 import { connectionLabel, connectionLabelConflict } from './displayLabel'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
@@ -24,6 +21,9 @@ import {
   knownRetiredModel,
   readModelCatalog,
 } from './modelCatalogReceipt'
+import { ModelCatalogTime } from './ModelCatalogTime'
+import { ProviderGuidance } from './ProviderGuidance'
+import type { Inspection } from './providerGuidanceData'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
