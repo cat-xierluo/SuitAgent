@@ -139,6 +139,15 @@
   ],
   "使用已配置的密钥。": ["The configured key will be used. ", "設定済みのキーを使用します。"],
   "不会发送案情。": ["No case information will be sent.", "案件情報は送信されません。"],
+  "正在读取模型目录…": ["Reading model catalog…", "モデル一覧を読み取り中…"],
+  "本次目录未确认刷新，保留此前配置与目录。": [
+    "Catalog refresh not confirmed; previous settings and catalog are retained.",
+    "今回のモデル一覧の更新は確認できていません。以前の設定と一覧を保持します。"
+  ],
+  "模型目录刷新未确认。请刷新检测核对配置，或手动填写模型 ID。": [
+    "Catalog refresh not confirmed. Refresh detection to check settings, or enter a model ID manually.",
+    "モデル一覧の更新を確認できません。再検出で設定を確認するか、モデル ID を手動で入力してください。"
+  ],
   "模型目录已读取，请核对选中的模型。可通过试答检查连通性。": [
     "Catalog loaded. Check the selected model; run a test to verify connectivity.",
     "一覧を取得しました。モデルを確認し、試行で接続を確認できます。"
