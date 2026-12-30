@@ -4,6 +4,7 @@
 //! unsupported flags fail without retries. SuitAgent must require both explicit
 //! path enablement and per-send confirmation before calling `run`.
 
+pub(super) mod update;
 pub(super) mod version;
 
 use serde_json::{json, Value};
