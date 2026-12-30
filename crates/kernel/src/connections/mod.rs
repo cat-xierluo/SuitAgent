@@ -40,6 +40,8 @@ struct Profile {
     models_read_at: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     model_lifecycle: BTreeMap<String, wire::ModelLifecycle>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    model_capabilities: BTreeMap<String, wire::ModelCapabilities>,
     status: String,
     verified_at: Option<String>,
     served_model: Option<String>,
@@ -133,10 +135,31 @@ impl Profile {
         if !self.model_lifecycle.is_empty() {
             public["modelLifecycle"] = json!(self.model_lifecycle);
         }
+        if !self.model_capabilities.is_empty() {
+            public["modelCapabilities"] = json!(self.model_capabilities);
+        }
         if let Some(read_at) = &self.models_read_at {
             public["modelsReadAt"] = json!(read_at);
         }
         public
+    }
+    fn apply_directory(&mut self, directory: endpoint::ModelDirectory) {
+        self.models = directory.models;
+        self.model_lifecycle = directory.lifecycle;
+        self.model_capabilities = directory.capabilities;
+        // Time of the complete local acquisition, not provider freshness,
+        // account permission or a new trial. The existing CAS below
+        // publishes it together with the directory or not at all.
+        self.models_read_at =
+            Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
+        if self.model.is_empty() {
+            if let Some(first) = self.models.first() {
+                self.model = first.clone();
+            }
+        }
+        if self.status != "verified" {
+            self.clear_test()
+        }
     }
     fn check_ready(&self, root: &Path) -> Result<(), String> {
         if self.harness() {
@@ -388,6 +411,7 @@ fn save(root: &Path, mut p: Value) -> Reply {
     if rotate {
         v.models.clear();
         v.model_lifecycle.clear();
+        v.model_capabilities.clear();
         v.models_read_at = None;
         if v.key_mode == "none" {
             v.nonce.clear()
@@ -503,21 +527,7 @@ pub(super) fn dispatch(
             if op == "connection.models" {
                 let secret = v.credential(root)?;
                 let directory = endpoint::list(&v, secret.as_ref().map(|k| k.as_str()))?;
-                updated.models = directory.models;
-                updated.model_lifecycle = directory.lifecycle;
-                // Time of the complete local acquisition, not provider freshness,
-                // account permission or a new trial. The existing CAS below
-                // publishes it together with the directory or not at all.
-                updated.models_read_at =
-                    Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
-                if updated.model.is_empty() {
-                    if let Some(first) = updated.models.first() {
-                        updated.model = first.clone();
-                    }
-                }
-                if updated.status != "verified" {
-                    updated.clear_test()
-                }
+                updated.apply_directory(directory);
             } else {
                 v.check_ready(root)?;
                 let (reply, actual) = v.ask(root, "这是一次连接测试。", "仅回复 OK")?;

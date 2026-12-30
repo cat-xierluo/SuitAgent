@@ -533,3 +533,212 @@ fn legacy_directory_does_not_infer_acquisition_time_from_other_profile_fields() 
     assert_eq!(profile["models"], json!(["historical-model"]));
     assert!(profile.get("modelsReadAt").is_none());
 }
+
+#[test]
+fn kimi_catalog_declared_capabilities_survive_readback() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let saved = call("connection.save", json!({
+        "kind":"api","name":"虚构标准目录","baseUrl":"https://api.moonshot.cn/v1",
+        "protocol":"chat","preset":"kimi","keyMode":"session","key":"fictional-test-key","model":"manual"
+    })).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let directory = endpoint::list_pages(&profile, |url, _| {
+        // Pure synthetic response, never open the URL.
+        assert_eq!(url.as_str(), "https://api.moonshot.cn/v1/models");
+        Ok(json!({"object":"list","data":[
+            {"object":"model","id":"fictional-model","context_length":64000,
+             "supports_image_in":false,"supports_video_in":true},
+            {"object":"model","id":"unknown-model","supports_reasoning":false},
+            {"object":"model","id":"no-metadata"}
+        ]}))
+    })
+    .unwrap();
+    profile.apply_directory(directory);
+    save_row(&c, &mut profile).unwrap();
+    let read = call("connection.list", json!({})).unwrap();
+    let current = &read["profiles"][0];
+    assert_eq!(
+        current["models"],
+        json!(["fictional-model", "unknown-model", "no-metadata"])
+    );
+    assert_eq!(current["model"], "manual");
+    assert!(current["modelsReadAt"].is_string());
+    assert_eq!(
+        current["modelCapabilities"],
+        json!({
+            "fictional-model":{"contextWindow":64000,"supportsImageInput":false,"supportsVideoInput":true},
+            "unknown-model":{"supportsReasoning":false}
+        })
+    );
+}
+
+#[test]
+fn kimi_catalog_scope_and_pagination_are_conservative() {
+    let mut profile = Profile {
+        kind: "api".into(),
+        base_url: "https://api.moonshot.cn/v1".into(),
+        protocol: "chat".into(),
+        ..Default::default()
+    };
+    let page = json!({"object":"list","data":[
+        {"object":"model","id":"fictional-model","supports_image_in":false,
+         "context_length":64000},
+        {"object":"model","id":"next-id","supports_reasoning":true}
+    ],"has_more":true,"last_id":"next-id"});
+    let next = json!({"object":"list","data":[
+        {"object":"model","id":"fictional-model","supports_video_in":false},
+        {"object":"model","id":"next-id","supports_reasoning":true}
+    ],"has_more":false});
+    let mut seen = 0;
+    let directory = endpoint::list_pages(&profile, |url, _| {
+        seen += 1;
+        match seen {
+            1 => {
+                assert_eq!(url.as_str(), "https://api.moonshot.cn/v1/models");
+                Ok(page.clone())
+            }
+            2 => {
+                assert_eq!(
+                    url.as_str(),
+                    "https://api.moonshot.cn/v1/models?after=next-id"
+                );
+                Ok(next.clone())
+            }
+            _ => panic!("unexpected page"),
+        }
+    })
+    .unwrap();
+    assert_eq!(seen, 2);
+    assert_eq!(
+        serde_json::to_value(&directory.capabilities).unwrap(),
+        json!({
+            "fictional-model":{"supportsImageInput":false,"supportsVideoInput":false,"contextWindow":64000},
+            "next-id":{"supportsReasoning":true}
+        })
+    );
+    let bad_page = |value: Value| {
+        json!({"object":"list","data":[{"object":"model","id":"fictional-model",
+            "supports_image_in":value}],"has_more":false})
+    };
+    for invalid in [json!(true), json!("false"), json!(0)] {
+        let mut seen = false;
+        let rejected = endpoint::list_pages(&profile, |_, _| {
+            if seen {
+                Ok(bad_page(invalid.clone()))
+            } else {
+                seen = true;
+                Ok(page.clone())
+            }
+        });
+        assert!(rejected.is_err());
+    }
+    for value in [
+        json!(0),
+        json!(-1),
+        json!(1.25),
+        json!(9_007_199_254_740_992_u64),
+    ] {
+        assert!(
+            endpoint::list_pages(&profile, |_, _| Ok(json!({"object":"list","data":[
+                {"object":"model","id":"fictional-model","context_length":value}
+            ]})))
+            .is_err()
+        );
+    }
+    for malformed in [
+        json!({"data":[{"id":"fictional-model","supports_image_in":true}]}),
+        json!({"object":"list","data":[{"id":"fictional-model","supports_image_in":true}]}),
+        json!({"object":"list","data":[{"object":"model","name":"fictional-model","supports_image_in":true}]}),
+        json!({"object":"list","data":[{"object":"model","id":"fictional-model","supports_image_in":null}]}),
+    ] {
+        let got = endpoint::list_pages(&profile, |_, _| Ok(malformed.clone())).unwrap();
+        assert!(got.capabilities.is_empty());
+    }
+    for (base, protocol) in [
+        ("https://api.moonshot.cn:8443/v1", "chat"),
+        ("https://api.moonshot.cn/v2", "chat"),
+        ("https://api.kimi.com/coding/v1", "chat"),
+        ("https://api.kimi.ai/coding/v1", "chat"),
+        ("http://127.0.0.1:18881/v1", "chat"),
+        ("https://api.moonshot.cn/v1", "responses"),
+        ("https://api.moonshot.cn/v1", "anthropic"),
+    ] {
+        profile.base_url = base.into();
+        profile.protocol = protocol.into();
+        profile.preset = "kimi".into();
+        let got = endpoint::list_pages(&profile, |_, _| Ok(next.clone())).unwrap();
+        assert!(got.capabilities.is_empty(), "{base}, {protocol}");
+    }
+}
+
+#[test]
+fn kimi_catalog_evidence_is_atomic_and_clears_with_identity() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let config = json!({"kind":"api","name":"虚构目录","baseUrl":"https://api.moonshot.cn/v1",
+        "protocol":"chat","preset":"kimi","keyMode":"session","key":"fictional-secret","model":"manual",
+        "modelCapabilities":{"manual":{"supportsImageInput":true}}});
+    let created = call("connection.save", config.clone()).unwrap();
+    assert!(created.get("modelCapabilities").is_none());
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &created, false).unwrap();
+    assert!(!serde_json::to_string(&profile)
+        .unwrap()
+        .contains("modelCapabilities"));
+    let acquire = |p: &Profile| {
+        endpoint::list_pages(p, |_, _| Ok(json!({
+        "object":"list","data":[{"object":"model","id":"fictional-model","supports_image_in":false}]
+    }))).unwrap()
+    };
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    let historical = profile.public(&ws.root);
+    let mut delayed = profile.clone();
+    let mut edit = config.clone();
+    edit.as_object_mut().unwrap().remove("key");
+    edit["id"] = historical["id"].clone();
+    edit["revision"] = historical["revision"].clone();
+    edit["name"] = json!("普通编辑");
+    let renamed = call("connection.save", edit.clone()).unwrap();
+    assert_eq!(
+        renamed["modelCapabilities"],
+        historical["modelCapabilities"]
+    );
+    assert_eq!(renamed["modelsReadAt"], historical["modelsReadAt"]);
+    delayed.apply_directory(acquire(&delayed));
+    assert!(save_row(&c, &mut delayed).is_err());
+    let read = call("connection.list", json!({})).unwrap();
+    assert_eq!(read["profiles"][0], renamed);
+    let current_profile = current(&c, &renamed, false).unwrap();
+    assert!(
+        endpoint::list_pages(&current_profile, |_, _| Err("synthetic failure".into())).is_err()
+    );
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    let selected = call(
+        "connection.select",
+        json!({"id":renamed["id"],"revision":renamed["revision"],
+        "model":"fictional-model"}),
+    )
+    .unwrap();
+    assert_eq!(selected["modelCapabilities"], renamed["modelCapabilities"]);
+    assert_eq!(selected["modelsReadAt"], renamed["modelsReadAt"]);
+    edit["revision"] = selected["revision"].clone();
+    edit["key"] = json!("fictional-rotated-secret");
+    let rotated = call("connection.save", edit.clone()).unwrap();
+    assert!(rotated.get("modelCapabilities").is_none());
+    assert!(rotated.get("modelsReadAt").is_none());
+    let mut profile = current(&c, &rotated, false).unwrap();
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    edit["revision"] = json!(profile.revision);
+    edit["baseUrl"] = json!("https://example.invalid/v1");
+    edit["key"] = json!("fictional-new-scope");
+    let moved = call("connection.save", edit).unwrap();
+    assert!(moved.get("modelCapabilities").is_none());
+    assert!(moved.get("modelsReadAt").is_none());
+}

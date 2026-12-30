@@ -953,3 +953,38 @@ test(
     }
   },
 )
+
+test('compatible local model directory does not claim standard Kimi capability declarations', async (t) => {
+  const { call } = client(t)
+  const remote = await server(t, 'chat')
+  const profile = await call('connection.save', {
+    kind: 'api',
+    name: 'Synthetic compatible directory',
+    baseUrl: remote.baseUrl,
+    protocol: 'chat',
+    preset: 'kimi',
+    keyMode: 'none',
+    model: 'manual-model',
+    modelCapabilities: { 'manual-model': { supportsImageInput: true } },
+  })
+  assert.equal(Object.hasOwn(profile, 'modelCapabilities'), false)
+  remote.setDirectoryReply(() => ({
+    body: {
+      object: 'list',
+      data: [
+        {
+          object: 'model',
+          id: 'fictional-model',
+          context_length: 64000,
+          supports_image_in: false,
+        },
+      ],
+    },
+  }))
+  const read = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(read.models, ['fictional-model'])
+  assert.equal(read.model, 'manual-model')
+  assert.equal(Object.hasOwn(read, 'modelCapabilities'), false)
+  assert.equal(typeof read.modelsReadAt, 'string')
+  assert.deepEqual((await call('connection.list')).profiles[0], read)
+})
