@@ -1152,8 +1152,15 @@ export default function Library({
                   <small>{hit.matchType === 'name' ? t('文件名') : hit.quote}</small>
                 </button>
               ))}
-              {!hits.total && <p className="sr-empty">{t('没有找到匹配内容。')}</p>}
-              {(hits.skipped > 0 || hits.truncated) && (
+              {!hits.total && (
+                <p className="sr-empty">
+                  {hits.truncated || hits.skipped > 0
+                    ? t('已检索范围内没有找到匹配内容。')
+                    : t('没有找到匹配内容。')}
+                </p>
+              )}
+              {hits.truncated && <p className="sr-note">{t('检索达到上限，结果可能不完整。')}</p>}
+              {hits.skipped > 0 && (
                 <p className="sr-note">{t('部分文件可能未检索。跳过 {n} 项。', { n: hits.skipped })}</p>
               )}
               {hits.total > 50 && (

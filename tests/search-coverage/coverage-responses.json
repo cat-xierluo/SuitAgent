@@ -1,0 +1,46 @@
+{
+  "completeEmpty": {
+    "hits": [],
+    "limit": 50,
+    "offset": 0,
+    "scanned": 1,
+    "skipped": 0,
+    "total": 0,
+    "truncated": false
+  },
+  "truncatedEmpty": {
+    "hits": [],
+    "limit": 50,
+    "offset": 0,
+    "scanned": 2000,
+    "skipped": 0,
+    "total": 0,
+    "truncated": true
+  },
+  "truncatedHit": {
+    "hits": [
+      {
+        "matchType": "text",
+        "page": null,
+        "path": "00 其他/0000.txt",
+        "quote": "Quartz before the search limit",
+        "version": "sha256:884281c3e7ac5a90569623d5aa098e0f99b33a98c03aefe1803c97374fd2413f"
+      }
+    ],
+    "limit": 50,
+    "offset": 0,
+    "scanned": 2000,
+    "skipped": 0,
+    "total": 1,
+    "truncated": true
+  },
+  "truncatedSkipped": {
+    "hits": [],
+    "limit": 50,
+    "offset": 0,
+    "scanned": 2000,
+    "skipped": 1,
+    "total": 0,
+    "truncated": true
+  }
+}

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -52,6 +53,7 @@ const item = (path, version) => ({
   revision: 1,
 })
 let data = { A: [item('00 收件/同名.pdf', 'old')], B: [item('00 收件/同名.pdf', 'other')] }
+const coverage = JSON.parse(readFileSync(new URL('./coverage-responses.json', import.meta.url), 'utf8'))
 let calls = [],
   opened = [],
   mode = 'empty',
@@ -76,7 +78,8 @@ const execute = async (op, p) => {
   }
   if (op === 'file.search') {
     const result =
-      mode === 'hit'
+      coverage[mode] ??
+      (mode === 'hit'
         ? {
             hits: [
               { path: '00 收件/同名.pdf', page: 2, quote: 'plain text', version: 'old', matchType: 'text' },
@@ -85,7 +88,7 @@ const execute = async (op, p) => {
             skipped: 0,
             truncated: false,
           }
-        : { hits: [], total: 0, skipped: mode === 'skipped' ? 2 : 0, truncated: false }
+        : { hits: [], total: 0, skipped: mode === 'skipped' ? 2 : 0, truncated: false })
     if (hold) {
       hold = false
       return new Promise((resolve, reject) => {
@@ -139,6 +142,30 @@ if (process.env.SEARCH_COVERAGE_BASELINE === '1') {
   await act(async () => root.unmount())
   process.exit(0)
 }
+const coverageLabels = {
+  'zh-CN': {
+    limit: '检索达到上限，结果可能不完整。',
+    partial: '已检索范围内没有找到匹配内容。',
+    empty: '没有找到匹配内容。',
+    oneSkip: '部分文件可能未检索。跳过 1 项。',
+    zeroSkip: '跳过 0 项',
+  },
+  'en-US': {
+    limit: 'Search reached its limit. Results may be incomplete.',
+    partial: 'No matches found in the searched material.',
+    empty: 'No matches found.',
+    oneSkip: 'Some files may not have been searched. 1 skipped.',
+    zeroSkip: '0 skipped',
+  },
+  'ja-JP': {
+    limit: '検索の上限に達したため、結果が不完全な場合があります。',
+    partial: '検索できた範囲に一致する内容がありません。',
+    empty: '一致する内容がありません。',
+    oneSkip: '一部のファイルは検索されていない可能性があります。1件をスキップしました。',
+    zeroSkip: '0件をスキップ',
+  },
+}
+const emptyMessage = () => document.querySelector('.sr-library-scroll .sr-empty')?.textContent
 for (const language of Object.keys(notice)) {
   await act(async () => {
     setLanguage(language)
@@ -158,18 +185,57 @@ for (const language of Object.keys(notice)) {
   await search('skipped')
   assert.ok(text().includes(notice[language]))
   assert.ok(text().includes(skipped[language]), language + ' skipped')
+
+  const copy = coverageLabels[language]
+
+  mode = 'completeEmpty'
+  await search('no-match')
+  assert.equal(emptyMessage(), copy.empty, language + ' complete empty')
+  assert.ok(!text().includes(copy.limit), language + ' no cap for complete search')
+
+  mode = 'truncatedEmpty'
+  await search('capped-without-match')
+  assert.ok(text().includes(copy.limit), language + ' capped search explains its limit')
+  assert.equal(emptyMessage(), copy.partial, language + ' capped empty is limited in scope')
+  assert.ok(!text().includes(copy.zeroSkip), language + ' no zero-skipped notice')
+
+  mode = 'truncatedHit'
+  await search('capped-with-match')
+  assert.ok(text().includes(copy.limit), language + ' capped hit shows the limit')
+  assert.equal(emptyMessage(), undefined, language + ' capped hit is visible')
+  const result = document.querySelector('.sr-hit')
+  assert.ok(result, language + ' capped hit remains openable')
+  assert.ok(!text().includes(copy.zeroSkip), language + ' capped hit has no skipped count')
+  await act(async () => result.click())
+  const found = coverage.truncatedHit.hits[0]
+  assert.deepEqual(opened.at(-1), [
+    'A',
+    { path: found.path, page: undefined, version: found.version, highlight: found.quote },
+  ])
+
+  mode = 'truncatedSkipped'
+  await search('capped-and-skipped')
+  assert.equal(emptyMessage(), copy.partial, language + ' capped and skipped empty')
+  assert.ok(text().includes(copy.limit), language + ' capped and skipped still explains the limit')
+  assert.ok(text().includes(copy.oneSkip), language + ' capped and skipped retains the known count')
+
+  mode = 'skipped'
+  await search('skipped-only')
+  assert.equal(emptyMessage(), copy.partial, language + ' skipped-only empty')
+  assert.ok(!text().includes(copy.limit), language + ' skipped-only is not truncated')
 }
 await act(async () => {
   setLanguage('zh-CN')
   root.render(h(Library, props('A')))
 })
-mode = 'hit'
+mode = 'truncatedHit'
 hold = true
 await search('late')
 await render('B')
 await act(async () => releaseSearch())
 assert.equal(document.querySelector('.sr-hit'), null)
 assert.ok(!text().includes(notice['zh-CN']))
+assert.ok(!text().includes(coverageLabels['zh-CN'].limit))
 assert.equal(calls.filter(([op]) => op === 'file.search').at(-1)[1].id, 'A')
 mode = 'hit'
 await search('plain')
