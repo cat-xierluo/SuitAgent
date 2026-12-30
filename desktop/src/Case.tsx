@@ -22,8 +22,11 @@ import { AttentionPanel } from './AttentionPanel'
 import { errorText, statusNames } from './model'
 import { BranchPanel, Records, Source, Pill, displayDateTime, displayStamp, type CaseActions } from './shared'
 import type { Matter, Features, CalendarEntry, FileRef, LabelDraft } from './types'
+import { ProposalInspection } from './features/calendar/proposalInspection'
+import type { InspectionScope } from './features/calendar/proposalInspectionContract'
 type CaseProps = Features & {
   reviewRefresh: () => Promise<void>
+  proposalInspection?: InspectionScope
   demo: boolean
   attention: Attention[]
   attentionProblem: boolean
@@ -54,6 +57,7 @@ export function CaseView({
   onDirty,
   onReviewDirty,
   reviewRefresh,
+  proposalInspection,
   onLabels,
   execute,
   refresh,
@@ -398,6 +402,13 @@ export function CaseView({
               </dl>
               {demo && <FilingEntry {...features} m={m} branchId={focus?.id} />}
             </section>
+            {section === 'overview' && proposalInspection && (
+              <ProposalInspection
+                key={JSON.stringify(proposalInspection)}
+                scope={proposalInspection}
+                execute={execute}
+              />
+            )}
             <section className="sa-sector sa-detail">
               <header>
                 <h2>{t('案内日程')}</h2>

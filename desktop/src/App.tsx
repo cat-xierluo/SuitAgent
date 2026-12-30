@@ -33,6 +33,7 @@ import Calendar from './features/calendar'
 import { EventForm, type EventInput } from './Event'
 import './workflow.css'
 import { CaseView } from './Case'
+import { proposalInspectionScope } from './features/calendar/proposalInspectionContract'
 import { useResume } from './resume'
 import './resume.css'
 import MatterForm, { type FormKind } from './forms'
@@ -1017,6 +1018,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                 <div key={m.id} hidden={active !== m.id} className="sa-view">
                   <CaseView
                     reviewRefresh={reviewRefresh}
+                    proposalInspection={proposalInspectionScope(snapshot, m, demo, !fatal && active === m.id)}
                     demo={demo}
                     {...features}
                     onDirty={(v) => markDraft(m.id, v)}
