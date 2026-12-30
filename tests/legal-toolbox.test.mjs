@@ -5,6 +5,7 @@ import {
   periodEnd,
   publishedCalendarCheck,
   simpleInterest,
+  delayedPerformanceIncrease,
   CalculationError,
 } from '../desktop/src/features/legal-toolbox/calculator.ts'
 
@@ -211,4 +212,23 @@ test('全国年度通知只提供末日核对候选，调休优先，未知年�
   assert.equal(interiorHoliday.original, '2027-02-15')
   assert.equal(publishedCalendarCheck(interiorHoliday.original).candidate, '2027-02-15')
   rejected(() => publishedCalendarCheck('2027-02-29'), 'date')
+})
+
+test('执行迟延履行加倍部分：固定人民币单段、人工确认日数、整数精确计息与仅末次舍入', () => {
+  assert.deepEqual(delayedPerformanceIncrease('100000', '30', true), {
+    balance: '100000.00',
+    days: '30',
+    increasedInterest: '525.00',
+  })
+  assert.equal(delayedPerformanceIncrease('1000', '1', true).increasedInterest, '0.18')
+  assert.equal(delayedPerformanceIncrease('100000', '0', true).increasedInterest, '0.00')
+  assert.equal(delayedPerformanceIncrease('0.01', '9999999', true).increasedInterest, '17.50')
+  assert.equal(delayedPerformanceIncrease('1000', '2', true).increasedInterest, '0.35')
+  assert.equal(delayedPerformanceIncrease('9999999999999.99', '1', true).increasedInterest, '1750000000.00')
+  for (const v of ['', ' ', '-1', '1.5', '1e2', '10000000'])
+    rejected(() => delayedPerformanceIncrease('100', v, true), 'chargeableDays')
+  for (const v of ['', '0', '-1', '1.001', '10000000000000'])
+    rejected(() => delayedPerformanceIncrease(v, '1', true), 'amount')
+  for (const v of [false, undefined, 'true', 1])
+    rejected(() => delayedPerformanceIncrease('100', '1', v), 'confirmation')
 })

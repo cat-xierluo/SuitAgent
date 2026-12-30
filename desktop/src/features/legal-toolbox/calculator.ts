@@ -5,7 +5,16 @@ export type PeriodUnit = 'days' | 'months' | 'years'
 export type InterestBasis = '365' | '360' | 'actual'
 
 export class CalculationError extends Error {
-  readonly code: 'amount' | 'rate' | 'date' | 'duration' | 'order' | 'adjustment' | 'kind'
+  readonly code:
+    | 'amount'
+    | 'rate'
+    | 'date'
+    | 'duration'
+    | 'order'
+    | 'adjustment'
+    | 'kind'
+    | 'confirmation'
+    | 'chargeableDays'
   constructor(code: CalculationError['code']) {
     super(code)
     this.code = code
@@ -267,4 +276,18 @@ export function simpleInterest(
   }
   const interest = round(cents * rate * weightedDays, 1_000_000n * BigInt(common))
   return { days: totalDays, segments, interest: yuan(interest), total: yuan(cents + interest) }
+}
+
+// Fixed RMB segment only. The caller must independently verify the applicable days and basis.
+export function delayedPerformanceIncrease(balance: string, chargeableDays: string, confirmed: boolean) {
+  if (confirmed !== true) throw new CalculationError('confirmation')
+  const cents = decimal(balance, 2, 13, 'amount')
+  if (cents <= 0n) throw new CalculationError('amount')
+  if (!/^[0-9]{1,7}$/.test(chargeableDays.trim())) throw new CalculationError('chargeableDays')
+  const days = BigInt(chargeableDays.trim())
+  return {
+    balance: yuan(cents),
+    days: days.toString(),
+    increasedInterest: yuan(round(cents * 175n * days, 1000000n)),
+  }
 }

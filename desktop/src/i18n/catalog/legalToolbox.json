@@ -188,5 +188,52 @@
   "保全申请费由申请人预交，实际费用负担须另核。": [
     "The applicant prepays the preservation application fee. The ultimate allocation needs separate verification.",
     "保全申請費は申請人が予納します。最終的な費用負担は別途確認してください。"
+  ],
+  "请先核实并确认本段适用范围及计息日数。": [
+    "Verify and confirm this segment’s applicability and chargeable days first.",
+    "この区間の適用範囲と利息計算日数を確認してください。"
+  ],
+  "请输入0至9999999的整数计息日数。": [
+    "Enter a whole number of chargeable days from 0 to 9999999.",
+    "0～9999999の整数の利息計算日数を入力してください。"
+  ],
+  "迟延履行加倍部分债务利息估算": [
+    "Increased portion of enforcement delay interest estimate",
+    "履行遅延の加算部分債務利息の概算"
+  ],
+  "仅估算执行阶段固定人民币金额单段的加倍部分，不是普通利息乘二，也不是全部迟延履行利息。": [
+    "Estimates only the increased portion for one fixed CNY segment during enforcement, not twice ordinary interest or total delay interest.",
+    "執行段階の固定人民元金額の一区間について加算部分のみ概算します。通常利息の2倍や遅延利息の総額ではありません。"
+  ],
+  "尚未清偿的生效法律文书确定的金钱债务（不含一般债务利息，人民币元）": [
+    "Outstanding monetary debt specified by an effective legal instrument (excluding ordinary debt interest, CNY)",
+    "効力のある法律文書で確定した未弁済の金銭債務（一般債務利息を除く、人民元）"
+  ],
+  "本人核实的依法计息日数": ["User-verified legally chargeable days", "本人が確認した法令上の利息計算日数"],
+  "我已核实：本段均在2014年8月1日起的规则适用范围内，人民币计息基数固定，日数已排除依法不计息的期间。": [
+    "I have verified that the entire segment falls within the rules effective from August 1, 2014, the CNY calculation basis is constant, and legally excluded periods have been removed from the day count.",
+    "本区間はすべて2014年8月1日施行の規則の適用範囲にあり、人民元の計算基礎は固定され、法令上の不算入期間を日数から除外済みであることを確認しました。"
+  ],
+  "计算加倍部分": ["Calculate increased portion", "加算部分を計算"],
+  "加倍部分债务利息（人民币元）": ["Increased portion of debt interest (CNY)", "加算部分債務利息（人民元）"],
+  "计算明细：{balance} 元 × 0.000175/日 × {days} 日；最终金额四舍五入到分（展示口径）。": [
+    "Calculation: {balance} CNY × 0.000175/day × {days} days; final amount rounded to cents for display.",
+    "計算明細：{balance} 元 × 0.000175/日 × {days} 日。表示上、最終金額を分単位で四捨五入します。"
+  ],
+  "起止日期、分期、部分履行、法院划拨或变价、中止或暂缓执行、再审、清偿顺序、2014年8月1日前期间及外币折算均须另核；本工具不自动认定或计算。": [
+    "Separately verify start/end dates, installments, partial performance, court transfer or realization, suspension or deferment, retrial, order of repayment, periods before August 1, 2014 and currency conversion. This tool does not determine or calculate them automatically.",
+    "開始・終了日、分割、部分履行、裁判所による移管・換価、執行停止・猶予、再審、弁済順序、2014年8月1日前の期間、外貨換算は別途確認が必要です。自動判定・計算は行いません。"
+  ],
+  "一般债务利息另按生效法律文书确定的方法计算；未确定给付的，不予计算。本工具不计算一般债务利息或全部债务金额。": [
+    "Ordinary debt interest is calculated separately as specified by the effective legal instrument; if no payment is specified, it is not calculated. This tool does not calculate ordinary debt interest or the full debt amount.",
+    "一般債務利息は効力のある法律文書で定められた方法に従い別途計算し、給付の定めがなければ計算しません。本ツールは一般債務利息や債務総額を計算しません。"
+  ],
+  "依据：《中华人民共和国民事诉讼法》（2023年修正）第264条；核对日：2026-12-31。": [
+    "Source: PRC Civil Procedure Law (2023 amendment), Article 264; checked 2026-12-31.",
+    "根拠：中国民事訴訟法（2023年改正）第264条、確認日2026-12-31。"
+  ],
+  "依据：法释〔2014〕8号第1–4、7条；2014年8月1日起施行。": [
+    "Source: SPC Judicial Interpretation [2014] No. 8, Articles 1–4 and 7; effective August 1, 2014.",
+    "根拠：法釈〔2014〕8号第1～4・7条、2014年8月1日施行。"
   ]
 }

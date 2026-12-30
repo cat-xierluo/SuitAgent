@@ -6,6 +6,7 @@ import {
   periodEnd,
   publishedCalendarCheck,
   simpleInterest,
+  delayedPerformanceIncrease,
   type FeeKind,
   type PeriodKind,
   type PeriodUnit,
@@ -21,6 +22,8 @@ const errorKeys = {
   order: '结束日期不得早于开始日期。',
   adjustment: '人工核对日期不得早于未调整日期。',
   kind: '请选择本工具支持的计算口径。',
+  confirmation: '请先核实并确认本段适用范围及计息日数。',
+  chargeableDays: '请输入0至9999999的整数计息日数。',
 } as const
 
 function errorText(error: unknown) {
@@ -489,8 +492,118 @@ function Interest() {
   )
 }
 
+function DelayedPerformance() {
+  const [balance, setBalance] = useState('')
+  const [days, setDays] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const [result, setResult] = useState<ReturnType<typeof delayedPerformanceIncrease>>()
+  const [error, setError] = useState<unknown>()
+  const clear = () => {
+    setResult(undefined)
+    setError(undefined)
+  }
+  const changed = () => {
+    setConfirmed(false)
+    clear()
+  }
+  function calculate(event: FormEvent) {
+    event.preventDefault()
+    clear()
+    try {
+      setResult(delayedPerformanceIncrease(balance, days, confirmed))
+    } catch (e) {
+      setError(e)
+    }
+  }
+  return (
+    <section className="lt-card">
+      <h2>{t('迟延履行加倍部分债务利息估算')}</h2>
+      <p>{t('仅估算执行阶段固定人民币金额单段的加倍部分，不是普通利息乘二，也不是全部迟延履行利息。')}</p>
+      <form onSubmit={calculate}>
+        <label>
+          {t('尚未清偿的生效法律文书确定的金钱债务（不含一般债务利息，人民币元）')}
+          <input
+            inputMode="decimal"
+            placeholder="100000.00"
+            value={balance}
+            onChange={(e) => {
+              setBalance(e.target.value)
+              changed()
+            }}
+          />
+        </label>
+        <label>
+          {t('本人核实的依法计息日数')}
+          <input
+            inputMode="numeric"
+            placeholder="30"
+            value={days}
+            onChange={(e) => {
+              setDays(e.target.value)
+              changed()
+            }}
+          />
+        </label>
+        <label className="lt-check">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(e) => {
+              setConfirmed(e.target.checked)
+              clear()
+            }}
+          />
+          {t(
+            '我已核实：本段均在2014年8月1日起的规则适用范围内，人民币计息基数固定，日数已排除依法不计息的期间。',
+          )}
+        </label>
+        <button type="submit" className="sa-btn primary" disabled={!confirmed}>
+          {t('计算加倍部分')}
+        </button>
+      </form>
+      {error !== undefined && (
+        <p role="alert" className="lt-error">
+          {errorText(error)}
+        </p>
+      )}
+      {result && (
+        <div className="lt-result" aria-live="polite">
+          <div className="lt-total">
+            <span>{t('加倍部分债务利息（人民币元）')}</span>
+            <strong>{result.increasedInterest}</strong>
+          </div>
+          <p>
+            {t('计算明细：{balance} 元 × 0.000175/日 × {days} 日；最终金额四舍五入到分（展示口径）。', {
+              balance: result.balance,
+              days: result.days,
+            })}
+          </p>
+        </div>
+      )}
+      <p>
+        {t(
+          '起止日期、分期、部分履行、法院划拨或变价、中止或暂缓执行、再审、清偿顺序、2014年8月1日前期间及外币折算均须另核；本工具不自动认定或计算。',
+        )}
+      </p>
+      <p>
+        {t(
+          '一般债务利息另按生效法律文书确定的方法计算；未确定给付的，不予计算。本工具不计算一般债务利息或全部债务金额。',
+        )}
+      </p>
+      <Source
+        title={t('依据：《中华人民共和国民事诉讼法》（2023年修正）第264条；核对日：2026-12-31。')}
+        address="https://ipc.court.gov.cn/zh-cn/news/view-6231.html"
+      />
+      <Source
+        title={t('依据：法释〔2014〕8号第1–4、7条；2014年8月1日起施行。')}
+        address="https://www.court.gov.cn/fabu/xiangqing/6628.html"
+      />
+    </section>
+  )
+}
+
 export default function LegalToolbox() {
-  const [tool, setTool] = useState<'fee' | 'period' | 'interest'>('fee')
+  const [tool, setTool] = useState<'fee' | 'period' | 'interest' | 'delay'>('fee')
   return (
     <main className="lt-workbench sa-scroll">
       <h1>{t('法律工具箱')}</h1>
@@ -507,8 +620,19 @@ export default function LegalToolbox() {
         <button aria-pressed={tool === 'interest'} onClick={() => setTool('interest')}>
           {t('普通单利估算')}
         </button>
+        <button aria-pressed={tool === 'delay'} onClick={() => setTool('delay')}>
+          {t('迟延履行加倍部分债务利息估算')}
+        </button>
       </nav>
-      {tool === 'fee' ? <Fee /> : tool === 'period' ? <Period /> : <Interest />}
+      {tool === 'fee' ? (
+        <Fee />
+      ) : tool === 'period' ? (
+        <Period />
+      ) : tool === 'interest' ? (
+        <Interest />
+      ) : (
+        <DelayedPerformance />
+      )}
     </main>
   )
 }
