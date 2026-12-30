@@ -45,6 +45,7 @@ import SettingsView, { type Section } from './features/settings'
 import { destinations, SideMenu, useSidebar } from './features/settings/navigation'
 import AgentHome from './features/agent-home'
 import Projects from './features/projects'
+import LegalToolbox from './features/legal-toolbox'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
 import StarBreak from './features/appearance/StarBreak'
@@ -885,6 +886,9 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                 onNew={create}
               />
             )}
+          </div>
+          <div className="sa-view" hidden={active !== 'legal-tools'}>
+            {active === 'legal-tools' && <LegalToolbox />}
           </div>
           <div className="sa-view" hidden={active !== 'today'}>
             {matters.length || data.events.length || data.exchangePending || data.exchangeProblem ? (

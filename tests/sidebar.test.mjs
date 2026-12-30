@@ -17,7 +17,16 @@ test('侧栏随工作区持久化，SDK 与桌面快照一致，收起所有业�
   assert.equal(original.revision, 0)
   assert.deepEqual(original.hidden, [])
   assert.equal(original.showRecent, true)
-  assert.deepEqual(original.available, ['home', 'today', 'cases', 'projects', 'files', 'calendar', 'agents'])
+  assert.deepEqual(original.available, [
+    'home',
+    'today',
+    'cases',
+    'projects',
+    'files',
+    'calendar',
+    'agents',
+    'legal-tools',
+  ])
   assert.equal(existsSync(join(before.workspace, 'preferences.sqlite')), false)
   const sdk = new SuitAgent({
     executable:
