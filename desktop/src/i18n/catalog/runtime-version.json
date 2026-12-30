@@ -51,6 +51,22 @@
     "The official reference version is higher, for comparison only.",
     "公式の参考版の方が新しいですが、比較用に限ります。"
   ],
+  "本机版本与官方 latest 参考版本相同，不代表安装渠道已是最新。": [
+    "The installed version matches the official latest reference. This does not prove your installation channel is up to date.",
+    "ローカル版は公式 latest 参考版と一致していますが、インストール経路の最新版であることは保証しません。"
+  ],
+  "本机版本高于官方 latest 参考版本；这不是降级或切换渠道的建议。": [
+    "The installed version is higher than the official latest reference. This is not a recommendation to downgrade or change channels.",
+    "ローカル版は公式 latest 参考版より新しいですが、ダウングレードや経路変更を推奨するものではありません。"
+  ],
+  "无法判断是否存在更新；如需再次核对，请手动查询。": [
+    "Update availability is unknown. Check manually if you need to compare again.",
+    "更新の有無は不明です。再確認が必要な場合は手動で照会してください。"
+  ],
+  "如需维护程序，请先核实原安装来源，沿原正式渠道操作。维护完成后刷新检测、重新确认程序身份、读取版本并试答。": [
+    "For maintenance, first verify the original installation source and use its official maintenance channel. Afterwards, refresh detection, reconfirm the program identity, read its version and run a trial reply.",
+    "メンテナンス時は元のインストール元を確認し、その正式な経路を使用してください。完了後に検出を更新し、プログラムの識別情報を再確認し、バージョンを読み取り、応答を試してください。"
+  ],
   "官方参考版本未能确认。": [
     "The official reference version could not be confirmed.",
     "公式参考版を確認できませんでした。"

@@ -314,8 +314,25 @@ export function RuntimeVersionCard({
               {visible.state === 'referenceHigher' && (
                 <p className="cn-warning">{t('官方上游参考版本较高，仅供比对。')}</p>
               )}
+              {visible.state === 'referenceEqual' && (
+                <p className="cn-meta">{t('本机版本与官方 latest 参考版本相同，不代表安装渠道已是最新。')}</p>
+              )}
+              {visible.state === 'referenceLower' && (
+                <p className="cn-meta">
+                  {t('本机版本高于官方 latest 参考版本；这不是降级或切换渠道的建议。')}
+                </p>
+              )}
               {visible.state === 'unknown' && visible.current && (
-                <p className="cn-warning">{t('官方参考版本未能确认。')}</p>
+                <p className="cn-warning">
+                  {t('官方参考版本未能确认。')} {t('无法判断是否存在更新；如需再次核对，请手动查询。')}
+                </p>
+              )}
+              {visible.current && (
+                <p className="cn-meta">
+                  {t(
+                    '如需维护程序，请先核实原安装来源，沿原正式渠道操作。维护完成后刷新检测、重新确认程序身份、读取版本并试答。',
+                  )}
+                </p>
               )}
             </>
           )}
