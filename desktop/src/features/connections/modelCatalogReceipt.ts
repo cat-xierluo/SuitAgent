@@ -1,0 +1,139 @@
+import type { Connections, Profile } from './types'
+
+type Fields = Record<string, unknown>
+const record = (value: unknown): value is Fields =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+const revision = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+
+const credentialReady = (profile: Profile) =>
+  (profile.keyMode === 'none' && profile.keyState === 'none' && profile.hasKey === false) ||
+  (profile.keyMode === 'session' && profile.keyState === 'session' && profile.hasKey === true) ||
+  (profile.keyMode === 'system' && profile.keyState === 'systemReference' && profile.hasKey === true)
+
+export function canReadModelCatalog(profile: Profile) {
+  return profile.kind === 'api' && revision(profile.revision) && credentialReady(profile)
+}
+
+// Listing models must not change endpoint or credential identity.
+function sameConnection(candidate: Fields, prior: Profile) {
+  return (
+    prior.kind === 'api' &&
+    candidate.kind === 'api' &&
+    typeof prior.id === 'string' &&
+    !!prior.id &&
+    candidate.id === prior.id &&
+    candidate.name === prior.name &&
+    candidate.preset === prior.preset &&
+    candidate.baseUrl === prior.baseUrl &&
+    candidate.protocol === prior.protocol &&
+    candidate.keyMode === prior.keyMode &&
+    candidate.keyState === prior.keyState &&
+    candidate.hasKey === prior.hasKey
+  )
+}
+
+function sameDirectory(value: unknown, expected: string[]) {
+  return (
+    Array.isArray(value) &&
+    Array.isArray(expected) &&
+    value.length === expected.length &&
+    value.every((item, i) => typeof item === 'string' && item === expected[i])
+  )
+}
+
+function sameSnapshot(value: Fields, expected: Profile) {
+  return (
+    sameConnection(value, expected) &&
+    revision(value.revision) &&
+    value.revision === expected.revision &&
+    value.model === expected.model &&
+    sameDirectory(value.models, expected.models) &&
+    value.status === expected.status &&
+    value.verifiedAt === expected.verifiedAt &&
+    value.servedModel === expected.servedModel
+  )
+}
+
+/** Scope and revision of both the original confirmation and current list are unambiguous. */
+export function currentCatalogProfile(profiles: unknown, expected: Profile) {
+  if (!Array.isArray(profiles)) return false
+  const matches = profiles.filter((item) => record(item) && item.id === expected.id)
+  return matches.length === 1 && record(matches[0]) && sameSnapshot(matches[0], expected)
+}
+
+/** The current kernel reports a successful, nonempty, bounded and deduplicated model directory. */
+function validDirectory(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= 3000 &&
+    value.every((id) => typeof id === 'string' && !!id.trim()) &&
+    new Set(value).size === value.length
+  )
+}
+
+export function validModelCatalogReceipt(value: unknown, prior: Profile): value is Profile {
+  return (
+    record(value) &&
+    sameConnection(value, prior) &&
+    credentialReady(prior) &&
+    revision(prior.revision) &&
+    revision(value.revision) &&
+    value.revision === prior.revision + 1 &&
+    validDirectory(value.models) &&
+    typeof prior.model === 'string' &&
+    value.model === (prior.model || value.models[0]) &&
+    // A catalog is not a new trial. Preserve an existing verification or report only listed.
+    (prior.status === 'verified'
+      ? value.status === 'verified' &&
+        value.verifiedAt === prior.verifiedAt &&
+        value.servedModel === prior.servedModel
+      : value.status === 'listed' && value.verifiedAt == null && value.servedModel == null)
+  )
+}
+
+type ReadCatalog = {
+  current: () => boolean
+  observedProfiles: () => unknown
+  request: () => Promise<unknown>
+  readBack: () => Promise<unknown>
+}
+type CatalogResult =
+  { kind: 'confirmed'; connections: Connections } | { kind: 'failed'; error?: unknown } | { kind: 'stale' }
+
+function connectionList(value: unknown): value is Connections {
+  return (
+    record(value) &&
+    Array.isArray(value.profiles) &&
+    Array.isArray(value.presets) &&
+    typeof value.secureSupported === 'boolean'
+  )
+}
+
+/** The local readback is applied only after it proves the exact fresh receipt. */
+export async function readModelCatalog(prior: Profile, read: ReadCatalog): Promise<CatalogResult> {
+  if (!read.current()) return { kind: 'stale' }
+  if (!canReadModelCatalog(prior) || !currentCatalogProfile(read.observedProfiles(), prior))
+    return { kind: 'failed' }
+  let receipt: unknown
+  try {
+    receipt = await read.request()
+  } catch (error) {
+    return read.current() ? { kind: 'failed', error } : { kind: 'stale' }
+  }
+  if (!read.current()) return { kind: 'stale' }
+  if (!validModelCatalogReceipt(receipt, prior) || !currentCatalogProfile(read.observedProfiles(), prior))
+    return { kind: 'failed' }
+  try {
+    const connections = await read.readBack()
+    if (!read.current()) return { kind: 'stale' }
+    return connectionList(connections) &&
+      currentCatalogProfile(connections.profiles, receipt) &&
+      currentCatalogProfile(read.observedProfiles(), prior)
+      ? { kind: 'confirmed', connections }
+      : { kind: 'failed' }
+  } catch {
+    return read.current() ? { kind: 'failed' } : { kind: 'stale' }
+  }
+}
