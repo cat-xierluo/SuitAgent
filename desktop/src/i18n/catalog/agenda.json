@@ -305,5 +305,61 @@
   "周四": ["Thu", "木"],
   "周五": ["Fri", "金"],
   "周六": ["Sat", "土"],
-  "周日": ["Sun", "日"]
+  "周日": ["Sun", "日"],
+  "待核庭期（全案）": ["Hearing proposals (entire case)", "審理候補（案件全体）"],
+  "正在核对候选": ["Inspecting proposals", "候補を照合中"],
+  "只读核对候选": ["Inspect proposals (read-only)", "候補を読み取り専用で照合"],
+  "候选及历史不代表正式庭期；仅供核对，不采纳、不登记、不安排提醒。": [
+    "Proposals and history are not official hearings; inspection only, no adoption, registration or reminders.",
+    "候補と履歴は正式な審理日程ではありません。照合専用で、採用・登録・通知設定は行いません。"
+  ],
+  "候选核对未完成，请刷新当前案卷后重试。": [
+    "Inspection was not completed. Refresh the current case and retry.",
+    "照合を完了できませんでした。現在の案件を更新して再試行してください。"
+  ],
+  "候选回执范围或格式不符，未显示结果。": [
+    "Response scope or format did not match; results were not shown.",
+    "応答範囲または形式が一致せず、結果を表示しませんでした。"
+  ],
+  "本次返回 {count} 项，其中 {pending} 项待核。": [
+    "Returned {count} items, {pending} pending review.",
+    "今回の応答は {count} 件、うち {pending} 件が照合待ちです。"
+  ],
+  "结果受条数或大小限制，未显示全部记录；待核数量仅指本次返回。": [
+    "Record or size limit reached; results are incomplete, and the pending count covers only returned items.",
+    "件数または容量制限により全件は表示されません。照合待ち件数は今回の応答分のみです。"
+  ],
+  "未返回候选记录；此入口无法区分库尚未建立或本案没有记录。": [
+    "No proposals returned; this operation cannot distinguish an absent store from an empty case.",
+    "候補は返されませんでした。保存庫が未作成か、案件に記録がないかは区別できません。"
+  ],
+  "仍待核对": ["Pending inspection", "照合待ち"],
+  "已撤回候选": ["Withdrawn proposal", "取り下げ済み候補"],
+  "修订 {revision}": ["Revision {revision}", "リビジョン {revision}"],
+  "人工依据未独立核验": [
+    "Manual evidence not independently verified",
+    "手入力の根拠は独立して検証されていません"
+  ],
+  "原通知当前版本已核对": ["Current notice version inspected", "元通知の現在の版を照合済み"],
+  "原通知当前版本未核验": ["Current notice version unverified", "元通知の現在の版は未検証"],
+  "案卷或正式庭期已变化，不能作为当前正式安排。": [
+    "Case or official hearing has changed; this is not a current official arrangement.",
+    "案件または正式日程に変更があり、現在の正式な予定として扱えません。"
+  ],
+  "原程序当前不可用。": ["Original proceeding is currently unavailable.", "元の手続は現在利用できません。"],
+  "候选来源历史": ["Proposal evidence history", "候補の根拠履歴"],
+  "历史覆盖不完整，不推断缺失内容。": [
+    "History coverage is incomplete; missing details are not inferred.",
+    "履歴の網羅性は不完全で、不明な内容は推測しません。"
+  ],
+  "历史依据未重新核验": ["Historical evidence not rechecked", "過去の根拠は再照合されていません"],
+  "旧预览（历史依据未重新核验）": [
+    "Prior preview (historical evidence not rechecked)",
+    "以前のプレビュー（過去の根拠は再照合されていません）"
+  ],
+  "候选开始：{date}": ["Proposal start: {date}", "候補開始：{date}"],
+  "候选结束：{date}": ["Proposal end: {date}", "候補終了：{date}"],
+  "未记录，需核对": ["Not recorded; verify", "未記録・要照合"],
+  "人工依据": ["Manual evidence", "手入力の根拠"],
+  "原通知存档依据": ["Stored notice evidence", "保存された元通知の根拠"]
 }

@@ -26,6 +26,7 @@ export type Attention = {
   decision: string
 }
 export type Snapshot = {
+  calendarProposalInspection?: unknown
   attention?: Attention[]
   attentionProblem?: boolean
   channelPending?: number
