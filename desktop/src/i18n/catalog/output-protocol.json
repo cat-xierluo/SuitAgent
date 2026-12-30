@@ -1,0 +1,26 @@
+{
+  "Codex JSONL（结构化终态）": [
+    "Codex JSONL (structured final result)",
+    "Codex JSONL（構造化された最終結果）"
+  ],
+  "Claude JSON（结构化终态）": [
+    "Claude JSON (structured final result)",
+    "Claude JSON（構造化された最終結果）"
+  ],
+  "本次答复格式": ["Response format for this request", "今回の回答形式"],
+  "默认文本答复": ["Default text response", "既定のテキスト回答"],
+  "当前内核支持此适配器格式，不代表已安装程序版本支持。仅本次使用，失败不自动回退。": [
+    "This kernel implements the adapter format; your installed program version may not support it. For this request only, with no automatic fallback.",
+    "現在のカーネルはこのアダプター形式を実装していますが、インストール済みのバージョンが対応しているとは限りません。今回のみ使用し、失敗しても自動で切り替えません。"
+  ],
+  "所选结构化答复格式当前不可用，请重新核对程序或明确改用文本。": [
+    "The selected structured response format is unavailable. Recheck the program or explicitly switch to text.",
+    "選択した構造化回答形式は現在利用できません。プログラムを再確認するか、明示的にテキストへ切り替えてください。"
+  ],
+  "明确改用文本": ["Switch explicitly to text", "明示的にテキストへ切り替える"],
+  "预览未核实所选答复格式，本次未发送。请重新预览。": [
+    "The preview did not verify the chosen response format. Nothing was sent. Preview again.",
+    "プレビューで選択した回答形式を確認できませんでした。送信は行っていません。再度プレビューしてください。"
+  ],
+  "本次答复格式：{format}": ["Response format for this request: {format}", "今回の回答形式：{format}"]
+}

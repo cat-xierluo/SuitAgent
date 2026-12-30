@@ -16,6 +16,7 @@ import {
 import { restoreFocus } from './restoreFocus'
 import { useWorkspaceScope } from './WorkspaceScope'
 import { notIssued } from './scopedInvoke'
+import { advertisedOutputProtocol, previewMatchesOutput, type OutputProtocol } from './outputProtocol'
 import './send.css'
 
 type Props = ConnectionOptions & {
@@ -35,6 +36,7 @@ type Bound = {
   connectionId: string
   connectionRevision: number
   modelOverride?: string
+  outputProtocol?: OutputProtocol
 }
 type Preview = {
   approvalId: string
@@ -51,10 +53,22 @@ type Preview = {
   sources: { path: string; page?: number }[]
   uncertain: boolean
   expiresAt: number
+  outputProtocol?: unknown
 }
 // The server-issued deadline remains authoritative. A local deadline may only
 // shorten the confirmation window, including if the wall clock moves backward.
 type Deadline = { wall: number; monotonic: number }
+type OutputChoice = {
+  scope: object
+  taskId: string
+  matterId: string
+  taskRevision: number
+  profileId: string
+  profileRevision: number
+  protocol: OutputProtocol
+}
+const outputLabel = (protocol: OutputProtocol) =>
+  protocol === 'codex-jsonl' ? t('Codex JSONL（结构化终态）') : t('Claude JSON（结构化终态）')
 function previewDeadline(expiresAt: number): Deadline | undefined {
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= 0 || expiresAt > Number.MAX_SAFE_INTEGER / 1000)
     return undefined
@@ -127,6 +141,10 @@ export function RunConnection({
   const taskScope = useRef(scope?.identity)
   const wrongScope = taskScope.current !== scope?.identity
   const [model, setModel] = useState('')
+  const [outputChoice, setOutputChoice] = useState<OutputChoice>()
+  const selectedOutput =
+    outputChoice?.taskId === task.taskId && outputChoice.matterId === task.id ? outputChoice : undefined
+
   const [selectedRevision, setSelectedRevision] = useState<number | undefined>(initialRevision)
   const [routes, setRoutes] = useState<Routes>()
   const [routeError, setRouteError] = useState(false)
@@ -148,6 +166,7 @@ export function RunConnection({
   const mounted = useRef(false)
   const ticket = useRef('')
   const label = useId()
+  const formatId = useId()
   const lastScope = useRef(scope?.identity)
   useEffect(() => {
     if (lastScope.current !== scope?.identity) {
@@ -195,7 +214,7 @@ export function RunConnection({
     setChanged(true)
     setSelectedRevision(undefined)
   }
-  const validDestination =
+  const baseDestination =
     !wrongScope &&
     listUsable &&
     !conflict &&
@@ -204,9 +223,31 @@ export function RunConnection({
     selectedRevision === profile?.revision &&
     (!recommended || routeValid) &&
     (profile?.kind !== 'api' || !model || [profile.model, ...profile.models].includes(model))
+  const capability =
+    scope && scope.isCurrent() && baseDestination ? advertisedOutputProtocol(profile) : undefined
+  // A previously explicit selection never silently turns into text when the
+  // current runtime, scope, task or capability changes. A new task starts at text.
+  const outputValid =
+    !selectedOutput ||
+    (!!scope &&
+      scope.identity === selectedOutput.scope &&
+      selectedOutput.taskRevision === task.revision &&
+      profile?.id === selectedOutput.profileId &&
+      profile.revision === selectedOutput.profileRevision &&
+      capability === selectedOutput.protocol)
+  const validDestination = baseDestination && outputValid
   const canSend = validDestination && !pendingReceipt
   const unavailable = disabled || !!pending || wrongScope
-  const selectionKey = JSON.stringify([task.id, task.taskId, task.revision, choice, selectedRevision, model])
+  const selectionKey = JSON.stringify([
+    task.id,
+    task.taskId,
+    task.revision,
+    choice,
+    selectedRevision,
+    model,
+    selectedOutput?.protocol,
+    outputValid,
+  ])
   const latestSelection = useRef({ key: selectionKey, ready: validDestination && !disabled })
   latestSelection.current = { key: selectionKey, ready: validDestination && !disabled }
   const sameSelection = () => latestSelection.current.key === selectionKey
@@ -275,6 +316,7 @@ export function RunConnection({
     choose(p.id)
     setSelectedRevision(p.revision)
     setModel(p.kind === 'api' ? suggestion.model : '')
+    setOutputChoice(undefined)
     setRecommended(true)
     setChanged(false)
     fail('')
@@ -319,6 +361,7 @@ export function RunConnection({
       connectionId: profile.id,
       connectionRevision: profile.revision,
       ...(profile.kind === 'api' && model ? { modelOverride: model } : {}),
+      ...(selectedOutput ? { outputProtocol: selectedOutput.protocol } : {}),
     }
     action.current = true
     const owner = {}
@@ -345,8 +388,20 @@ export function RunConnection({
             () => mounted.current && currentAction() && sameSelection() && latestSelection.current.ready,
           )
         : await execute<Preview>('connection.preview', bound)
-      if (!mounted.current || !currentAction() || !sameSelection()) {
+      if (
+        !mounted.current ||
+        !currentAction() ||
+        !sameSelection() ||
+        (bound.outputProtocol && !latestSelection.current.ready)
+      ) {
         dismiss(data.approvalId)
+        return
+      }
+      // A host that ignored an optional flag cannot be allowed to issue a send.
+      // The default is also exact: no structured field was chosen.
+      if (!previewMatchesOutput(bound.outputProtocol, data)) {
+        dismiss(data.approvalId)
+        fail(t('预览未核实所选答复格式，本次未发送。请重新预览。'))
         return
       }
       const deadline = previewDeadline(data.expiresAt)
@@ -388,6 +443,7 @@ export function RunConnection({
       unavailable ||
       action.current ||
       ticket.current !== pair.preview.approvalId ||
+      !previewMatchesOutput(pair.bound.outputProtocol, pair.preview) ||
       !canSend ||
       (scope && profile?.kind === 'harness' && scope.status(profile) !== 'matched')
     )
@@ -519,6 +575,7 @@ export function RunConnection({
                 choose(value)
                 setSelectedRevision(chosen?.revision)
                 setModel('')
+                setOutputChoice(undefined)
                 fail('')
               }}
               disabled={unavailable}
@@ -623,6 +680,61 @@ export function RunConnection({
           }}
         />
       )}
+      {capability && outputValid && (
+        <>
+          <div className="cn-run-line">
+            <label htmlFor={formatId}>{t('本次答复格式')}</label>
+            <select
+              id={formatId}
+              aria-label={t('本次答复格式')}
+              value={selectedOutput?.protocol || ''}
+              disabled={unavailable || !!pendingReceipt}
+              onChange={(e) => {
+                if (!scope || !profile || !scope.isCurrent() || unavailable || pendingReceipt) return
+                const value = e.target.value
+                if (value === '') {
+                  setOutputChoice(undefined)
+                  return
+                }
+                if (value !== capability) return
+                touched.current = true
+                setOutputChoice({
+                  scope: scope.identity,
+                  taskId: task.taskId,
+                  matterId: task.id,
+                  taskRevision: task.revision,
+                  profileId: profile.id,
+                  profileRevision: profile.revision,
+                  protocol: capability,
+                })
+                fail('')
+              }}
+            >
+              <option value="">{t('默认文本答复')}</option>
+              <option value={capability}>{outputLabel(capability)}</option>
+            </select>
+          </div>
+          <p className="cn-recommended">
+            {t('当前内核支持此适配器格式，不代表已安装程序版本支持。仅本次使用，失败不自动回退。')}
+          </p>
+        </>
+      )}
+      {selectedOutput && !outputValid && (
+        <p role="status">
+          {t('所选结构化答复格式当前不可用，请重新核对程序或明确改用文本。')}{' '}
+          <button
+            type="button"
+            className="cn-link"
+            disabled={unavailable || !!pendingReceipt}
+            onClick={() => {
+              setOutputChoice(undefined)
+              fail('')
+            }}
+          >
+            {t('明确改用文本')}
+          </button>
+        </p>
+      )}
       {choice && !canSend && <p>{t('服务可能已更改或不可用，请重新选择，或前往设置检查。')}</p>}
       {conflict && <p role="status">{t('接入标记冲突，请先核对设置。')}</p>}
       {scope && profile?.kind === 'harness' && scope.status(profile) !== 'matched' && (
@@ -678,6 +790,9 @@ export function RunConnection({
                 {preview.kind === 'harness' ? t('本机程序') : preview.protocol} · {preview.destination}
               </span>
             </div>
+            {pair.bound.outputProtocol && (
+              <p>{t('本次答复格式：{format}', { format: outputLabel(pair.bound.outputProtocol) })}</p>
+            )}
             <p className="cn-risk">
               {preview.kind === 'harness'
                 ? t('即将启动此程序并把下方文本交给它。它拥有独立权限，可能使用默认登录或联网。')
