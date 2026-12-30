@@ -1183,6 +1183,21 @@ export default function AgentDesk({
                   <p className="ag-detail-label">
                     {task.status === 'queued' ? tr('待核材料') : tr('实际来源')}
                   </p>
+                  {task.parentId && (
+                    <div>
+                      <p>
+                        {typeof task.reference?.path === 'string' &&
+                        task.reference.path.trim() &&
+                        typeof task.reference.version === 'string' &&
+                        task.reference.version.trim()
+                          ? tr('本次记录显示新增材料，请核对下方记录。')
+                          : task.reference
+                            ? tr('本次附加材料信息不完整，请核对。')
+                            : tr('本次记录未显示新增材料。')}
+                      </p>
+                      <p>{tr('接力可能继承材料；请在可用时通过预览核对。')}</p>
+                    </div>
+                  )}
                   {task.reference && task.status === 'queued' && (
                     <button onClick={() => onOpen(task.id, task.branchId, 'read', task.reference)}>
                       {task.reference.path}{' '}
@@ -1210,7 +1225,7 @@ export default function AgentDesk({
                         </li>
                       ))}
                     </ul>
-                  ) : task.status === 'queued' && task.reference ? null : (
+                  ) : task.parentId || (task.status === 'queued' && task.reference) ? null : (
                     <p className="ag-muted">{tr('本次未附原件')}</p>
                   )}
                   <div className="ag-actions ag-detail-actions" aria-busy={busy}>
