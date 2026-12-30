@@ -13,7 +13,7 @@
   "agent.role": {"summary":"修改助理岗位偏好","required":["roleId","name","instruction","revision"],"optional":[],"effect":"write","result":"更新后的岗位对象，含 roleId、name、instruction 与 revision。","notes":"instruction 可以为空字符串。使用当前岗位 revision，已有任务保留交办时的岗位偏好。仅工作区本人可用。"},
   "agent.roles": {"summary":"查看助理岗位","required":[],"optional":[],"effect":"read","result":"含 roles 数组的对象，各项包含岗位信息与修订号。","notes":"仅工作区本人可用。"},
   "agent.run": {"summary":"用内置规则执行助理任务","required":["id","taskId","revision"],"optional":[],"effect":"write","result":"生成待复核结果后的任务对象，含 output、sources、status 与 revision。","notes":"任务须待执行或已退回。使用任务修订号，重复相同操作可返回已有结果。仅工作区本人可用。"},
-  "app.snapshot": {"summary":"读取工作台快照","required":[],"optional":[],"effect":"read","result":"包含案卷、日程、助理收件箱、侧栏偏好 sidebar 及相应异常标记的工作台快照。"},
+  "app.snapshot": {"summary":"读取工作台快照","required":[],"optional":[],"effect":"read","result":"包含案卷、日程、助理收件箱、侧栏偏好 sidebar 及相应异常标记的工作台快照。","notes":"本人快照可返回 calendarProposalInspection: 1，仅声明支持待核庭期只读核对；缺少该标记或版本不明时不要调用核对入口。仍须绑定当前工作区、演示状态和案卷修订。"},
   "attention.list": {"summary":"读取本人程序关注","required":[],"optional":[],"effect":"read","result":"按案卷和程序绑定的个人关注数组。","notes":"仅工作区本人可用。"},
   "attention.put": {"summary":"保存本人程序关注","required":["id","branchId","revision","days","decision"],"optional":[],"effect":"write","result":"保存后的关注和新 revision。","notes":"days 为 null 或 1 至 3650；decision 为空表示已处理。使用当前 revision，仅本人可用，不修改案卷。"},
   "branch.add": {"summary":"为案卷新增程序","required":["id","revision","requestId","name"],"optional":["stage","next","owner","reviewAt","due","blocker","done"],"effect":"write","result":"更新后的案卷对象，branches 包含新增程序。","notes":"同案程序名称不能重复。相同意图重试复用 requestId。"},

@@ -1639,3 +1639,23 @@ c.rollback();c.close()
   assert.equal(req(inspectOp, args).pending, 1)
   assert.deepEqual(inspectionSnapshot(c), original)
 })
+
+test('工作台快照声明待核庭期只读协议，不探测或创建待核库', (t) => {
+  const c = setup(t),
+    { req, a, b } = c
+  const grant = req('grant.create', { id: a.id, label: '虚构授权', scope: 'read', hours: 1 })
+  const initial = req('app.snapshot')
+  const before = inspectionSnapshot(c)
+  const actual = req('app.snapshot')
+  assert.deepEqual(actual, initial)
+  assert.equal(actual.calendarProposalInspection, 1)
+  assert.equal(actual.workspace, join(c.home, 'personal'))
+  assert.equal(actual.demo, false)
+  assert.ok(actual.matters.some((m) => m.id === a.id))
+  assert.ok(actual.matters.some((m) => m.id === b.id))
+  assert.deepEqual(inspectionSnapshot(c), before)
+  assert.ok(!existsSync(db(c)))
+  assert.ok(req('app.snapshot', {}, grant.token, true))
+  assert.equal(req('capabilities', {}, grant.token).calendarProposalInspection, undefined)
+  assert.deepEqual(inspectionSnapshot(c), before)
+})

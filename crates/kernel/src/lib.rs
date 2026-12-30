@@ -567,9 +567,13 @@ impl Workspace {
                 Ok(v) => (v, false),
                 Err(_) => (json!([]), true),
             };
-            return Ok(
-                json!({"channelPending":channels,"channelProblem":channels.is_none(),"exchangePending":exchange,"exchangeProblem":exchange.is_none(),"attention":attention,"attentionProblem":attention_problem,"version":VERSION,"demo":self.demo,"sidebar":sidebar,"sidebarProblem":sidebar_problem,"workspace":self.root,"matters":matters,"events":events,"calendarError":calendar_error,"agentInbox":inbox,"agentProblem":problem}),
-            );
+            let mut snapshot = json!({"channelPending":channels,"channelProblem":channels.is_none(),"exchangePending":exchange,"exchangeProblem":exchange.is_none(),"attention":attention,"attentionProblem":attention_problem,"version":VERSION,"demo":self.demo,"sidebar":sidebar,"sidebarProblem":sidebar_problem,"workspace":self.root,"matters":matters,"events":events,"calendarError":calendar_error,"agentInbox":inbox,"agentProblem":problem});
+            // Advertise support on the existing owner snapshot, not by probing
+            // a possibly older host or inspecting candidate storage.
+            if op == "app.snapshot" && matches!(who, Identity::Owner) && user.matter.is_none() {
+                snapshot["calendarProposalInspection"] = json!(1);
+            }
+            return Ok(snapshot);
         }
         if op == "receipt.get" {
             let reply = ledger(&self.root, op, &p);
