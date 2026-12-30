@@ -148,6 +148,17 @@ suitagent --demo connection.version '{"id":"接入ID","revision":1,"confirm":tru
 
 此操作只接受当前接入及其修订号，使用已启用程序的固定 `--version` 参数，不传案情、不请求模型、不更新软件。必须本人明确确认，因为外部程序仍有自己的权限。结果 `read` 表示读到可识别版本，不证明登录、模型能力或参数兼容；`missing` 表示未发现，`changed` 表示程序身份已变，`unavailable` 表示不能运行，`unknown` 表示无法确认（包括超时、执行失败或无法识别输出）。非 read 的 `version` 为 null。每次重新读取，不更改接入修订或试答状态。
 
+## 本机助理的发行版本参考
+
+```sh
+suitagent --demo connection.update.inspect '{"id":"接入ID","revision":1,"confirm":true}'
+suitagent --demo connection.update.inspect '{"id":"接入ID","revision":1,"confirm":true,"checkLatest":true}'
+```
+
+第一条仅按已确认程序身份读取当前版本；第二条另明确请求厂商公开的 latest 参考：Codex 使用 [OpenAI 发布频道](https://releases.openai.com/codex/channels/latest)，Claude 使用 [Anthropic 官方文档中的 latest 指针](https://code.claude.com/docs/en/self-hosted-agent-proxy-setup)。不会因发现或设置刷新自动查询，没有自定义地址，不转发本机路径、版本、接入内容或凭据，不跟随重定向、不自动重试。实际安装可能来自 npm、系统包管理器、自管安装或其他渠道，并不必然对应厂商 latest 参考。
+
+结果中的 `current` 是本次本地读取；`referenceChannel` 为 latest 或 null，`referenceSource` 为查询的固定厂商地址或 null，`officialReferenceVersion` 为实际读到的上游版本或 null。`referenceHigher/Equal/Lower` 仅比较版本优先级，绝不表示已安装渠道存在可用更新、可以降级或已处于最新版；默认 `notRequested`，不明或查询失败为 `unknown`。如果期间程序身份或本地版本改变，拒绝旧观察；接入修订变化也拒绝。路径外观只提供 `sourceHint`（无匹配为 null），`sourceVerified=false`、`managedUpdate=false`。本操作不包含安装/更新、用户配置读取、登录或模型试答，也不改变接入修订或试答状态。外部程序仍拥有独立权限。
+
 ## 岗位助理和复核
 
 以下操作只接受工作区本人身份。外部助理凭证只向受托进程开放已批准的台账字段，不能调用内置岗位、连接模型或替本人复核。桌面「Agent 首页」「助理任务」和 CLI 是同一个任务库。
