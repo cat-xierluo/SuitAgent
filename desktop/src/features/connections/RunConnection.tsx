@@ -1,4 +1,4 @@
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowUpRight, FileCheck2, LockKeyhole, Settings2 } from '../../icons'
 import type { Execute, Matter } from '../../types'
@@ -51,6 +51,18 @@ type Preview = {
   sources: { path: string; page?: number }[]
   uncertain: boolean
   expiresAt: number
+}
+// The server-issued deadline remains authoritative. A local deadline may only
+// shorten the confirmation window, including if the wall clock moves backward.
+type Deadline = { wall: number; monotonic: number }
+function previewDeadline(expiresAt: number): Deadline | undefined {
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= 0 || expiresAt > Number.MAX_SAFE_INTEGER / 1000)
+    return undefined
+  const wall = expiresAt * 1000
+  return { wall, monotonic: performance.now() + Math.max(0, Math.min(600_000, wall - Date.now())) }
+}
+function remaining(deadline: Deadline) {
+  return Math.min(deadline.wall - Date.now(), deadline.monotonic - performance.now())
 }
 export function Sheet({
   label,
@@ -126,7 +138,9 @@ export function RunConnection({
     display: ConnectionSnapshot
     scope?: object
     selection: string
+    deadline: Deadline
   }>()
+  const [, refreshDeadline] = useState(0)
   const [issue, fail] = useState('')
   const [pending, setPending] = useState<'preview' | 'send' | ''>('')
   const action = useRef(false)
@@ -197,6 +211,25 @@ export function RunConnection({
   latestSelection.current = { key: selectionKey, ready: validDestination && !disabled }
   const sameSelection = () => latestSelection.current.key === selectionKey
   const preview = pair?.preview
+  const expired = !!pair && remaining(pair.deadline) <= 0
+  useEffect(() => {
+    if (!pair) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const update = () => {
+      clearTimeout(timer)
+      refreshDeadline((n) => n + 1)
+      const delay = remaining(pair.deadline)
+      if (delay > 0) timer = setTimeout(update, delay + 1)
+    }
+    update()
+    window.addEventListener('focus', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [pair])
   useEffect(() => {
     if (scope && !wrongScope && previousDisplay && (profileRead === 'failed' || (listUsable && stale)))
       setSelectedRevision(undefined)
@@ -316,6 +349,12 @@ export function RunConnection({
         dismiss(data.approvalId)
         return
       }
+      const deadline = previewDeadline(data.expiresAt)
+      if (!deadline || remaining(deadline) <= 0) {
+        dismiss(data.approvalId)
+        fail(t('本次预览已过期或期限无法核对，请重新预览。'))
+        return
+      }
       ticket.current = data.approvalId
       present({
         bound,
@@ -323,6 +362,7 @@ export function RunConnection({
         display: connectionSnapshot({ id: bound.connectionId, name: data.name }, profiles),
         scope: scope?.identity,
         selection: selectionKey,
+        deadline,
       })
     } catch (e) {
       if (!currentAction()) return
@@ -352,7 +392,11 @@ export function RunConnection({
       (scope && profile?.kind === 'harness' && scope.status(profile) !== 'matched')
     )
       return
-    const { bound, preview } = pair
+    if (remaining(pair.deadline) <= 0) {
+      refreshDeadline((n) => n + 1)
+      return
+    }
+    const { bound, preview, deadline } = pair
     const attemptId = makeId()
     if (
       scope &&
@@ -372,6 +416,16 @@ export function RunConnection({
     const currentAction = () => actionOwner.current === owner && (!scope || scope.isCurrent())
     setPending('send')
     requestState(true)
+    let issued = false
+    const canIssue = () =>
+      mounted.current &&
+      currentAction() &&
+      sameSelection() &&
+      latestSelection.current.ready &&
+      (issued || remaining(deadline) > 0)
+    const markIssued = () => {
+      issued = true
+    }
     try {
       const params = {
         ...bound,
@@ -381,13 +435,13 @@ export function RunConnection({
         confirm: true,
       }
       const result = scope
-        ? await scope.executeTracked<Task>(
-            'connection.generate',
-            params,
-            () => {},
-            () => mounted.current && currentAction() && sameSelection() && latestSelection.current.ready,
-          )
-        : await execute<Task>('connection.generate', params)
+        ? await scope.executeTracked<Task>('connection.generate', params, markIssued, canIssue)
+        : await (() => {
+            // The non-scoped path is issued synchronously at this boundary.
+            if (remaining(deadline) <= 0) return Promise.reject(new Error('expired preview'))
+            markIssued()
+            return execute<Task>('connection.generate', params)
+          })()
       if (!currentAction() || !sameSelection() || !mounted.current) {
         scope?.settleSend(task.taskId, attemptId, preview.approvalId, 'unknown')
         return
@@ -400,6 +454,15 @@ export function RunConnection({
         if (currentAction()) fail(t('已收到答复，请刷新助理任务。不要再次发送。'))
       }
     } catch (error) {
+      if (!issued && remaining(deadline) <= 0 && currentAction() && (!scope || notIssued(error))) {
+        // A local expiry during the source probe is not an unknown dispatch.
+        // Only discard our exact attempt, never a request that has been issued.
+        scope?.finishSend(task.taskId, attemptId, preview.approvalId)
+        dismiss(preview.approvalId)
+        present(undefined)
+        fail(t('本次预览已过期或期限无法核对，请重新预览。'))
+        return
+      }
       scope?.settleSend(
         task.taskId,
         attemptId,
@@ -656,13 +719,21 @@ export function RunConnection({
             )}
           </div>
           <footer>
-            <small>{pending === 'send' ? t('已提交，请等待答复…') : t('仅本次有效 · 交回后由你复核')}</small>
+            <small role="status">
+              {pending === 'send'
+                ? t('已提交，请等待答复…')
+                : expired
+                  ? t('本次预览已过期或期限无法核对，请重新预览。')
+                  : t('本次预览有效期至 {time}，交回后由你复核。', {
+                      time: new Date(pair.deadline.wall).toLocaleTimeString(locale()),
+                    })}
+            </small>
             <button type="button" disabled={!!pending} onClick={cancel}>
               {t('取消')}
             </button>
             <button
               type="button"
-              disabled={!!pending || disabled || !canSend || pair?.selection !== selectionKey}
+              disabled={!!pending || disabled || !canSend || expired || pair?.selection !== selectionKey}
               className="cn-action"
               onClick={send}
             >
