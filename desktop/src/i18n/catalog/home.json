@@ -52,6 +52,9 @@
   "仅点击": ["Click only", "クリックのみ"],
   "跟随与点击": ["Follow and click", "追従とクリック"],
   "增强": ["Enhanced", "強調"],
+  "静止反馈": ["No pointer effect", "ポインター効果なし"],
+  "移动轻拨": ["Gentle movement", "移動で控えめに反応"],
+  "增强轻拨": ["Enhanced movement", "移動で強めに反応"],
   "选择一项": ["Select an option", "項目を選択"],
   "休息一下 · 小猫摘星": ["Take a break · Star Cat", "ひと休み · 星を集める猫"],
   "SuitAgent · 休息一下": ["SuitAgent · Take a break", "SuitAgent · ひと休み"],
@@ -207,6 +210,10 @@
   "在这里移动或点击，试一下{effect}反馈。": [
     "Move or click here to try {effect} feedback.",
     "ここで移動またはクリックして{effect}の反応を試せます。"
+  ],
+  "在这里移动，试一下{effect}轻拨。": [
+    "Move here to try the gentle {effect} effect.",
+    "ここでポインターを動かして、{effect}の控えめな反応を試せます。"
   ],
   "第 {n} 张星图 · {title}": ["Chart {n} · {title}", "星図 {n} · {title}"],
   "星 {n} · {state}": ["Star {n} · {state}", "星 {n} · {state}"],

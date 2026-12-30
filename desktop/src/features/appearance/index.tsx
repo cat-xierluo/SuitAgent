@@ -57,16 +57,21 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   }
   function close() {
     preview(undefined)
+    warn(false)
   }
   function save() {
-    commit(choice)
+    if (choice.look === saved.look && choice.timing === saved.timing && choice.pointer === saved.pointer) {
+      close()
+      return
+    }
     try {
       localStorage.setItem(key, JSON.stringify(choice))
+      commit(choice)
       warn(false)
+      close()
     } catch {
       warn(true)
     }
-    close()
   }
   useEffect(() => {
     const m = matchMedia('(prefers-reduced-motion: reduce)')
@@ -156,15 +161,15 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
                   {tr('鼠标反馈')}
                 </b>
                 <div role="group" aria-label={tr('鼠标反馈')}>
-                  {pointers.map((t) => (
+                  {pointers.filter((t) => t.id !== 'click').map((t) => (
                     <button
                       key={t.id}
                       type="button"
-                      aria-pressed={feedback === t.id}
+                      aria-pressed={feedback === t.id || (feedback === 'click' && t.id === 'off')}
                       disabled={motion === 'still'}
                       onClick={() => preview({ ...choice, pointer: t.id })}
                     >
-                      {tr(t.title)}
+                      {tr(t.id === 'off' ? '静止反馈' : t.id === 'follow' ? '移动轻拨' : '增强轻拨')}
                     </button>
                   ))}
                 </div>
@@ -175,13 +180,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
                   ? tr('系统已开启减少动态效果，界面保持静止。')
                   : motion === 'still'
                     ? tr('全局静止。任务仍用文字显示进度。')
-                    : feedback === 'off'
+                    : feedback === 'off' || feedback === 'click'
                       ? tr('已关闭指针装饰，保留焦点与选中状态。')
-                      : feedback === 'click'
-                        ? tr('在这里点击，试一下扩散反馈。')
-                        : tr('在这里移动或点击，试一下{effect}反馈。', {
-                            effect: tr(skin.face === 'type' ? '字符' : '点阵'),
-                          })}
+                      : tr('在这里移动，试一下{effect}轻拨。', {
+                          effect: tr(skin.face === 'type' ? '字符' : '点阵'),
+                        })}
               </div>
               {temporary && <p role="status">{tr('当前窗口无法保留外观，重新打开后可能还原。')}</p>}
             </div>
