@@ -1,4 +1,11 @@
 {
+  "表格分隔符": ["Table delimiter", "表の区切り文字"],
+  "CSV（逗号）": ["CSV (comma)", "CSV（コンマ）"],
+  "TSV（制表符）": ["TSV (tab)", "TSV（タブ）"],
+  "无法确定表格分隔符，请选择 CSV（逗号）或 TSV（制表符）后重新解析。": [
+    "Cannot determine the table delimiter. Choose CSV (comma) or TSV (tab) and parse again.",
+    "表の区切り文字を特定できません。CSV（コンマ）または TSV（タブ）を選択して再解析してください。"
+  ],
   "1. 放入表格": ["1. Add a table", "1. 表を追加"],
   "填入 17、18、19 虚构示例": ["Insert fictional examples 17, 18 and 19", "架空の例 17・18・19 を入力"],
   "工作表": ["Worksheet", "ワークシート"],
