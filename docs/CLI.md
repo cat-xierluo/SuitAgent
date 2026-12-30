@@ -140,7 +140,9 @@ suitagent schema connection.save
 3. 向 `connection.preview` 传 `id, taskId, revision, connectionId, connectionRevision`，其中 `id` 属于案卷，`revision` 属于任务。检查 `destination`、`sources`、`body` 或 `stdin`。取消传 `approvalId` 给 `connection.dismiss`。
 4. 确认后把原参数、`approvalId, sourceStamp, confirm: true` 交给 `connection.generate`。网络错误不自动重试。新预览若标记 `uncertain`，先检查上次发送结果。本人明确决定再次发送才加 `acknowledgeUncertain: true`。成功的答复仍需复核。
 
-已启用的 Codex 可按次明确选择 `outputProtocol: "codex-jsonl"`。只在 `connection.test`（仍需本人确认）或 `connection.preview` 中提供此字段；生成前本人核对预览返回的协议，`connection.generate` 必须与原预览一致，否则不会启动程序。未提供时保持原文本模式和原预览合同，Claude 与 API 接入不接受该选择。使用 [Codex 官方 JSONL 输出](https://developers.openai.com/codex/noninteractive)，仅在原有进程退出成功、输出满足单次 turn 完成且有最终有效答复时交回正文，不保存中间事件、内部推理和原始错误，不自动回退或重试。不提供实时流或运行中的撤回；已发送但未得到可确认结果的请求仍按结果不明处理。
+已启用的 Codex 可按次明确选择 `outputProtocol: "codex-jsonl"`。只在 `connection.test`（仍需本人确认）或 `connection.preview` 中提供此字段；生成前本人核对预览返回的协议，`connection.generate` 必须与原预览一致，否则不会启动程序。未提供时保持原文本模式和原预览合同，Claude 与 API 接入不接受 codex-jsonl。使用 [Codex 官方 JSONL 输出](https://developers.openai.com/codex/noninteractive)，仅在原有进程退出成功、输出满足单次 turn 完成且有最终有效答复时交回正文，不保存中间事件、内部推理和原始错误，不自动回退或重试。不提供实时流或运行中的撤回；已发送但未得到可确认结果的请求仍按结果不明处理。
+
+已启用的 Claude Code 也可按次选择 `outputProtocol: "claude-json"`，确认方式、审批凭据和原结果不明处理相同。该模式仅将原固定 `--output-format text` 改为 [官方 `json` 格式](https://code.claude.com/docs/en/headless#get-structured-output)，只接受成功退出且单个正式 result 的 success、is_error=false 和非空最终正文；明确未结束、多个结果、待续或错误时拒绝，不保存元数据和内部信息。Codex 与 API 不接受 claude-json。默认文本、实时流和运行中撤回的边界不变。
 
 已启用的 Codex 或 Claude 可单独查询程序版本（不必试答）：
 

@@ -747,14 +747,23 @@ fn launch_limited(
 pub(super) enum OutputProtocol {
     Text,
     CodexJsonl,
+    ClaudeJson,
 }
 
 impl OutputProtocol {
-    pub(super) fn requested(p: &Value, codex: bool) -> Result<Self, String> {
+    pub(super) fn requested(p: &Value, harness: Option<&str>) -> Result<Self, String> {
         match p.get("outputProtocol") {
             None => Ok(Self::Text),
-            Some(value) if codex && value.as_str() == Some("codex-jsonl") => Ok(Self::CodexJsonl),
-            _ => Err("仅已启用的 Codex 支持显式 codex-jsonl 输出协议。".into()),
+            Some(value) if harness == Some("codex") && value.as_str() == Some("codex-jsonl") => {
+                Ok(Self::CodexJsonl)
+            }
+            Some(value) if harness == Some("claude") && value.as_str() == Some("claude-json") => {
+                Ok(Self::ClaudeJson)
+            }
+            _ => Err(
+                "输出协议须匹配已启用的本机助理：Codex 为 codex-jsonl，Claude 为 claude-json。"
+                    .into(),
+            ),
         }
     }
 
@@ -762,6 +771,7 @@ impl OutputProtocol {
         match self {
             Self::Text => None,
             Self::CodexJsonl => Some("codex-jsonl"),
+            Self::ClaudeJson => Some("claude-json"),
         }
     }
 }
@@ -784,6 +794,32 @@ pub(super) fn run(
     })
 }
 
+fn output_arguments(
+    id: &str,
+    model: Option<&str>,
+    output: OutputProtocol,
+) -> Result<Vec<String>, String> {
+    let mut args = arguments(id, model)?;
+    match output {
+        OutputProtocol::Text => {}
+        OutputProtocol::CodexJsonl if id == "codex" => {
+            // Preserve all existing execution and isolation flags.
+            args.insert(1, "--json".into());
+        }
+        OutputProtocol::ClaudeJson if id == "claude" => {
+            // The fixed Claude launcher already selects text output. Only
+            // replace that format, never introduce user-supplied extra flags.
+            let i = args
+                .windows(2)
+                .position(|pair| pair == ["--output-format", "text"])
+                .ok_or_else(|| "外部程序输出参数不匹配。".to_owned())?;
+            args[i + 1] = "json".into();
+        }
+        _ => return Err("此程序不支持所选输出协议。".into()),
+    }
+    Ok(args)
+}
+
 pub(super) fn run_classified(
     id: &str,
     expected: &str,
@@ -792,37 +828,28 @@ pub(super) fn run_classified(
     model: Option<&str>,
     output: OutputProtocol,
 ) -> Result<String, RunFailure> {
-    let mut args = arguments(id, model).map_err(RunFailure::Execution)?;
-    if output == OutputProtocol::CodexJsonl {
-        if id != "codex" {
-            return Err(RunFailure::Execution("此程序不支持所选输出协议。".into()));
-        }
-        // Preserve all existing fixed execution and isolation flags and the stdin
-        // placeholder; insert only the documented machine-readable output flag.
-        args.insert(1, "--json".into());
-    }
+    let args = output_arguments(id, model, output).map_err(RunFailure::Execution)?;
     let c = find_candidates(&search_dirs())
         .into_iter()
         .find(|c| c.id == id)
         .ok_or_else(|| RunFailure::Identity("未发现该工具".to_owned()))?;
     let stdout =
         run_candidate_classified(&c, expected, args, describe(id, system, prompt), TIMEOUT)?;
-    match output {
-        OutputProtocol::Text => Ok(stdout),
-        OutputProtocol::CodexJsonl => {
-            let reply = result::codex_jsonl(&stdout).map_err(RunFailure::Execution)?;
-            // A different discovered path or changed file cannot satisfy the
-            // selected identity after the structured run. Do not retry it.
-            let digest =
-                pin_expected(id, &c.path.to_string_lossy()).map_err(RunFailure::Identity)?;
-            if digest.as_deref() != Some(expected) {
-                return Err(RunFailure::Identity(
-                    "工具路径或内容已变化，请重新启用并确认".into(),
-                ));
-            }
-            Ok(reply)
-        }
+    let reply = match output {
+        OutputProtocol::Text => return Ok(stdout),
+        OutputProtocol::CodexJsonl => result::codex_jsonl(&stdout),
+        OutputProtocol::ClaudeJson => result::claude_json(&stdout),
     }
+    .map_err(RunFailure::Execution)?;
+    // A different discovered path or changed file cannot satisfy the
+    // selected identity after the structured run. Do not retry it.
+    let digest = pin_expected(id, &c.path.to_string_lossy()).map_err(RunFailure::Identity)?;
+    if digest.as_deref() != Some(expected) {
+        return Err(RunFailure::Identity(
+            "工具路径或内容已变化，请重新启用并确认".into(),
+        ));
+    }
+    Ok(reply)
 }
 
 fn run_candidate_classified(
@@ -1126,6 +1153,29 @@ fn main() {
             run_candidate_classified(&c, &pinned, vec![], "FAIL".into(), Duration::from_secs(3));
         assert!(matches!(not_executable, Err(RunFailure::Identity(_))));
         Ok(())
+    }
+
+    #[test]
+    fn claude_json_uses_fixed_args_and_existing_timeout() {
+        let text = output_arguments("claude", None, OutputProtocol::Text).unwrap();
+        let structured = output_arguments("claude", None, OutputProtocol::ClaudeJson).unwrap();
+        let mut expected = text.clone();
+        let i = expected
+            .windows(2)
+            .position(|pair| pair == ["--output-format", "text"])
+            .unwrap();
+        expected[i + 1] = "json".into();
+        assert_eq!(structured, expected);
+        assert!(output_arguments("codex", None, OutputProtocol::ClaudeJson).is_err());
+        assert!(output_arguments("claude", None, OutputProtocol::CodexJsonl).is_err());
+        assert!(launch(
+            &fake(),
+            &structured,
+            "SLEEP".into(),
+            Duration::from_millis(100)
+        )
+        .unwrap_err()
+        .contains("超时"));
     }
 
     #[test]

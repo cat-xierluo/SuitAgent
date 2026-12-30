@@ -580,7 +580,10 @@ pub(super) fn dispatch(
             confirm(&p)?;
             let v = current(&db(root)?, &p, false)?;
             let output = if op == "connection.test" {
-                harness::OutputProtocol::requested(&p, v.harness() && v.harness_id == "codex")?
+                harness::OutputProtocol::requested(
+                    &p,
+                    v.harness().then_some(v.harness_id.as_str()),
+                )?
             } else {
                 harness::OutputProtocol::Text
             };
