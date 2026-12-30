@@ -920,6 +920,47 @@ fn register(c: &Connection, op: &str, p: &Value, intent: &str, m: &Matter, h: &s
     serde_json::to_value(m).map_err(err)
 }
 
+/// Inspect an existing matter without initializing, remembering or recovering any
+/// ledger state. The caller must hold the same workspace gate as execute.
+pub fn inspect_matter(root: &Path, id: &str) -> R<Value> {
+    use std::io::Read;
+    let path = root.join("ledger.sqlite");
+    if !safe_metadata(&path)?.is_some_and(|m| m.is_file()) {
+        return Err("暂无可核对的台账".into());
+    }
+    // A read-only SQLite connection can still require WAL sidecars. The
+    // existing ledger uses rollback journaling; refuse uncertain states.
+    for name in [
+        "ledger.sqlite-wal",
+        "ledger.sqlite-shm",
+        "ledger.sqlite-journal",
+    ] {
+        if safe_metadata(&root.join(name))?.is_some() {
+            return Err("台账存在未确认辅助文件，请先核对".into());
+        }
+    }
+    let mut header = [0u8; 20];
+    fs::File::open(&path)
+        .and_then(|mut f| f.read_exact(&mut header))
+        .map_err(err)?;
+    if &header[..16] != b"SQLite format 3\0" || header[18] != 1 || header[19] != 1 {
+        return Err("台账格式或日志模式不可核验".into());
+    }
+    let c = Connection::open_with_flags(
+        path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(err)?;
+    let tx = c.unchecked_transaction().map_err(err)?;
+    let (m, h) = lookup(&tx, id)?;
+    rebind::require_files(&tx, &m, &h)?;
+    let m = view_pending(&tx, m, &h);
+    if !m.writable || m.status == "archived" {
+        return Err("台账、目录或待确认请求不可核验".into());
+    }
+    serde_json::to_value(m).map_err(err)
+}
+
 /// Execute one serialized operation. The caller must serialize writers for the workspace.
 pub fn execute(root: &Path, op: &str, p: &Value) -> R<Value> {
     if !p.is_object() {
