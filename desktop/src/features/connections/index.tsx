@@ -1014,6 +1014,7 @@ export default function ConnectionsPage({
           execute={execute}
           active={active}
           profiles={data?.profiles ?? []}
+          profileLoadVersion={appliedLoadVersion.current}
           blocked={profileUnsaved || busy || !!form}
           onDirty={setRouteDirty}
         />
