@@ -1,4 +1,9 @@
 {
+  "历史接入说明待核": ["connection not verified", "接続先は未確認"],
+  "同标记第 {number} 项（仅当前集合）": [
+    "Same-marker item {number} (current set only)",
+    "同一識別の項目 {number}（現在の集合のみ）"
+  ],
   "已保存接入": ["Saved connection", "保存済みの接続"],
   "{name} · 接入 {number}": ["{name} · Connection {number}", "{name} · 接続 {number}"],
   "{action} · {name}": ["{action} · {name}", "{action} · {name}"],
