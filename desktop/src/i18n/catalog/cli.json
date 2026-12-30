@@ -43,21 +43,21 @@
     "Evidence of acceptance, actual edits, exports and run metadata, with each status and revision.",
     "採用、実際の原稿修正、出力および実行メタデータの証拠。それぞれのステータスとリビジョンを含みます。"
   ],
-  "仅本人。采用与改稿核对原案与历史回执；运行元数据不证明外部交付。旧导出无持久任务回执，明确未登记。runs 每页最多50项，可用 nextBeforeRevision 继续。不会重放写入或发起请求。": [
-    "Workspace owner only. Acceptance and edits are checked against the original case and historical receipts. Run metadata does not prove external delivery. Legacy exports have no persistent task receipt and are explicitly unrecorded. runs contains up to 50 entries per page; continue with nextBeforeRevision. Does not replay writes or send requests.",
-    "本人のみ利用できます。採用と原稿修正は元の案件および過去の受領記録と照合します。実行メタデータは外部への納品を証明しません。旧形式の出力には永続的なタスク受領記録がないため未登録と明示します。runs は1ページ最大50件で、nextBeforeRevision により続きへ進めます。書き込みの再実行やリクエストの送信は行いません。"
+  "仅本人。采用与改稿核对原案与历史回执；运行元数据不证明外部交付。旧导出无持久任务回执，明确未登记；带请求号的导出按任务读取登记与核验状态。runs 每页最多50项，可用 nextBeforeRevision 继续。不会重放写入或发起请求。": [
+    "Workspace owner only. Acceptance and edits are checked against the original case and historical receipts. Run metadata does not prove external delivery. Legacy exports have no persistent task receipt and are explicitly unrecorded; exports with a request ID show their recorded and verification states by task. runs contains up to 50 entries per page; continue with nextBeforeRevision. Does not replay writes or send requests.",
+    "本人のみ利用できます。採用と原稿修正は元の案件および過去の受領記録と照合します。実行メタデータは外部への納品を証明しません。旧形式の出力には永続的なタスク受領記録がないため未登録と明示します。リクエスト ID 付きの出力はタスクごとに登録状態と検証状態を確認できます。runs は1ページ最大50件で、nextBeforeRevision により続きへ進めます。書き込みの再実行やリクエストの送信は行いません。"
   ],
   "将已采用的助理结果导出为文书": [
     "Export an accepted assistant result as a document",
     "採用済みのアシスタント結果を文書に出力"
   ],
-  "新建 DOCX 的 path、sha256 与 size。": [
-    "The new DOCX path, sha256 and size.",
-    "新規 DOCX の path、sha256、size。"
+  "新建 DOCX 的 path、sha256 与 size；登记模式另返回持久意图及核验状态。": [
+    "The new DOCX path, sha256 and size; recorded mode also returns durable intent and verification status.",
+    "新規 DOCX の path、sha256、size。登録モードでは永続化された意図と検証状態も返します。"
   ],
-  "path 为案卷内新文件的相对路径。任务须已采用并通过案情、来源与回执核验，拒绝覆盖已有文件。仅工作区本人可用。": [
-    "path is a relative path for a new file in the case file. The task must be accepted and pass case, source and receipt checks. Existing files cannot be overwritten. Workspace owner only.",
-    "path は案件ファイル内の新規ファイルの相対パスです。タスクは採用済みで、案件・出典・受領記録の検証に合格している必要があります。既存ファイルの上書きは拒否されます。ワークスペース本人のみ利用できます。"
+  "path 为案卷内新文件的相对路径。任务须已采用并通过案情、来源与回执核验，拒绝覆盖已有文件。提供 requestId 须本人 confirmed=true；同号重试只核对历史，待核绝不重建。未提供请求号沿用旧行为，不登记。仅工作区本人可用。": [
+    "path is a relative path for a new file in the case file. The task must be accepted and pass case, source and receipt checks. Existing files cannot be overwritten. A requestId requires the owner to pass confirmed=true. Retrying the same ID checks history only, never recreating an uncertain file. Without a request ID, legacy behavior is unchanged and no receipt is recorded. Workspace owner only.",
+    "path は案件ファイル内の新規ファイルの相対パスです。タスクは採用済みで、案件・出典・受領記録の検証に合格している必要があります。既存ファイルの上書きは拒否されます。requestId を指定する場合は本人の confirmed=true が必要です。同じ ID の再試行は履歴確認のみで、要確認のファイルは再作成しません。リクエスト ID なしでは旧動作を維持し、受領記録を登録しません。ワークスペース本人のみ利用できます。"
   ],
   "调用本机模型生成助理结果": [
     "Generate an assistant result with a local model",

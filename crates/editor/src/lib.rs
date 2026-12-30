@@ -746,6 +746,98 @@ fn write_new(root: &CaseRoot, rel: &Path, bytes: &[u8]) -> Result<(), String> {
         .map_err(|e| format!("{} 已写入，目录同步失败，需核对。{e}", rel.display()))?;
     Ok(())
 }
+/// Normalized relative path for a task-bound export intent.
+pub fn export_path(raw: &str) -> Result<String, String> {
+    rel_string(&relative(raw)?.components().collect::<PathBuf>())
+}
+
+// In addition to the platform file index, retain change/creation timestamps.
+// An index may be reused after deletion. Conservative false negatives are
+// intentional: an independently touched file is no longer the same evidence.
+fn export_identity(file: &File) -> Result<Value, String> {
+    let m = file.metadata().map_err(err)?;
+    if !m.is_file() {
+        return Err("导出不是普通文件".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if m.nlink() != 1 {
+            return Err("导出身份不唯一".into());
+        }
+        Ok(
+            json!({"fileId":file_identity(file)?,"size":m.len(),"change":[m.ctime(),m.ctime_nsec()],"modified":[m.mtime(),m.mtime_nsec()]}),
+        )
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        let (_, links) = windows_identity(file)?;
+        if links != 1 {
+            return Err("导出身份不唯一".into());
+        }
+        Ok(
+            json!({"fileId":file_identity(file)?,"size":m.len(),"created":m.creation_time(),"modified":m.last_write_time()}),
+        )
+    }
+    #[cfg(not(any(unix, windows)))]
+    Err("此系统不支持导出身份核验".into())
+}
+
+fn export_snapshot(root: &CaseRoot, rel: &Path) -> Result<Value, String> {
+    // Keep the identity pin open across the byte read; check both identities
+    // and metadata before and after that read and against the current path.
+    let file = open_read(root, rel)?;
+    let identity = export_identity(&file)?;
+    let (bytes, file_id) = read_snapshot(root, rel)?;
+    if identity["fileId"] != file_id
+        || identity != export_identity(&file)?
+        || identity != export_identity(&open_read(root, rel)?)?
+        || identity["size"] != bytes.len()
+    {
+        return Err("导出身份或内容发生变化".into());
+    }
+    Ok(
+        json!({"path":rel_string(rel)?,"sha256":hash(&bytes),"size":bytes.len(),"identity":identity}),
+    )
+}
+
+/// Creates once using the exclusive creation handle, never inferring the
+/// identity from a pre-existing path. This is not a public RPC.
+pub fn create_bound_export(
+    matter: &Value,
+    id: &str,
+    path: &str,
+    bytes: &[u8],
+) -> Result<Value, String> {
+    let root = case_root(matter, &json!({"id":id}), true)?;
+    let rel = relative(path)?;
+    valid_docx(bytes)?;
+    let mut file = create_file(&root, &rel)?;
+    file.write_all(bytes)
+        .and_then(|_| file.sync_all())
+        .map_err(err)?;
+    sync_parent(&root, &rel)?;
+    let identity = export_identity(&file)?;
+    let observed = export_snapshot(&root, &rel)?;
+    if observed["identity"] != identity
+        || observed["sha256"] != hash(bytes)
+        || observed["size"] != bytes.len()
+    {
+        return Err("导出身份或内容无法确认，请人工核对".into());
+    }
+    Ok(observed)
+}
+
+/// Read-only verification of an already stored bound-export receipt.
+pub fn verify_bound_export(matter: &Value, id: &str, path: &str, saved: &Value) -> bool {
+    let observed = (|| {
+        let root = case_root(matter, &json!({"id":id}), false)?;
+        export_snapshot(&root, &relative(path)?)
+    })();
+    observed.is_ok_and(|v| v == *saved)
+}
+
 // Publish only after the temporary file's bytes have reached the filesystem. The
 // source and destination are siblings; linkat never follows either final symlink.
 #[cfg(unix)]

@@ -63,7 +63,7 @@ fn matching_record<'a>(
     Some(record)
 }
 
-fn adoption(c: &Connection, root: &Path, m: &Value, t: &Value) -> Reply {
+pub(super) fn adoption(c: &Connection, root: &Path, m: &Value, t: &Value) -> Reply {
     let request = format!("agent-accept-{}", field(t, "taskId")?);
     let receipt = match persisted_receipt(root, &request) {
         Ok(Some(r)) => r,
@@ -280,7 +280,7 @@ pub(super) fn read(root: &Path, p: &Value) -> Reply {
         "taskStatus":t["status"],
         "adoption":adopted,
         "correction":corrected,
-        "exports":{"status":"unrecorded","items":[]},
+        "exports":super::exports::read(&c,&m,&t,&adopted)?,
         "runs":{"items":runs,"nextBeforeRevision":next}
     }))
 }
