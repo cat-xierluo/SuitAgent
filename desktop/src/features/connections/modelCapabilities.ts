@@ -18,18 +18,54 @@ const modelId = (id: unknown): id is string =>
   !id.startsWith('sk-') &&
   !id.startsWith('AIza')
 
-const flags = new Set(['supportsImageInput', 'supportsVideoInput', 'supportsReasoning'])
+const kimiFlags = new Set(['supportsImageInput', 'supportsVideoInput', 'supportsReasoning'])
+const positiveInteger = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 
-// Only the explicitly documented standard Kimi directory has this field.
+// Only explicitly documented standard directories have these fields.
+function scope(profile: Fields) {
+  if (profile.kind !== 'api') return undefined
+  if (profile.protocol === 'chat' && profile.baseUrl === 'https://api.moonshot.cn/v1') return 'kimi'
+  if (profile.protocol === 'gemini' && profile.baseUrl === 'https://generativelanguage.googleapis.com/v1beta')
+    return 'gemini'
+}
+
+// The kernel emits deduplicated, sorted names and only attaches these declarations
+// to selectable generateContent models. This is not a capability check for the app.
+function validGenerationMethods(value: unknown) {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= 64 &&
+    value.includes('generateContent') &&
+    value.every(
+      (method, index) =>
+        typeof method === 'string' &&
+        /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(method) &&
+        (index === 0 || value[index - 1] < method),
+    )
+  )
+}
+
+function validField(provider: 'kimi' | 'gemini', key: string, value: unknown) {
+  if (provider === 'kimi') {
+    return key === 'contextWindow' ? positiveInteger(value) : kimiFlags.has(key) && typeof value === 'boolean'
+  }
+  if (key === 'inputTokenLimit' || key === 'outputTokenLimit') return positiveInteger(value)
+  if (key === 'supportsThinking') return typeof value === 'boolean'
+  return key === 'generationMethods' && validGenerationMethods(value)
+}
+
 export function validCapabilities(profile: Fields, metadata: unknown) {
   if (metadata === undefined) return true
+  const provider = scope(profile)
   if (
-    profile.kind !== 'api' ||
-    profile.protocol !== 'chat' ||
-    profile.baseUrl !== 'https://api.moonshot.cn/v1' ||
+    !provider ||
     !Array.isArray(profile.models) ||
     profile.models.length > 3000 ||
-    !profile.models.every(modelId) ||
+    !profile.models.every(
+      (id) => modelId(id) && (provider !== 'gemini' || (!id.includes('/') && !id.includes(':'))),
+    ) ||
     new Set(profile.models).size !== profile.models.length ||
     !record(metadata)
   )
@@ -42,16 +78,19 @@ export function validCapabilities(profile: Fields, metadata: unknown) {
     entries.every(([id, entry]) => {
       if (!ids.has(id) || !record(entry)) return false
       const fields = Object.entries(entry)
-      return (
-        fields.length > 0 &&
-        fields.every(([key, value]) =>
-          key === 'contextWindow'
-            ? typeof value === 'number' && Number.isSafeInteger(value) && value > 0
-            : flags.has(key) && typeof value === 'boolean',
-        )
-      )
+      return fields.length > 0 && fields.every(([key, value]) => validField(provider, key, value))
     })
   )
+}
+
+function sameField(actual: unknown, expected: unknown) {
+  if (Array.isArray(expected))
+    return (
+      Array.isArray(actual) &&
+      actual.length === expected.length &&
+      expected.every((method, index) => actual[index] === method)
+    )
+  return actual === expected
 }
 
 export function sameCapabilities(value: unknown, expected: unknown) {
@@ -66,7 +105,7 @@ export function sameCapabilities(value: unknown, expected: unknown) {
       const fields = Object.entries(declaration)
       return (
         Object.keys(actual).length === fields.length &&
-        fields.every(([key, field]) => own(actual, key) && actual[key] === field)
+        fields.every(([key, field]) => own(actual, key) && sameField(actual[key], field))
       )
     })
   )

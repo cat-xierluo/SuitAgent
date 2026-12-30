@@ -12,5 +12,18 @@
   "未列出的能力未知；不代表当前可调用、套餐权限或本应用支持。": [
     "Unlisted capabilities are unknown; not current callability, plan access or app support.",
     "未記載の能力は不明です。現在の呼出可否、プラン権限、本アプリの対応を示すものではありません。"
+  ],
+  "声明输入上限：{count} tokens": [
+    "Declared input limit: {count} tokens",
+    "宣言された入力上限：{count} トークン"
+  ],
+  "声明输出上限：{count} tokens": [
+    "Declared output limit: {count} tokens",
+    "宣言された出力上限：{count} トークン"
+  ],
+  "思考能力": ["Thinking capability", "思考能力"],
+  "声明方法：{methods}（不代表本应用支持这些方法）": [
+    "Declared methods: {methods} (not methods supported by this app)",
+    "宣言されたメソッド：{methods}（本アプリの対応メソッドを示すものではありません）"
   ]
 }

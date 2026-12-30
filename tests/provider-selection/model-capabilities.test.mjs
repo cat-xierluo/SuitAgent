@@ -242,4 +242,169 @@ if (!process.env.PROVIDER_SELECTION_BUNDLE || !process.env.LINKEDOM_ENTRY) {
       }
     }
   })
+  const gemini = {
+    ...profile,
+    protocol: 'gemini',
+    preset: 'gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    modelCapabilities: {
+      'fictional-model': {
+        inputTokenLimit: 64000,
+        outputTokenLimit: 2048,
+        supportsThinking: false,
+        generationMethods: ['countTokens', 'generateContent'],
+      },
+      'other-model': { outputTokenLimit: 1024 },
+    },
+  }
+  const geminiFresh = {
+    ...gemini,
+    revision: 2,
+    modelsReadAt: fresh.modelsReadAt,
+    modelCapabilities: {
+      'fictional-model': {
+        inputTokenLimit: 128000,
+        supportsThinking: true,
+        generationMethods: ['generateContent'],
+      },
+    },
+  }
+  for (const [lang, input, output, thinking, methods, negative, separate] of [
+    [
+      'zh-CN',
+      '声明输入上限',
+      '声明输出上限',
+      '思考能力',
+      '声明方法',
+      '声明不支持',
+      '不代表本应用支持这些方法',
+    ],
+    [
+      'en-US',
+      'Declared input limit',
+      'Declared output limit',
+      'Thinking capability',
+      'Declared methods',
+      'Declared unsupported',
+      'not methods supported by this app',
+    ],
+    [
+      'ja-JP',
+      '宣言された入力上限',
+      '宣言された出力上限',
+      '思考能力',
+      '宣言されたメソッド',
+      '非対応との宣言',
+      '本アプリの対応メソッドを示すものではありません',
+    ],
+  ]) {
+    test('Gemini shows separate declared input/output limits, thinking and methods: ' + lang, async () => {
+      setLanguage(lang)
+      const root = createRoot(document.querySelector('#root'))
+      try {
+        await render(root, bridge(gemini))
+        assert(summary(), 'Gemini declaration panel missing')
+        const text = summary().textContent
+        for (const value of [
+          input,
+          output,
+          thinking,
+          methods,
+          negative,
+          separate,
+          '64000',
+          '2048',
+          'countTokens',
+          'generateContent',
+          gemini.modelsReadAt,
+        ])
+          assert(text.includes(value), value)
+        assert(!text.includes('context limit'))
+        await change(document.querySelector('.cn-model input'), 'other-model')
+        assert(summary().textContent.includes(output))
+        assert(summary().textContent.includes('1024'))
+        assert(!summary().textContent.includes(input))
+        assert(!summary().textContent.includes(thinking))
+        assert(!summary().textContent.includes(methods))
+        await change(document.querySelector('.cn-model input'), 'unknown-model')
+        assert.equal(summary(), null)
+      } finally {
+        await act(async () => root.unmount())
+      }
+    })
+  }
+
+  test('Gemini exact copied methods readback succeeds; mismatched or late retains prior declarations', async () => {
+    setLanguage('zh-CN')
+    for (const mode of ['exact', 'mismatch', 'late', 'clear', 'failure']) {
+      let observed = gemini,
+        finish,
+        read = false
+      const initial = bridge(gemini)
+      const result = mode === 'clear' ? { ...geminiFresh, modelCapabilities: undefined } : geminiFresh
+      const execute = async (op, p) => {
+        if (op === 'connection.list' && read)
+          return { profiles: [structuredClone(observed)], presets: [], secureSupported: false }
+        if (op !== 'connection.models') return initial(op, p)
+        assert.deepEqual(p, { id: gemini.id, revision: gemini.revision, confirm: true })
+        if (mode === 'failure') throw Error('synthetic failure')
+        read = true
+        observed =
+          mode === 'mismatch' ? { ...geminiFresh, modelCapabilities: gemini.modelCapabilities } : result
+        if (mode === 'late')
+          return new Promise((resolve) => {
+            finish = () => resolve(structuredClone(result))
+          })
+        return structuredClone(result)
+      }
+      const root = createRoot(document.querySelector('#root'))
+      try {
+        await render(root, execute)
+        assert(summary()?.textContent.includes('64000'))
+        await click(button('读取模型'))
+        await click(button('确认读取', document.querySelector('dialog.cn-notice[open]')))
+        if (mode === 'late') {
+          assert(finish)
+          await render(root, bridge({ ...gemini, id: 'another-profile', modelCapabilities: undefined }))
+          await act(async () => {
+            finish()
+            await tick()
+          })
+          assert.equal(summary(), null)
+        } else if (mode === 'exact') {
+          assert(summary()?.textContent.includes('128000'))
+          assert(summary()?.textContent.includes(geminiFresh.modelsReadAt))
+          assert(!summary()?.textContent.includes('countTokens'))
+        } else if (mode === 'clear') {
+          assert.equal(summary(), null)
+        } else {
+          assert(summary()?.textContent.includes('64000'))
+          assert(summary()?.textContent.includes(gemini.modelsReadAt))
+        }
+      } finally {
+        await act(async () => root.unmount())
+      }
+    }
+  })
+
+  test('Gemini declarations are not shown for unsupported scopes or invalid fields', async () => {
+    setLanguage('zh-CN')
+    for (const bad of [
+      { ...gemini, baseUrl: 'https://generativelanguage.googleapis.com/v1' },
+      { ...gemini, baseUrl: 'http://127.0.0.1:18081/v1' },
+      { ...gemini, protocol: 'chat' },
+      { ...gemini, modelsReadAt: undefined },
+      { ...gemini, modelCapabilities: { 'fictional-model': { contextWindow: 64000 } } },
+      { ...gemini, modelCapabilities: { 'fictional-model': { generationMethods: ['embedContent'] } } },
+      { ...gemini, modelCapabilities: undefined },
+    ]) {
+      const root = createRoot(document.querySelector('#root'))
+      try {
+        await render(root, bridge(bad))
+        assert.equal(summary(), null)
+      } finally {
+        await act(async () => root.unmount())
+      }
+    }
+  })
 }

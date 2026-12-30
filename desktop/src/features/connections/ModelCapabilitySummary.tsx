@@ -12,6 +12,7 @@ export function ModelCapabilitySummary({ profile, model }: { profile: Profile; m
     [t('图片输入'), declaration.supportsImageInput],
     [t('视频输入'), declaration.supportsVideoInput],
     [t('推理能力'), declaration.supportsReasoning],
+    [t('思考能力'), declaration.supportsThinking],
   ] as const
   return (
     <div className="cn-meta" data-model-capabilities>
@@ -21,6 +22,19 @@ export function ModelCapabilitySummary({ profile, model }: { profile: Profile; m
       <div>{profile.modelsReadAt} (UTC)</div>
       {declaration.contextWindow !== undefined && (
         <div>{t('声明上下文上限：{count} tokens', { count: declaration.contextWindow })}</div>
+      )}
+      {declaration.inputTokenLimit !== undefined && (
+        <div>{t('声明输入上限：{count} tokens', { count: declaration.inputTokenLimit })}</div>
+      )}
+      {declaration.outputTokenLimit !== undefined && (
+        <div>{t('声明输出上限：{count} tokens', { count: declaration.outputTokenLimit })}</div>
+      )}
+      {declaration.generationMethods !== undefined && (
+        <div>
+          {t('声明方法：{methods}（不代表本应用支持这些方法）', {
+            methods: declaration.generationMethods.join(', '),
+          })}
+        </div>
       )}
       {fields.map(([label, value]) =>
         value === undefined ? null : (

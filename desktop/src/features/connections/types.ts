@@ -6,6 +6,10 @@ export interface ModelCapabilities {
   supportsImageInput?: boolean
   supportsVideoInput?: boolean
   supportsReasoning?: boolean
+  inputTokenLimit?: number
+  outputTokenLimit?: number
+  supportsThinking?: boolean
+  generationMethods?: string[]
 }
 export interface Preset {
   id: string
