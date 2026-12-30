@@ -465,6 +465,31 @@ pub(super) fn dispatch(
         "connection.inspect" => endpoint::inspect(&p),
         "connection.discover" if p["includeRuntime"] == true => discover_with_runtime(root),
         "connection.discover" => Ok(json!({"items":harness::discover()})),
+        "connection.version" => {
+            confirm(&p)?;
+            if p.as_object().is_none_or(|fields| {
+                fields
+                    .keys()
+                    .any(|key| !["id", "revision", "confirm"].contains(&key.as_str()))
+            }) {
+                return Err("版本读取仅接受已启用接入、修订号与本人确认。".into());
+            }
+            let v = current(&db(root)?, &p, false)?;
+            if !v.harness() {
+                return Err("仅已启用的本机助理支持读取程序版本。".into());
+            }
+            drop(guard);
+            let result = harness::version::read(&v.harness_id, &v.path, &v.fingerprint);
+            let _settle = ws.gate()?;
+            if current(&db(root)?, &p, false)? != v {
+                return Err(CHANGED.into());
+            }
+            Ok(json!({
+                "profileId": v.id, "revision": v.revision, "harnessId": v.harness_id,
+                "state": result.state, "version": result.version,
+                "checkedAt": chrono::Utc::now().to_rfc3339(),
+            }))
+        }
         "connection.save" => save(root, p),
         "connection.select" => {
             let c = db(root)?;

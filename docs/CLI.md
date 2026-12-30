@@ -140,6 +140,14 @@ suitagent schema connection.save
 3. 向 `connection.preview` 传 `id, taskId, revision, connectionId, connectionRevision`，其中 `id` 属于案卷，`revision` 属于任务。检查 `destination`、`sources`、`body` 或 `stdin`。取消传 `approvalId` 给 `connection.dismiss`。
 4. 确认后把原参数、`approvalId, sourceStamp, confirm: true` 交给 `connection.generate`。网络错误不自动重试。新预览若标记 `uncertain`，先检查上次发送结果。本人明确决定再次发送才加 `acknowledgeUncertain: true`。成功的答复仍需复核。
 
+已启用的 Codex 或 Claude 可单独查询程序版本（不必试答）：
+
+```sh
+suitagent --demo connection.version '{"id":"接入ID","revision":1,"confirm":true}'
+```
+
+此操作只接受当前接入及其修订号，使用已启用程序的固定 `--version` 参数，不传案情、不请求模型、不更新软件。必须本人明确确认，因为外部程序仍有自己的权限。结果 `read` 表示读到可识别版本，不证明登录、模型能力或参数兼容；`missing` 表示未发现，`changed` 表示程序身份已变，`unavailable` 表示不能运行，`unknown` 表示无法确认（包括超时、执行失败或无法识别输出）。非 read 的 `version` 为 null。每次重新读取，不更改接入修订或试答状态。
+
 ## 岗位助理和复核
 
 以下操作只接受工作区本人身份。外部助理凭证只向受托进程开放已批准的台账字段，不能调用内置岗位、连接模型或替本人复核。桌面「Agent 首页」「助理任务」和 CLI 是同一个任务库。

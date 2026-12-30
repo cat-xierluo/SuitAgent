@@ -89,6 +89,7 @@ const LOCAL: &[&str] = &[
     "connection.select",
     "connection.models",
     "connection.test",
+    "connection.version",
     "connection.remove",
     "connection.preview",
     "connection.generate",
