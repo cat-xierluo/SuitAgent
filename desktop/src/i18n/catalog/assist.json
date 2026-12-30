@@ -1,4 +1,20 @@
 {
+  "本次记录显示新增材料，请核对下方记录。": [
+    "A new attachment is recorded; check the record below.",
+    "今回の記録に新規添付があります。以下の記録を確認してください。"
+  ],
+  "本次附加材料信息不完整，请核对。": [
+    "This attachment information is incomplete; please check.",
+    "今回の添付情報が不完全です。確認してください。"
+  ],
+  "本次记录未显示新增材料。": [
+    "No new attachment is recorded for this task.",
+    "今回の記録に新規添付はありません。"
+  ],
+  "接力可能继承材料；请在可用时通过预览核对。": [
+    "A handoff may inherit materials; check the preview when available.",
+    "引き継ぎで資料を引き継ぐ可能性があります。可能な場合はプレビューで確認してください。"
+  ],
   "案件标识 {case} · 任务标识 {task}": ["Case marker {case} · Task marker {task}", "案件識別 {case} · タスク識別 {task}"],
   "无法可靠区分，请回原案核对。": ["Cannot distinguish reliably; return to the original case to check.", "確実に区別できません。元の案件に戻って確認してください。"],
   "按案交给固定岗位，结果由你复核后登记。": [
