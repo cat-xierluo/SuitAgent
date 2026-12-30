@@ -14,6 +14,11 @@ export interface Detected {
   canRun: boolean
   detail: string
 }
+export interface RuntimeIdentity {
+  profileId: string
+  revision: number
+  state: 'matched' | 'missing' | 'changed' | 'unavailable' | 'unknown'
+}
 export interface Profile {
   id: string
   revision: number

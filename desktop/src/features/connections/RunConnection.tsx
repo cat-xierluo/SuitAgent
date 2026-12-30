@@ -1,11 +1,12 @@
 import { t } from '../../i18n'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowUpRight, FileCheck2, LockKeyhole, Settings2 } from '../../icons'
 import type { Execute, Matter } from '../../types'
 import { errorText } from '../../model'
 import type { Task } from '../agents'
 import { selectable, usable, type ConnectionOptions, type Routes } from './types'
 import { ModelPicker } from './ModelPicker'
+import { restoreFocus } from './restoreFocus'
 import './send.css'
 
 type Props = ConnectionOptions & {
@@ -47,18 +48,25 @@ export function Sheet({
   busy,
   children,
   className = '',
+  returnFocus,
+  fallbackFocus,
 }: {
   label: string
   onCancel: () => void
   busy: boolean
   children: ReactNode
   className?: string
+  returnFocus?: RefObject<HTMLElement | null>
+  fallbackFocus?: RefObject<HTMLElement | null>
 }) {
   const node = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = node.current!
     el.showModal()
-    return () => el.close()
+    return () => {
+      el.close()
+      if (returnFocus) queueMicrotask(() => restoreFocus(returnFocus.current, fallbackFocus?.current ?? null))
+    }
   }, [])
   return (
     <dialog
