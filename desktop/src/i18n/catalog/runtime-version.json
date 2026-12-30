@@ -1,0 +1,96 @@
+{
+  "本机程序版本": ["Local CLI version", "ローカル CLI バージョン"],
+  "该工具尚不支持版本核对。": [
+    "Version checking is not supported for this tool.",
+    "このツールはまだバージョンの確認に対応していません。"
+  ],
+  "确认查询官方参考版本": ["Confirm official reference lookup", "公式参考版の照会を確認"],
+  "确认读取本机版本": ["Confirm local version read", "ローカル版の読み取りを確認"],
+  "正在核对版本…": ["Checking version…", "バージョンを確認中…"],
+  "版本读取结果无法确认，请重新核对；不会自动重试。": [
+    "The version read could not be confirmed. Check again; it will not retry automatically.",
+    "バージョンの読み取り結果を確認できません。再確認してください。自動で再試行しません。"
+  ],
+  "上次版本观察已失效，请重新读取。": [
+    "The previous version observation is stale. Read it again.",
+    "前回のバージョン確認結果は失効しました。もう一度読み取ってください。"
+  ],
+  "本机版本：{version}": ["Installed version: {version}", "ローカル版：{version}"],
+  "当前程序版本无法确认。": [
+    "The current program version could not be confirmed.",
+    "現在のプログラムのバージョンを確認できません。"
+  ],
+  "读取期间程序身份或版本已变化，请刷新检测。": [
+    "The program identity or version changed during the read. Refresh detection.",
+    "読み取り中にプログラムの識別情報またはバージョンが変更されました。検出を更新してください。"
+  ],
+  "本次未发现原程序，请刷新检测。": [
+    "The original program was not found. Refresh detection.",
+    "元のプログラムが見つかりませんでした。検出を更新してください。"
+  ],
+  "该程序当前不可读取，请刷新检测。": [
+    "This program cannot currently be read. Refresh detection.",
+    "現在このプログラムを読み取れません。検出を更新してください。"
+  ],
+  "尚未读取本机版本。": ["Local version not yet read.", "ローカル版はまだ読み取られていません。"],
+  "观察时间：{time}": ["Observed at: {time}", "確認時刻：{time}"],
+  "安装布局提示：Codex 独立安装外观，未认证。": [
+    "Layout hint: resembles a Codex standalone installation; not verified.",
+    "配置のヒント：Codex のスタンドアロンインストールに似ていますが、未検証です。"
+  ],
+  "安装布局提示：Claude 原生安装外观，未认证。": [
+    "Layout hint: resembles a Claude native installation; not verified.",
+    "配置のヒント：Claude のネイティブインストールに似ていますが、未検証です。"
+  ],
+  "安装来源未确认。": ["Installation source unverified.", "インストール元は未確認です。"],
+  "官方 latest 参考（非安装渠道）：{version}": [
+    "Official latest reference (not installation channel): {version}",
+    "公式 latest 参考版（インストール経路ではありません）：{version}"
+  ],
+  "官方上游参考版本较高，仅供比对。": [
+    "The official reference version is higher, for comparison only.",
+    "公式の参考版の方が新しいですが、比較用に限ります。"
+  ],
+  "官方参考版本未能确认。": [
+    "The official reference version could not be confirmed.",
+    "公式参考版を確認できませんでした。"
+  ],
+  "版本可读不证明登录或模型可用；上游参考不证明本机可升级，不会安装、更新或切换渠道。": [
+    "A readable version does not prove sign-in or model availability. The upstream reference does not prove this installation is upgradable; no install, update or channel change occurs.",
+    "バージョンを読み取れてもログイン済みやモデルの利用可能性は保証しません。上流の参考版はこの環境で更新できる証明ではなく、インストール、更新、経路変更は行いません。"
+  ],
+  "读取本机版本": ["Read local version", "ローカル版を読み取る"],
+  "查询官方参考": ["Check official reference", "公式参考版を照会"],
+  "将读取已启用程序版本，并查询固定厂商 latest 参考。不上传本机路径、版本、案情或凭据，不下载或安装软件。外部程序仍有独立权限。": [
+    "Read the enabled program version and query the fixed vendor latest reference. No local path, version, case data or credentials are uploaded; no software is downloaded or installed. The external program retains its own permissions.",
+    "有効なプログラムのバージョンを読み取り、固定された提供元の latest 参考版を照会します。ローカルパス、バージョン、案件情報、認証情報は送信せず、ソフトウェアのダウンロードやインストールは行いません。外部プログラムは独自の権限を持ちます。"
+  ],
+  "将对已启用程序读取版本，不传案情、不查询官方参考、不更新。外部程序仍有独立权限。": [
+    "Read the enabled program version without case data, an official lookup or updating. The external program retains its own permissions.",
+    "有効なプログラムのバージョンを読み取ります。案件情報の送信、公式参考版の照会、更新は行いません。外部プログラムは独自の権限を持ちます。"
+  ],
+  "读取已启用的本机助理程序版本": [
+    "Read the enabled local assistant program version",
+    "有効なローカルアシスタントのプログラム版を読み取る"
+  ],
+  "含 profileId、revision、harnessId、state、version（未读取时为 null）与 checkedAt。state 为 read、missing、changed、unavailable 或 unknown。": [
+    "Includes profileId, revision, harnessId, state, version (null if unread) and checkedAt. State is read, missing, changed, unavailable or unknown.",
+    "profileId、revision、harnessId、state、version（未読の場合は null）、checkedAt を含みます。state は read、missing、changed、unavailable、unknown のいずれかです。"
+  ],
+  "仅本人确认后，对已启用且身份匹配的 Codex 或 Claude 固定运行 --version；不传案情，SuitAgent 不读取登录凭据、不请求模型或更新。版本可读不等同于模型可用；不支持的输出、超时或执行失败返回 unknown。外部程序拥有独立权限。": [
+    "Only after personal confirmation, run fixed --version for an enabled, identity-matched Codex or Claude. No case data, sign-in credential reads by SuitAgent, model requests or updates. A readable version does not prove model availability. Unsupported output, timeout or execution failure returns unknown. The external program has independent permissions.",
+    "本人の確認後にのみ、有効かつ識別が一致する Codex または Claude で固定の --version を実行します。案件情報の送信、SuitAgent によるログイン認証情報の読み取り、モデル要求、更新は行いません。バージョンを読み取れてもモデルの利用可能性は保証しません。未対応の出力、タイムアウト、実行失敗は unknown を返します。外部プログラムは独自の権限を持ちます。"
+  ],
+  "核对已启用本机助理与官方参考版本": [
+    "Compare the enabled local assistant with the official reference version",
+    "有効なローカルアシスタントと公式参考版を比較する"
+  ],
+  "含 profileId、revision、harnessId、state、current、sourceHint、sourceVerified、managedUpdate、referenceChannel、referenceSource、officialReferenceVersion、checkedAt。": [
+    "Includes profileId, revision, harnessId, state, current, sourceHint, sourceVerified, managedUpdate, referenceChannel, referenceSource, officialReferenceVersion and checkedAt.",
+    "profileId、revision、harnessId、state、current、sourceHint、sourceVerified、managedUpdate、referenceChannel、referenceSource、officialReferenceVersion、checkedAt を含みます。"
+  ],
+  "默认只读取已启用程序版本；checkLatest=true 才查询固定厂商 latest 参考。state 为 notRequested、referenceHigher、referenceEqual、referenceLower、missing、changed、unavailable 或 unknown。来源提示不等于安装渠道验证；managedUpdate=false。上游参考版本不证明该安装可升级，不自动更新、不请求模型。外部程序有独立权限。": [
+    "By default, read only the enabled program version; checkLatest=true queries the fixed vendor latest reference. State is notRequested, referenceHigher, referenceEqual, referenceLower, missing, changed, unavailable or unknown. Source hints do not verify the installation channel; managedUpdate=false. The upstream reference does not prove this installation can be upgraded; no auto-update or model request. External programs retain independent permissions.",
+    "既定では有効なプログラムのバージョンだけを読み取り、checkLatest=true の場合のみ固定された提供元 latest の参考版を照会します。state は notRequested、referenceHigher、referenceEqual、referenceLower、missing、changed、unavailable、unknown のいずれかです。出所のヒントはインストール経路を検証するものではなく、managedUpdate=false です。上流の参考版はこの環境で更新できる証明ではありません。自動更新やモデル要求は行わず、外部プログラムは独自の権限を持ちます。"
+  ]
+}
