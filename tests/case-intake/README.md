@@ -1,0 +1,7 @@
+# Offline case intake check
+
+Run in an isolated source copy with the locked public Node dependencies available locally. Set `HOME` and `TMPDIR` to a private empty directory, `CASE_INTAKE_CLI` to the independently verified matching CLI, `CASE_INTAKE_LINKEDOM` to a local LinkeDOM ESM entry, and `CASE_INTAKE_BUNDLE` to an absolute path inside the isolated source copy. Do not point these variables at a real user workspace.
+
+From the source-copy root run `node tests/case-intake/build-intake.mjs` and then `node tests/case-intake/intake.test.mjs`. The bundle uses a simulated picker, scope and locale; the test executes a real CLI only against fictional cases and a fresh temporary workspace. This does not exercise the native picker, Tauri IPC, actual scope guard, real UI focus, app restart, or installed product. The fixture directory is retained beneath `TMPDIR` for inspection.
+
+For the actual Catalog and WorkspaceScope composition, run `node tests/case-intake/build-catalog.mjs` and then `node tests/case-intake/actual-catalog.test.mjs` with the same variables. This bundle substitutes only the native picker, IPC and CSS; it exercises the production React components and scope wrapper against two fictional CLI workspaces. The native bridge is simulated, not the Tauri runtime. A held request may still write after the user ends review; the UI warns about this, rechecks the case and never resends automatically. Old replies cannot clear the pending state of a newer attempt.
