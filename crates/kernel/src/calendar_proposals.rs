@@ -252,7 +252,188 @@ fn prior(tx: &Transaction<'_>, request: &str, fingerprint: &str) -> Result<Optio
         None => Ok(None),
     }
 }
+// Never route this preview through the ordinary ledger query: those
+// queries may recover an interrupted formal write.
+fn decision_preview(root: &Path, p: &Value) -> Reply {
+    keys(
+        p,
+        &[
+            "id",
+            "proposalId",
+            "revision",
+            "action",
+            "targetEventId",
+            "targetRevision",
+        ],
+    )?;
+    let id = field(p, "id")?;
+    let key = proposal_id(p)?;
+    // Prevent sidecar creation or journal recovery before opening the draft DB.
+    let path = root.join(STORE);
+    if path.is_symlink() || !path.is_file() {
+        return Err("尚无可核验的待核庭期库".into());
+    }
+    for suffix in ["-wal", "-shm", "-journal"] {
+        match std::fs::symlink_metadata(root.join(format!("{STORE}{suffix}"))) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            _ => return Err("待核庭期库存在未确认辅助文件".into()),
+        }
+    }
+    let mut header = [0u8; 20];
+    use std::io::Read;
+    std::fs::File::open(&path)
+        .and_then(|mut f| f.read_exact(&mut header))
+        .map_err(error)?;
+    if &header[..16] != b"SQLite format 3\0" || header[18] != 1 || header[19] != 1 {
+        return Err("待核庭期库格式或日志模式不可核验".into());
+    }
+    let db = open(root, false)?.ok_or("尚无待核庭期")?;
+    let row = fetch(&db, id, key)?;
+    if row["status"] != "pending" || row["revision"] != revision(p)? {
+        return Err("待核庭期已变化或撤回，请重新核对".into());
+    }
+    let action = field(p, "action")?;
+    let targeted = matches!(action, "reschedule" | "cancel");
+    let dates = matches!(action, "register" | "reschedule" | "separate");
+    if !targeted && !matches!(action, "register" | "separate" | "dismiss" | "defer") {
+        return Err("未知决定类型".into());
+    }
+    if !targeted && (p.get("targetEventId").is_some() || p.get("targetRevision").is_some()) {
+        return Err("此决定不得选择正式日程".into());
+    }
+    let m = suitagent_ledger::inspect_matter(root, id)?;
+    let v = &row["preview"];
+    let mut signed = v.clone();
+    signed
+        .as_object_mut()
+        .ok_or("原预览不可核验")?
+        .remove("stamp");
+    if v["stamp"] != stamp(&signed)
+        || v["id"] != id
+        || v["kind"] != "庭审"
+        || v["matterRevision"] != m["revision"]
+        || !branch_exists(&m, &v["branchId"])
+    {
+        return Err("原提议、原案或程序已变化，请重新预览核对".into());
+    }
+    let events = formal(&m, &v["branchId"]);
+    if v["formalHearings"] != json!(events) {
+        return Err("原正式庭期已变化，请重新预览核对".into());
+    }
+    let source = &v["source"];
+    match source["kind"].as_str() {
+        Some("manual") => {
+            bounded(source, "note", 4096)?;
+        }
+        Some("file") => {
+            let path = field(source, "path")?;
+            let version = field(source, "version")?;
+            let excerpt = suitagent_reader::execute(
+                root,
+                &m,
+                "file.excerpt",
+                &json!({"id":id,"path":path,"version":version,"page":source["page"]}),
+            )?;
+            if excerpt["version"] != version
+                || excerpt["page"] != source["page"]
+                || source["excerptStamp"] != stamp(&excerpt["text"])
+                || excerpt["text"].as_str().is_none_or(|s| {
+                    !s.contains(
+                        source["quote"]
+                            .as_str()
+                            .filter(|q| !q.is_empty())
+                            .unwrap_or("\0"),
+                    )
+                })
+            {
+                return Err("原通知版本或引文已变化，请重新核对".into());
+            }
+        }
+        _ => return Err("原依据不可核验".into()),
+    };
+    let target = if targeted {
+        let target_id = field(p, "targetEventId")?;
+        let target_rev = p["targetRevision"]
+            .as_u64()
+            .filter(|r| *r > 0 && *r <= MAX_REVISION)
+            .ok_or("须明确目标及当前正式日程修订")?;
+        if !v["eventId"].is_null() && v["eventId"] != target_id {
+            return Err("提议与所选正式庭期绑定不一致".into());
+        }
+        let target = events
+            .iter()
+            .find(|e| e["id"] == target_id && e["revision"] == target_rev)
+            .ok_or("目标不属于此案此程序庭审，或修订已变化")?;
+        Some(target)
+    } else {
+        None
+    };
+    let start = v["start"].as_str();
+    let end = v["end"].as_str();
+    let mut matches = Vec::new();
+    let mut conflicts = 0usize;
+    for event in &events {
+        let same_start = start.is_some_and(|s| event["start"] == s);
+        let overlap = matches!((start,end,event["start"].as_str(),event["end"].as_str()),
+            (Some(a),Some(b),Some(c),Some(d)) if a < d && c < b);
+        let is_target = target.is_some_and(|t| t["id"] == event["id"]);
+        if (same_start || overlap) && !is_target {
+            conflicts += 1;
+        }
+        matches.push(
+            json!({"event":event,"boundTarget":v["eventId"] == event["id"],
+            "selectedTarget":is_target, "sameStart":same_start,"overlap":overlap,
+            "sameTitle":event["title"] == v["title"],
+            "locationComparison":"unavailable", "notificationComparison":"unavailable"}),
+        );
+    }
+    let mut blockers = vec![
+        "formal-decision-not-implemented",
+        "workspace-refresh-not-verified",
+    ];
+    if dates {
+        if start.is_none() || end.is_none() {
+            blockers.push("explicit-dates-required");
+        }
+        if action == "register" && !v["eventId"].is_null() {
+            blockers.push("bound-original-requires-review");
+        }
+        if action == "register" && conflicts > 0 {
+            blockers.push("possible-duplicate-requires-explicit-separate-or-reschedule");
+        }
+        if action == "register" && !events.is_empty() {
+            blockers.push("existing-hearings-require-review");
+        }
+        if action == "reschedule" && conflicts > 0 {
+            blockers.push("other-hearing-time-conflict");
+        }
+        if action == "separate" && conflicts > 0 {
+            blockers.push("separate-hearing-time-conflict");
+        }
+    }
+    if targeted {
+        blockers.push("two-notification-history-not-available");
+    }
+    let after = if dates {
+        json!({"id":target.map(|t| &t["id"]),"branchId":v["branchId"],
+        "kind":"庭审","title":v["title"],"start":v["start"],"end":v["end"],
+        "notes":target.map(|t| &t["notes"]),"remindAt":target.map(|t| &t["remindAt"])})
+    } else {
+        Value::Null
+    };
+    let mut out = json!({"id":id,"proposalId":key,"revision":row["revision"],"matterRevision":m["revision"],
+        "action":action,"previewOnly":true,"canApply":false,"proposalStamp":v["stamp"],
+        "source":source,"priorProposal":v["priorProposal"],"missing":v["missing"],
+        "before":target,"after":after,"possibleTargets":matches,"blockers":blockers,
+        "location":null,"sourceHistoryComplete":false});
+    out["stamp"] = json!(stamp(&out));
+    Ok(out)
+}
+
 pub(crate) fn execute(root: &Path, op: &str, p: &Value) -> Reply {
+    if op == "calendar.proposal.decision.preview" {
+        return decision_preview(root, p);
+    }
     let mut allowed = INPUTS.to_vec();
     match op {
         "calendar.proposal.preview" => allowed.extend(["proposalId", "revision"]),

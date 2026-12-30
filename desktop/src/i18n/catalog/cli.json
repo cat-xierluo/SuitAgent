@@ -223,6 +223,15 @@
     "An array of event objects sorted by start time.",
     "開始時刻順に並べた予定オブジェクトの配列。"
   ],
+  "核对待核庭期的拟定决定": ["Preview a proposed hearing decision", "確認待ち期日の判断案をプレビュー"],
+  "原正式值、拟改值、同程序可能目标、冲突与限制；previewOnly 为 true，canApply 为 false。": [
+    "Original event, proposed values, possible targets in the same proceeding, conflicts and limitations; previewOnly is true and canApply is false.",
+    "元の正式値、変更案、同じ手続の候補、競合と制限。previewOnly は true、canApply は false です。"
+  ],
+  "action 为 register、reschedule、separate、cancel、dismiss 或 defer。改期和取消须明确目标 ID 及修订；未知日期留空，不自动合并、推算或执行。本人专用，正式决定尚未接通。": [
+    "action is register, reschedule, separate, cancel, dismiss or defer. Rescheduling and cancelling require an explicit target ID and revision; leave unknown dates blank. Never merges, calculates or applies automatically. Owner only; formal decisions are not connected yet.",
+    "action は register、reschedule、separate、cancel、dismiss、defer のいずれかです。変更・取消は対象 ID とリビジョンの明示が必要です。不明な日時は空欄にし、自動統合・計算・実行を行いません。本人専用で、正式判断は未接続です。"
+  ],
   "预览一项待核庭期提议": ["Preview a pending hearing proposal", "確認待ち期日の提案をプレビュー"],
   "包含依据、日期缺项、原正式庭期、原提议和确认摘要 stamp。": [
     "Source, missing dates, original official hearing, prior proposal and confirmation stamp.",

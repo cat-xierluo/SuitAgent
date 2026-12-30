@@ -1,7 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  writeFileSync,
+  symlinkSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { client } from './support.mjs'
 
@@ -265,4 +274,214 @@ test('两个 CLI 进程重放同一请求只存一次，并发修改只允许一
   assert.equal(req('calendar.proposal.list', { id: a.id }).pending, 1)
   assert.deepEqual(req('matter.get', { id: a.id }), a)
   assert.deepEqual(req('calendar.list'), [])
+})
+
+function snapshot(c) {
+  const root = join(c.home, 'personal')
+  const items = readdirSync(root).sort()
+  return {
+    items,
+    proposals: existsSync(db(c)) ? readFileSync(db(c)) : null,
+    ledger: readFileSync(join(root, 'ledger.sqlite')),
+    caseA: readFileSync(join(c.a.path, '案卷台账.json')),
+    caseB: readFileSync(join(c.b.path, '案卷台账.json')),
+    caseFiles: readdirSync(c.a.path).sort(),
+  }
+}
+function decide(row, action, target) {
+  return {
+    id: row.id,
+    proposalId: row.proposalId,
+    revision: row.revision,
+    action,
+    ...(target ? { targetEventId: target.id, targetRevision: target.revision } : {}),
+  }
+}
+const decisionOp = 'calendar.proposal.decision.preview'
+
+test('决定预览六动作只读：同程序目标、重叠、另场、误报、取消明确目标、不同程序与类型隔离', (t) => {
+  const c = setup(t)
+  const { req, a, b, input } = c
+  let matter = a
+  function put(branchId, kind, start, end, title = input.title) {
+    const requestId = 'fixture-event-' + matter.revision
+    matter = req('matter.event.save', {
+      id: a.id,
+      revision: matter.revision,
+      requestId,
+      event: { revision: 0, branchId, kind, start, end, title, notes: '虚构原备注' },
+    })
+    return matter.events.at(-1)
+  }
+  const target = put(input.branchId, '庭审', '2030-01-05T08:00', '2030-01-05T09:00')
+  const sibling = put(input.branchId, '庭审', '2030-01-05T09:30', '2030-01-05T10:30')
+  const preservation = put(a.branches[1].id, '庭审', '2030-01-05T09:30', '2030-01-05T10:30')
+  const deadline = put(input.branchId, '期限', '2030-01-05T09:30', '2030-01-05T10:30')
+  const empty = snapshot(c)
+  req(
+    decisionOp,
+    {
+      id: a.id,
+      proposalId: 'calendar-proposal-00000000-0000-4000-8000-000000000000',
+      revision: 1,
+      action: 'register',
+    },
+    undefined,
+    true,
+  )
+  assert.deepEqual(snapshot(c), empty)
+  const { row } = stage(
+    req,
+    { ...input, start: '2030-01-05T09:30', end: '2030-01-05T10:30' },
+    'new-candidate',
+  )
+  const { row: bound } = stage(
+    req,
+    { ...input, eventId: target.id, start: '2030-01-05T09:30', end: '2030-01-05T10:30' },
+    'bound-candidate',
+  )
+  const formal = req('calendar.list')
+  const current = req('matter.get', { id: a.id })
+  const grant = req('grant.create', { id: a.id, label: '虚构授予', scope: 'record', hours: 1 })
+  const before = snapshot(c)
+  for (const action of ['register', 'separate', 'dismiss', 'defer', 'reschedule', 'cancel']) {
+    const targeted = action === 'reschedule' || action === 'cancel'
+    const p = decide(targeted ? bound : row, action, targeted ? target : null)
+    const out = req(decisionOp, p)
+    assert.equal(out.action, action)
+    assert.equal(out.canApply, false)
+    assert.equal(out.previewOnly, true)
+    assert.equal(out.sourceHistoryComplete, false)
+    assert.equal(out.location, null)
+    assert.deepEqual(
+      out.possibleTargets.map((x) => x.event.id),
+      [target.id, sibling.id],
+    )
+    assert.equal(out.possibleTargets[1].sameStart, true)
+    assert.equal(out.possibleTargets[1].overlap, true)
+    assert.equal(out.possibleTargets[1].notificationComparison, 'unavailable')
+    assert.equal(out.possibleTargets[1].locationComparison, 'unavailable')
+    assert.ok(out.blockers.includes('workspace-refresh-not-verified'))
+    assert.ok(out.blockers.includes('formal-decision-not-implemented'))
+    assert.deepEqual(req(decisionOp, p), out)
+    if (action === 'register')
+      assert.ok(out.blockers.includes('possible-duplicate-requires-explicit-separate-or-reschedule'))
+    if (action === 'separate') assert.ok(out.blockers.includes('separate-hearing-time-conflict'))
+    if (action === 'reschedule') {
+      assert.equal(out.before.id, target.id)
+      assert.equal(out.after.id, target.id)
+      assert.equal(out.after.notes, target.notes)
+      assert.ok(out.blockers.includes('other-hearing-time-conflict'))
+    }
+    if (action === 'cancel') {
+      assert.equal(out.before.id, target.id)
+      assert.equal(out.after, null)
+    }
+    if (action === 'dismiss' || action === 'defer') {
+      assert.equal(out.before, null)
+      assert.equal(out.after, null)
+    }
+  }
+  req(decisionOp, decide(bound, 'cancel'), undefined, true)
+  req(decisionOp, decide(bound, 'cancel', sibling), undefined, true)
+  req(decisionOp, decide(row, 'reschedule', preservation), undefined, true)
+  req(decisionOp, decide(row, 'reschedule', deadline), undefined, true)
+  req(
+    decisionOp,
+    { ...decide(bound, 'reschedule', target), targetRevision: target.revision + 1 },
+    undefined,
+    true,
+  )
+  req(decisionOp, { ...decide(row, 'register'), revision: row.revision + 1 }, undefined, true)
+  req(decisionOp, { ...decide(row, 'register'), id: b.id }, undefined, true)
+  req(decisionOp, { ...decide(row, 'dismiss', target) }, undefined, true)
+  req(decisionOp, decide(row, 'register'), grant.token, true)
+  assert.deepEqual(snapshot(c), before)
+  assert.deepEqual(req('matter.get', { id: a.id }), current)
+  assert.deepEqual(req('matter.get', { id: b.id }), b)
+  assert.deepEqual(req('calendar.list'), formal)
+})
+
+test('决定预览缺项不补、源同长换版拒绝、正式修订变化拒绝', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row } = stage(req, input)
+  const p = decide(row, 'register')
+  const preview = req(decisionOp, p)
+  assert.equal(preview.after.end, null)
+  assert.ok(preview.blockers.includes('explicit-dates-required'))
+  const changed = c.text.replace('09:30', '10:30')
+  writeFileSync(join(a.path, c.path), changed)
+  let before = snapshot(c)
+  req(decisionOp, p, undefined, true)
+  assert.deepEqual(snapshot(c), before)
+  writeFileSync(join(a.path, c.path), c.text)
+  req('matter.update', { id: a.id, revision: a.revision, name: '虚构修订', requestId: 'fixture-revision' })
+  before = snapshot(c)
+  req(decisionOp, p, undefined, true)
+  assert.deepEqual(snapshot(c), before)
+})
+
+function python(code, ...args) {
+  const r = spawnSync('python3', ['-c', code, ...args], { encoding: 'utf8' })
+  assert.ifError(r.error)
+  assert.equal(r.status, 0, r.stderr)
+}
+
+test('决定预览不恢复台账 pending，不创建辅助文件；WAL 模式保守拒绝', (t) => {
+  const c = setup(t)
+  const { req, a, input } = c
+  const { row } = stage(req, input)
+  const command = decide(row, 'register')
+  const path = join(c.home, 'personal', 'ledger.sqlite')
+  const source = join(a.path, '案卷台账.json')
+  // Synthetic interrupted write with unchanged ledger bytes. Ordinary
+  // matter.get runs recover; inspect must not clear the journal entry.
+  python(
+    `import sqlite3,sys,hashlib
+from pathlib import Path
+db,case,file,matter=sys.argv[1:]
+content=Path(file).read_bytes()
+hash=hashlib.sha256(content).hexdigest()
+with sqlite3.connect(db) as c:
+    c.execute("INSERT INTO pending VALUES(?,?,?,?,?,?,?,?,?,?)", ("fixture-interrupted","{}","matter.update",matter,2,case,hash,"future-hash",content,"{}"))
+`,
+    path,
+    a.path,
+    source,
+    a.id,
+  )
+  let before = snapshot(c)
+  req(decisionOp, command, undefined, true)
+  assert.deepEqual(snapshot(c), before)
+  python(
+    `import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as c: c.execute("DELETE FROM pending")`,
+    path,
+  )
+  for (const candidate of [path, db(c)]) {
+    python(
+      `import sqlite3,sys
+c=sqlite3.connect(sys.argv[1]); c.execute("PRAGMA journal_mode=WAL").fetchone(); c.close()`,
+      candidate,
+    )
+    before = snapshot(c)
+    req(decisionOp, command, undefined, true)
+    assert.deepEqual(snapshot(c), before)
+    python(
+      `import sqlite3,sys
+c=sqlite3.connect(sys.argv[1]); c.execute("PRAGMA journal_mode=DELETE").fetchone(); c.close()`,
+      candidate,
+    )
+  }
+  assert.equal(req(decisionOp, command).previewOnly, true)
+  // Missing ledger must not be recreated during preview.
+  renameSync(path, path + '.fixture-away')
+  const root = join(c.home, 'personal')
+  const items = readdirSync(root).sort()
+  req(decisionOp, command, undefined, true)
+  assert.deepEqual(readdirSync(root).sort(), items)
+  assert.ok(!existsSync(path))
+  renameSync(path + '.fixture-away', path)
+  assert.equal(req(decisionOp, command).previewOnly, true)
 })
