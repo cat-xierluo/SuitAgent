@@ -1,4 +1,72 @@
 {
+  "任务证据": ["Task evidence", "タスクの証拠"],
+  "只读取本案本任务登记与当前文件核验状态，不生成新文件或外发。": [
+    "Read only this case and task’s recorded evidence and current file verification; no new file or external delivery.",
+    "この案件とタスクの記録および現在のファイル検証状態のみ読み取ります。新規ファイルの作成や外部送信は行いません。"
+  ],
+  "读取并核对任务证据": ["Read and check task evidence", "タスクの証拠を読み取って確認"],
+  "正在核对任务证据…": ["Checking task evidence…", "タスクの証拠を確認中…"],
+  "任务证据不可用或已过期；请刷新后重新核对。": [
+    "Task evidence is unavailable or stale; refresh and check again.",
+    "タスクの証拠が利用できないか古くなっています。更新して再確認してください。"
+  ],
+  "采用回执已登记 · 任务修订 {revision}": [
+    "Acceptance receipt recorded · Task revision {revision}",
+    "採用の記録あり · タスクのリビジョン {revision}"
+  ],
+  "未找到采用回执": ["No acceptance receipt found", "採用の記録が見つかりません"],
+  "采用回执待核": ["Acceptance receipt needs review", "採用の記録は要確認"],
+  "历史改稿已登记，当前文件及来源已核对": [
+    "Historical edit recorded; current file and sources checked",
+    "過去の原稿修正を記録済み。現在のファイルと出典を確認済み"
+  ],
+  "历史改稿已登记，当前文件或来源待核": [
+    "Historical edit recorded; current file or sources need review",
+    "過去の原稿修正を記録済み。現在のファイルまたは出典は要確認"
+  ],
+  "此任务不涉及改稿": ["This task does not concern an edit", "このタスクは原稿修正の対象外です"],
+  "未找到实际改稿回执": ["No actual edit receipt found", "実際の原稿修正記録が見つかりません"],
+  "实际改稿待核": ["Actual edit needs review", "実際の原稿修正は要確認"],
+  "历史导出已确认，当前文件身份及版本已核对": [
+    "Historical export confirmed; current file identity and version checked",
+    "過去の出力を確認済み。現在のファイル識別と版を確認済み"
+  ],
+  "历史导出已确认，当前文件待核": [
+    "Historical export confirmed; current file needs review",
+    "過去の出力を確認済み。現在のファイルは要確認"
+  ],
+  "导出意图已登记，结果待核": [
+    "Export intent recorded; result needs review",
+    "出力の意図を記録済み。結果は要確認"
+  ],
+  "本地执行，无外部交付凭据": [
+    "Local execution; no external delivery receipt",
+    "ローカル実行。外部納品の記録なし"
+  ],
+  "仅运行连接元数据，不证明外部交付": [
+    "Run connection metadata only; does not prove external delivery",
+    "実行接続メタデータのみ。外部納品を証明しません"
+  ],
+  "外部交付未验证": ["External delivery unverified", "外部納品は未確認"],
+  "采用依据版本待核": ["Acceptance source version needs review", "採用の根拠の版は要確認"],
+  "历史运行修订缺证或待核": [
+    "Historical run revision missing or needs review",
+    "過去の実行リビジョンの証拠なし、または要確認"
+  ],
+  "任务修订 {revision}": ["Task revision {revision}", "タスクのリビジョン {revision}"],
+  "未登记导出回执，不等于从未导出。": [
+    "No recorded export receipt; this does not mean there was no export.",
+    "出力記録は未登録ですが、未出力という意味ではありません。"
+  ],
+  "导出证据待核": ["Export evidence needs review", "出力の証拠は要確認"],
+  "历史运行凭据（仅元数据）": ["Historical runs (metadata only)", "過去の実行記録（メタデータのみ）"],
+  "任务修订 {revision} · 案卷版本 {version}": [
+    "Task revision {revision} · Case version {version}",
+    "タスクのリビジョン {revision} · 案件の版 {version}"
+  ],
+  "时间待核": ["Time unconfirmed", "日時は要確認"],
+  "没有已登记的运行凭据": ["No recorded run evidence", "登録済みの実行記録なし"],
+  "读取更早的运行凭据": ["Read earlier run evidence", "さらに古い実行記録を読む"],
   "本次记录显示新增材料，请核对下方记录。": [
     "A new attachment is recorded; check the record below.",
     "今回の記録に新規添付があります。以下の記録を確認してください。"
@@ -15,8 +83,14 @@
     "A handoff may inherit materials; check the preview when available.",
     "引き継ぎで資料を引き継ぐ可能性があります。可能な場合はプレビューで確認してください。"
   ],
-  "案件标识 {case} · 任务标识 {task}": ["Case marker {case} · Task marker {task}", "案件識別 {case} · タスク識別 {task}"],
-  "无法可靠区分，请回原案核对。": ["Cannot distinguish reliably; return to the original case to check.", "確実に区別できません。元の案件に戻って確認してください。"],
+  "案件标识 {case} · 任务标识 {task}": [
+    "Case marker {case} · Task marker {task}",
+    "案件識別 {case} · タスク識別 {task}"
+  ],
+  "无法可靠区分，请回原案核对。": [
+    "Cannot distinguish reliably; return to the original case to check.",
+    "確実に区別できません。元の案件に戻って確認してください。"
+  ],
   "按案交给固定岗位，结果由你复核后登记。": [
     "Assign work by case and review results before recording them.",
     "案件ごとに役割へ依頼し、結果を確認して記録します。"
