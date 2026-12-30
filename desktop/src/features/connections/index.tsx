@@ -657,6 +657,8 @@ export default function ConnectionsPage({
             if (isHarness && trial !== trialVersion.current) return
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
+            if (!currentTrial() || (shared && (!shared.isCurrent() || shared.trialToken(p.id) !== attemptId)))
+              return
             if (isHarness) {
               if (loaded) await discover()
               else {

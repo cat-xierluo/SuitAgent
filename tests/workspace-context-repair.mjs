@@ -224,7 +224,8 @@ async function appDrafts() {
   )
 }
 
-async function trialLifecycle(harness) {
+async function trialLifecycle(scenario) {
+  const harness = scenario !== 'trial'
   const original = {
     id: 'fixture-profile',
     revision: 1,
@@ -250,11 +251,14 @@ async function trialLifecycle(harness) {
     [b, { ...original }],
   ])
   const calls = []
+  const discoveries = []
   let workspace = a,
     active = true,
     pending,
     holdProbe = false,
-    preflight
+    preflight,
+    holdRecoveryRead = false,
+    releaseRecoveryRead
   let observedScope
   function ObserveScope() {
     observedScope = useWorkspaceScope()
@@ -274,9 +278,16 @@ async function trialLifecycle(harness) {
           preflight = () => resolve(envelope({ protocol: 1 }))
         })
       }
-      if (op === 'connection.list')
-        return envelope({ profiles: [profiles.get(workspace)], presets: [], secureSupported: false })
+      if (op === 'connection.list') {
+        const reply = envelope({ profiles: [profiles.get(workspace)], presets: [], secureSupported: false })
+        if (!holdRecoveryRead) return reply
+        holdRecoveryRead = false
+        return new Promise((resolve) => {
+          releaseRecoveryRead = () => resolve(reply)
+        })
+      }
       if (op === 'connection.discover') {
+        discoveries.push(workspace)
         const profile = profiles.get(workspace)
         const runtime = harness
           ? [{ profileId: profile.id, revision: profile.revision, state: 'matched' }]
@@ -350,6 +361,49 @@ async function trialLifecycle(harness) {
   const inFlightClick = handlers(acknowledge()).onClick
   await step(inFlightClick)
   waitLocked()
+  if (scenario === 'recovery' || scenario === 'recovery-current') {
+    const firstScopeKey = observedScope.key
+    const firstAttempt = observedScope.trialToken(original.id)
+    holdRecoveryRead = true
+    await step(() => pending({ testFailure: { stage: 'unrecognized', message: 'Fictional failure' } }))
+    assert.equal(typeof releaseRecoveryRead, 'function')
+    const stays = scenario === 'recovery-current'
+    if (!stays) {
+      await render(b)
+      assert.equal(observedScope.status(profiles.get(b)), 'matched')
+      assert(!trial().disabled)
+      assert(!acknowledge())
+    }
+    const scansBeforeReadback = discoveries.length
+    await step(releaseRecoveryRead)
+    assert.deepEqual(calls, [a], 'recovery does not send another trial')
+    assert.deepEqual(memories.get(firstScopeKey).trials.get(original.id), {
+      revision: original.revision,
+      attemptId: firstAttempt,
+      stage: 'unknown',
+    })
+    if (stays) {
+      assert.deepEqual(discoveries.slice(scansBeforeReadback), [a], 'a current recovery still scans')
+      assert.match(status(), /结果无法确认/)
+      assert(acknowledge() && !acknowledge().disabled)
+      assert(trial().disabled, 'the original identity lock still requires a manual refresh')
+      console.log('Current recovery performs its own scan and retains the trial for review')
+    } else {
+      assert.equal(discoveries.length, scansBeforeReadback)
+      assert(
+        !trial().disabled,
+        'stale recovery readback must not disable the matched runtime in the second workspace',
+      )
+      assert.equal(observedScope.status(profiles.get(b)), 'matched')
+      assert(!acknowledge())
+      await render(a)
+      assert.match(status(), /结果无法确认/)
+      console.log(
+        'Late recovery leaves the matched second workspace intact and settles only the original attempt',
+      )
+    }
+    return
+  }
   if (harness) {
     await step(() => pending({ testFailure: { stage: 'unrecognized', message: 'Fictional failure' } }))
     assert.match(status(), /结果无法确认/)
@@ -428,8 +482,8 @@ async function trialLifecycle(harness) {
 
 try {
   const scenario = process.argv[2]
-  assert(['drafts', 'trial', 'harness'].includes(scenario))
-  await (scenario === 'drafts' ? appDrafts() : trialLifecycle(scenario === 'harness'))
+  assert(['drafts', 'trial', 'harness', 'recovery', 'recovery-current'].includes(scenario))
+  await (scenario === 'drafts' ? appDrafts() : trialLifecycle(scenario))
 } finally {
   await step(() => root.unmount())
 }
