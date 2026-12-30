@@ -95,6 +95,8 @@ async function mount(catalog, isDemo = false, throws = false) {
         demo: isDemo,
         disabled: false,
         prompt: '',
+        draftIntent: 0,
+        isCurrentDraftIntent: (intent) => intent === 0,
         append: (text) => {
           writes++
           inserted = text
@@ -221,6 +223,110 @@ assert.deepEqual(calls, [
 assert.equal(writes - writesBeforeCancel, 0)
 assert.equal(inserted, draftBeforeCancel)
 console.log(language + ': old preview settled once; fresh preview retained; zero draft inserts on cancel')
+await clear()
+let currentDraft = ''
+let working = false
+let isDemo = false
+let active = true
+let intent = 0
+const appendToCurrentDraft = (text) => {
+  if (working) return false
+  currentDraft += (currentDraft ? '\n\n' : '') + text
+  writes++
+  return true
+}
+const renderDraft = () =>
+  act(async () =>
+    root.render(
+      React.createElement(LocalizedPicker, {
+        execute,
+        active,
+        demo: isDemo,
+        disabled: working,
+        prompt: currentDraft,
+        draftIntent: intent,
+        isCurrentDraftIntent: (candidate) => candidate === intent,
+        append: appendToCurrentDraft,
+      }),
+    ),
+  )
+async function beginInsert() {
+  await clear()
+  scenario = { ...personal, items: [enabled] }
+  fail = false
+  calls = []
+  currentDraft = '原任务草稿'
+  working = false
+  isDemo = false
+  active = true
+  intent = 1
+  await renderDraft()
+  await toggle()
+  await click('[data-skill-item]')
+  assert.equal(previewText(), fixtureContent.content)
+  const before = writes
+  const held = Promise.withResolvers()
+  const pending = { response: held.promise, started: 0, settled: 0 }
+  holdNextUse = pending
+  await click('[data-skill-insert]')
+  assert.equal(pending.started, 1)
+  assert.equal(pending.settled, 0)
+  assert.equal(writes, before)
+  return {
+    before,
+    settle: async () => {
+      await act(async () => {
+        held.resolve(fixtureContent)
+        await held.promise
+      })
+      assert.equal(pending.settled, 1)
+    },
+  }
+}
+for (const replacement of ['complete send', 'reset', 'switch case', 'switch workspace', 'same draft edit']) {
+  const pending = await beginInsert()
+  switch (replacement) {
+    case 'complete send':
+      intent++
+      working = true
+      await renderDraft()
+      currentDraft = '下一项工作的草稿'
+      working = false
+      await renderDraft()
+      break
+    case 'reset':
+      // The synchronous parent guard must be sufficient even before the effect
+      // of the next committed render has reset the picker.
+      intent++
+      currentDraft = ''
+      break
+    case 'switch case':
+      intent++
+      currentDraft = '其他案卷的草稿'
+      await renderDraft()
+      break
+    case 'switch workspace':
+      isDemo = true
+      currentDraft = '其他工作区的草稿'
+      await renderDraft()
+      break
+    case 'same draft edit':
+      currentDraft += '（继续编辑）'
+      await renderDraft()
+      break
+  }
+  const beforeDraft = currentDraft
+  await pending.settle()
+  if (replacement === 'same draft edit') {
+    assert.equal(writes, pending.before + 1)
+    assert.ok(currentDraft.startsWith(beforeDraft + '\n\n'))
+    assert.ok(currentDraft.includes(fixtureContent.content))
+  } else {
+    console.log(language + ': ' + replacement + ', prior insert count=' + (writes - pending.before))
+    assert.equal(writes, pending.before, replacement)
+    assert.equal(currentDraft, beforeDraft)
+  }
+}
 await clear()
 await act(async () => root.unmount())
 console.log(

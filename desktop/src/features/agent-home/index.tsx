@@ -149,6 +149,11 @@ export default function AgentHome(props: Props) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [parent, follow] = useState<Task>()
   const [roles, setRoles] = useState<Role[]>([])
+  const draftIntentRef = useRef(0)
+  const [draftIntent, setDraftIntent] = useState(0)
+  function invalidateDraftIntent() {
+    setDraftIntent(++draftIntentRef.current)
+  }
   const box = useRef<HTMLTextAreaElement>(null)
   const latest = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -184,6 +189,7 @@ export default function AgentHome(props: Props) {
     tasks: () => onTasks(),
   }
   function tell(turn: Omit<Turn, 'key'>) {
+    invalidateDraftIntent()
     setTurns((v) => [...v, { key: makeId(), ...turn }])
     setPrompt('')
     warn('')
@@ -192,6 +198,7 @@ export default function AgentHome(props: Props) {
   }
   function select(m: Matter, next?: string) {
     if (busy.current) return
+    invalidateDraftIntent()
     creating(false)
     show(false)
     setId(m.id)
@@ -202,6 +209,7 @@ export default function AgentHome(props: Props) {
     enter()
   }
   function clearCase() {
+    invalidateDraftIntent()
     setId('')
     setBranch('')
     creating(false)
@@ -345,6 +353,7 @@ export default function AgentHome(props: Props) {
     }
   }
   function hint(s: string, role: Job | '') {
+    invalidateDraftIntent()
     setPrompt(s)
     setJob(role)
     warn('')
@@ -404,6 +413,7 @@ export default function AgentHome(props: Props) {
       return
     }
     warn('')
+    invalidateDraftIntent()
     const intent = readIntent(q)
     if (intent === 'clarify' || (intent && newCase)) {
       warn(tr('请选择要查询的案件，或直接说明要交办的工作。尚未收件或派工。'))
@@ -879,6 +889,7 @@ export default function AgentHome(props: Props) {
             disabled={disabled}
             value={branch}
             onChange={(e) => {
+              invalidateDraftIntent()
               setBranch(e.target.value)
               follow(undefined)
               warn('')
@@ -914,6 +925,8 @@ export default function AgentHome(props: Props) {
         active={active}
         disabled={disabled}
         prompt={prompt}
+        draftIntent={draftIntent}
+        isCurrentDraftIntent={(intent) => intent === draftIntentRef.current}
         append={(text) => {
           const current = promptRef.current
           const next = current + (current ? '\n\n' : '') + text

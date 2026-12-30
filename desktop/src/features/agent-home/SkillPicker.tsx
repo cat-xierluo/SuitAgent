@@ -5,7 +5,7 @@ import type { Execute } from '../../types'
 
 import { checkPreview, itemName, itemSummary, type Catalog, type Item, type Content } from '../extensions'
 
-type Preview = { catalog: Catalog; item: Item; content: Content }
+type Preview = { catalog: Catalog; item: Item; content: Content; draftIntent: number }
 
 export default function SkillPicker({
   execute,
@@ -13,6 +13,8 @@ export default function SkillPicker({
   demo,
   disabled,
   prompt,
+  draftIntent,
+  isCurrentDraftIntent,
   append,
 }: {
   execute: Execute
@@ -20,6 +22,8 @@ export default function SkillPicker({
   demo: boolean
   disabled: boolean
   prompt: string
+  draftIntent: number
+  isCurrentDraftIntent: (intent: number) => boolean
   append: (text: string) => boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -28,6 +32,7 @@ export default function SkillPicker({
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const generation = useRef(0)
+  const current = (seq: number) => generation.current === seq && isCurrentDraftIntent(draftIntent)
 
   useEffect(() => {
     generation.current++
@@ -39,7 +44,7 @@ export default function SkillPicker({
     return () => {
       generation.current++
     }
-  }, [active, demo, execute])
+  }, [active, demo, execute, draftIntent])
 
   async function list() {
     const seq = ++generation.current
@@ -48,14 +53,14 @@ export default function SkillPicker({
     setPreview(undefined)
     try {
       const result = await execute<Catalog>('extensions.list', {})
-      if (generation.current === seq) setCatalog(result)
+      if (current(seq)) setCatalog(result)
     } catch (e) {
-      if (generation.current === seq) {
+      if (current(seq)) {
         setCatalog(undefined)
         setMessage(t('无法读取技能列表：{error}', { error: errorText(e) }))
       }
     } finally {
-      if (generation.current === seq) setLoading(false)
+      if (current(seq)) setLoading(false)
     }
   }
   async function read(item: Item) {
@@ -65,6 +70,7 @@ export default function SkillPicker({
     setMessage('')
     try {
       const fresh = await execute<Catalog>('extensions.list', {})
+      if (!current(seq)) return
       const selected = fresh.items.find(
         (x) => x.id === item.id && x.kind === 'skill' && x.enabled && (demo || !x.example),
       )
@@ -72,20 +78,20 @@ export default function SkillPicker({
       const content = await execute<Content>('extensions.use', { id: selected.id })
       if (content.id !== selected.id || content.version !== selected.installed)
         throw new Error(t('技能已停用或版本已变化，请重新选择。'))
-      if (generation.current === seq) {
+      if (current(seq)) {
         setCatalog(fresh)
-        setPreview({ catalog: fresh, item: selected, content })
+        setPreview({ catalog: fresh, item: selected, content, draftIntent })
       }
     } catch (e) {
-      if (generation.current === seq) setMessage(t('无法读取技能：{error}', { error: errorText(e) }))
+      if (current(seq)) setMessage(t('无法读取技能：{error}', { error: errorText(e) }))
     } finally {
-      if (generation.current === seq) setLoading(false)
+      if (current(seq)) setLoading(false)
     }
   }
   const format = (p: Preview) =>
     `${t('技能指引')}：${itemName(p.item)} (${p.content.id})\n${t('版本')}：${p.content.version}\n${t('来源')}：${p.catalog.source} · ${t(p.catalog.origin === 'cached' ? '本机缓存' : '内置目录')} · #${p.catalog.serial} · ${t('来源摘要')}：${p.catalog.commit}\nSHA-256: ${p.content.sha256}\n\n${p.content.content}`
   async function usePreview(action: 'append' | 'copy') {
-    if (!preview) return
+    if (!preview || preview.draftIntent !== draftIntent || !isCurrentDraftIntent(draftIntent)) return
     const seq = ++generation.current
     setLoading(true)
     setMessage('')
@@ -93,10 +99,10 @@ export default function SkillPicker({
       try {
         await checkPreview(execute, demo, preview)
       } catch (error) {
-        if (generation.current === seq) setPreview(undefined)
+        if (current(seq)) setPreview(undefined)
         throw error
       }
-      if (generation.current !== seq) return
+      if (!current(seq)) return
       const text = format(preview)
       if (action === 'append') {
         if (!append(text)) throw new Error(t('带入后超过 2000 字，请复制完整指引另行使用。'))
@@ -104,14 +110,14 @@ export default function SkillPicker({
       } else {
         if (!navigator.clipboard?.writeText) throw new Error(t('无法访问剪贴板，请手动选择正文复制。'))
         await navigator.clipboard.writeText(text)
-        if (generation.current === seq) setMessage(t('已复制完整指引及来源。'))
+        if (current(seq)) setMessage(t('已复制完整指引及来源。'))
       }
     } catch (e) {
-      if (generation.current === seq) {
+      if (current(seq)) {
         setMessage(t('未带入或复制：{error}', { error: errorText(e) }))
       }
     } finally {
-      if (generation.current === seq) setLoading(false)
+      if (current(seq)) setLoading(false)
     }
   }
   const text = preview ? format(preview) : ''
