@@ -427,6 +427,68 @@ pub(super) fn merge_anthropic_capabilities(
     Ok(())
 }
 
+// An announced calendar date is historical directory evidence, not a lifecycle
+// status or a local-clock rule. Explicit null and absent are distinct.
+// https://developers.openai.com/api/reference/resources/models/methods/list
+fn shutdown_date(value: &Value) -> Result<Option<String>, String> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    let date = value.as_str().ok_or("Invalid model shutdown date")?;
+    let bytes = date.as_bytes();
+    if bytes.len() != 10
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes
+            .iter()
+            .enumerate()
+            .any(|(i, byte)| i != 4 && i != 7 && !byte.is_ascii_digit())
+        || date.starts_with("0000")
+        || chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+            .ok()
+            .is_none_or(|parsed| parsed.format("%Y-%m-%d").to_string() != date)
+    {
+        return Err("Invalid model shutdown date".into());
+    }
+    Ok(Some(date.to_owned()))
+}
+
+pub(super) fn merge_openai_shutdown_dates(
+    directory: &mut BTreeMap<String, Option<String>>,
+    protocol: &str,
+    body: &Value,
+) -> Result<(), String> {
+    if body["object"] != "list" {
+        return Ok(());
+    }
+    let Some(items) = body.get("data").and_then(Value::as_array) else {
+        return Ok(());
+    };
+    for item in items {
+        if item["object"] != "model" {
+            continue;
+        }
+        let Some(id) = directory_model_id(protocol, item) else {
+            continue;
+        };
+        if item["id"].as_str() != Some(id) {
+            continue;
+        }
+        let Some(value) = item.get("shutdown_date") else {
+            continue;
+        };
+        let date = shutdown_date(value)?;
+        if let Some(previous) = directory.get(id) {
+            if previous != &date {
+                return Err("Conflicting model shutdown date".into());
+            }
+        } else {
+            directory.insert(id.to_owned(), date);
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn decode_models(
     protocol: &str,
     body: &Value,

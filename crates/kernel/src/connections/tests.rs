@@ -1242,3 +1242,281 @@ fn anthropic_catalog_evidence_follows_credential_scope_and_revision() {
     assert!(moved.get("modelLifecycle").is_none());
     assert!(moved.get("modelsReadAt").is_none());
 }
+
+#[test]
+fn openai_catalog_announced_shutdown_dates_survive_readback_without_selecting() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let saved = call(
+        "connection.save",
+        json!({
+            "kind":"api","name":"虚构标准目录","baseUrl":"https://api.openai.com/v1",
+            "protocol":"responses","preset":"openai","keyMode":"session",
+            "key":"fictional-test-key","model":"historical-model"
+        }),
+    )
+    .unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let mut pages = 0;
+    let directory = endpoint::list_pages(&profile, |url, _| {
+        pages += 1;
+        match pages {
+            1 => {
+                assert_eq!(url.as_str(), "https://api.openai.com/v1/models");
+                Ok(json!({"object":"list","data":[
+                    {"object":"model","id":"historical-model","shutdown_date":"2020-02-29"},
+                    {"object":"model","id":"future-model","shutdown_date":"2096-02-29"},
+                    {"object":"model","id":"not-announced","shutdown_date":null}
+                ],"has_more":true,"last_id":"not-announced"}))
+            }
+            2 => {
+                assert_eq!(
+                    url.as_str(),
+                    "https://api.openai.com/v1/models?after=not-announced"
+                );
+                Ok(json!({"object":"list","data":[
+                    {"object":"model","id":"historical-model","shutdown_date":"2020-02-29"},
+                    {"object":"model","id":"not-announced"},
+                    {"object":"model","id":"unknown-date"}
+                ],"has_more":false}))
+            }
+            _ => panic!("unexpected page"),
+        }
+    })
+    .unwrap();
+    assert_eq!(pages, 2);
+    profile.apply_directory(directory);
+    save_row(&c, &mut profile).unwrap();
+    let read = call("connection.list", json!({})).unwrap();
+    let current = &read["profiles"][0];
+    assert_eq!(
+        current["models"],
+        json!([
+            "historical-model",
+            "future-model",
+            "not-announced",
+            "unknown-date"
+        ])
+    );
+    assert_eq!(current["model"], "historical-model");
+    assert!(current["modelsReadAt"].is_string());
+    assert!(current.get("modelLifecycle").is_none());
+    assert!(current.get("modelCapabilities").is_none());
+    assert_eq!(
+        current["modelShutdownDates"],
+        json!({
+            "historical-model":"2020-02-29", "future-model":"2096-02-29", "not-announced":null
+        })
+    );
+}
+
+#[test]
+fn openai_catalog_shutdown_dates_require_exact_scope_and_consistent_calendar_values() {
+    let mut profile = Profile {
+        kind: "api".into(),
+        protocol: "chat".into(),
+        base_url: "https://api.openai.com/v1".into(),
+        ..Default::default()
+    };
+    let first = json!({"object":"list","data":[{"object":"model","id":"fictional-model",
+        "shutdown_date":"2028-02-29"}],"has_more":true,"last_id":"fictional-model"});
+    for conflict in [json!("2028-03-01"), Value::Null] {
+        let mut seen = false;
+        assert!(endpoint::list_pages(&profile, |_, _| {
+            if seen {
+                Ok(json!({"object":"list","data":[{"object":"model","id":"fictional-model","shutdown_date":conflict}],"has_more":false}))
+            } else {
+                seen = true;
+                Ok(first.clone())
+            }
+        }).is_err());
+    }
+    let null_first = json!({"object":"list","data":[{"object":"model","id":"fictional-model","shutdown_date":null}]});
+    let mut seen = false;
+    assert!(endpoint::list_pages(&profile, |_, _| {
+        if seen { Ok(json!({"object":"list","data":first["data"],"has_more":false})) }
+        else {
+            seen = true;
+            Ok(json!({"object":"list","data":null_first["data"],"has_more":true,"last_id":"fictional-model"}))
+        }
+    }).is_err());
+    for invalid in [
+        json!("2027-02-29"),
+        json!("1900-02-29"),
+        json!("2027-04-31"),
+        json!("2027-00-01"),
+        json!("2027-01-00"),
+        json!("2027-13-01"),
+        json!("2027-1-01"),
+        json!("2027/01/01"),
+        json!("2027-01-01T00:00:00Z"),
+        json!("2027-01-01+00:00"),
+        json!("2027-01-01 "),
+        json!("0000-01-01"),
+        json!(0),
+        json!(true),
+        json!({}),
+    ] {
+        assert!(
+            endpoint::list_pages(&profile, |_, _| Ok(json!({"object":"list","data":[
+                {"object":"model","id":"fictional-model","shutdown_date":invalid}
+            ]})))
+            .is_err()
+        );
+    }
+    let today = chrono::Utc::now()
+        .date_naive()
+        .format("%Y-%m-%d")
+        .to_string();
+    let valid = json!({"object":"list","data":[
+        {"object":"model","id":"historical","shutdown_date":"2000-02-29"},
+        {"object":"model","id":"today","shutdown_date":today},
+        {"object":"model","id":"future","shutdown_date":"2096-02-29"},
+        {"object":"model","id":"not-announced","shutdown_date":null},
+        {"object":"model","id":"unknown"},
+        {"id":"legacy-untyped","shutdown_date":"2030-01-01"},
+        {"object":"other","id":"wrong-type","shutdown_date":"2030-01-01"},
+        {"object":"model","name":"legacy-name","shutdown_date":"2030-01-01"}
+    ]});
+    let got = endpoint::list_pages(&profile, |_, _| Ok(valid.clone())).unwrap();
+    assert_eq!(
+        got.models,
+        vec![
+            "historical",
+            "today",
+            "future",
+            "not-announced",
+            "unknown",
+            "legacy-untyped",
+            "wrong-type",
+            "legacy-name"
+        ]
+    );
+    assert!(got.lifecycle.is_empty());
+    assert!(got.capabilities.is_empty());
+    assert_eq!(
+        serde_json::to_value(got.shutdown_dates).unwrap(),
+        json!({
+            "historical":"2000-02-29","today":today,"future":"2096-02-29","not-announced":null
+        })
+    );
+    let old_shape =
+        json!({"data":[{"object":"model","id":"fictional-model","shutdown_date":"2030-01-01"}]});
+    assert!(endpoint::list_pages(&profile, |_, _| Ok(old_shape.clone()))
+        .unwrap()
+        .shutdown_dates
+        .is_empty());
+    for (base, protocol) in [
+        ("https://api.openai.com/v2", "chat"),
+        ("https://api.openai.com:8443/v1", "responses"),
+        ("https://example.invalid/v1", "chat"),
+        ("http://127.0.0.1:18881/v1", "responses"),
+        ("https://api.openai.com/v1", "anthropic"),
+        ("https://api.openai.com/v1", "gemini"),
+    ] {
+        profile.base_url = base.into();
+        profile.protocol = protocol.into();
+        profile.preset = "openai".into();
+        assert!(endpoint::list_pages(&profile, |_, _| Ok(valid.clone()))
+            .unwrap()
+            .shutdown_dates
+            .is_empty());
+    }
+}
+
+#[test]
+fn openai_shutdown_dates_follow_catalog_revision_and_never_gate_model_selection() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let config = json!({"kind":"api","name":"虚构目录","baseUrl":"https://api.openai.com/v1",
+        "protocol":"chat","preset":"openai","keyMode":"session","key":"fictional-key","model":"future",
+        "modelShutdownDates":{"future":"2050-01-01"}});
+    let saved = call("connection.save", config.clone()).unwrap();
+    assert!(saved.get("modelShutdownDates").is_none());
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    assert!(!serde_json::to_string(&profile)
+        .unwrap()
+        .contains("modelShutdownDates"));
+    let today = chrono::Utc::now()
+        .date_naive()
+        .format("%Y-%m-%d")
+        .to_string();
+    let acquire = |p: &Profile| {
+        endpoint::list_pages(p, |_, _| {
+            Ok(json!({"object":"list","data":[
+                {"object":"model","id":"historical","shutdown_date":"2000-01-01"},
+                {"object":"model","id":"today","shutdown_date":today},
+                {"object":"model","id":"future","shutdown_date":"2096-02-29"},
+                {"object":"model","id":"not-announced","shutdown_date":null}
+            ]}))
+        })
+        .unwrap()
+    };
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    let mut published = profile.public(&ws.root);
+    let history = published["modelShutdownDates"].clone();
+    let time = published["modelsReadAt"].clone();
+    for model in ["historical", "today", "future", "not-announced"] {
+        published = call(
+            "connection.select",
+            json!({"id":published["id"],"revision":published["revision"],"model":model}),
+        )
+        .unwrap();
+        assert_eq!(published["model"], model);
+        assert_eq!(published["modelShutdownDates"], history);
+        assert_eq!(published["modelsReadAt"], time);
+        assert!(published.get("modelLifecycle").is_none());
+    }
+    let mut delayed = current(&c, &published, false).unwrap();
+    let mut edit = config.clone();
+    edit.as_object_mut().unwrap().remove("key");
+    edit["id"] = published["id"].clone();
+    edit["revision"] = published["revision"].clone();
+    edit["name"] = json!("普通编辑");
+    edit["model"] = json!("historical");
+    let renamed = call("connection.save", edit.clone()).unwrap();
+    assert_eq!(renamed["model"], "historical");
+    assert_eq!(renamed["modelShutdownDates"], history);
+    assert_eq!(renamed["modelsReadAt"], time);
+    delayed.apply_directory(acquire(&delayed));
+    assert!(save_row(&c, &mut delayed).is_err());
+    let mut current_profile = current(&c, &renamed, false).unwrap();
+    assert!(
+        endpoint::list_pages(&current_profile, |_, _| Err("synthetic failure".into())).is_err()
+    );
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    let next = endpoint::list_pages(&current_profile, |_, _| {
+        Ok(json!({"object":"list","data":[
+            {"object":"model","id":"historical"}
+        ]}))
+    })
+    .unwrap();
+    current_profile.apply_directory(next);
+    save_row(&c, &mut current_profile).unwrap();
+    assert!(current_profile
+        .public(&ws.root)
+        .get("modelShutdownDates")
+        .is_none());
+    current_profile.apply_directory(acquire(&current_profile));
+    save_row(&c, &mut current_profile).unwrap();
+    edit["revision"] = json!(current_profile.revision);
+    edit["key"] = json!("fictional-rotated-key");
+    let rotated = call("connection.save", edit.clone()).unwrap();
+    assert!(rotated.get("modelShutdownDates").is_none());
+    assert!(rotated.get("modelsReadAt").is_none());
+    let mut profile = current(&c, &rotated, false).unwrap();
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    edit["revision"] = json!(profile.revision);
+    edit["baseUrl"] = json!("https://example.invalid/v1");
+    edit["key"] = json!("fictional-new-scope");
+    let moved = call("connection.save", edit).unwrap();
+    assert!(moved.get("modelShutdownDates").is_none());
+    assert!(moved.get("modelsReadAt").is_none());
+}

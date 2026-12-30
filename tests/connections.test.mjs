@@ -1066,3 +1066,36 @@ test('compatible local Anthropic directory retains lifecycle but not standard mo
   assert.equal(typeof listed.modelsReadAt, 'string')
   assert.deepEqual((await call('connection.list')).profiles[0], listed)
 })
+
+test('local OpenAI-compatible directory cannot claim official announced shutdown dates', async (t) => {
+  const { call } = client(t)
+  const remote = await server(t, 'responses')
+  const profile = await call('connection.save', {
+    kind: 'api',
+    name: 'Synthetic compatible directory',
+    baseUrl: remote.baseUrl,
+    protocol: 'responses',
+    preset: 'openai',
+    keyMode: 'none',
+    model: 'manual-model',
+    modelShutdownDates: { 'manual-model': '2030-01-01' },
+  })
+  assert.equal(Object.hasOwn(profile, 'modelShutdownDates'), false)
+  remote.setDirectoryReply(() => ({
+    body: {
+      object: 'list',
+      data: [
+        { object: 'model', id: 'historical-model', shutdown_date: '2000-01-01' },
+        { object: 'model', id: 'not-announced', shutdown_date: null },
+      ],
+      has_more: false,
+    },
+  }))
+  const listed = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(listed.models, ['historical-model', 'not-announced'])
+  assert.equal(listed.model, 'manual-model')
+  assert.equal(Object.hasOwn(listed, 'modelShutdownDates'), false)
+  assert.equal(Object.hasOwn(listed, 'modelLifecycle'), false)
+  assert.equal(typeof listed.modelsReadAt, 'string')
+  assert.deepEqual((await call('connection.list')).profiles[0], listed)
+})
