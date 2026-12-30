@@ -151,8 +151,10 @@ export default function Library({
     return () => media.removeEventListener('change', sync)
   }, [])
   const [expanded, setExpanded] = useState<string[]>([''])
-  const [hits, setHits] = useState<SearchResult | null>(null)
+  const [searchResult, setHits] = useState<(SearchResult & { scanSequence: number }) | null>(null)
   const searchSequence = useRef(0)
+  const searchLoadingOwner = useRef<{ sequence: number; scan: number } | null>(null)
+  const hits = searchResult?.scanSequence === scanSequence.current ? searchResult : null
   const [searched, setSearched] = useState('')
   const [searchOffset, setSearchOffset] = useState(0)
 
@@ -222,6 +224,10 @@ export default function Library({
   )
   useEffect(() => {
     searchSequence.current++
+    if (searchLoadingOwner.current?.scan === scanSequence.current) {
+      searchLoadingOwner.current = null
+      setLoading(false)
+    }
     selectionEpoch.current++
     setSelected([])
     setHits(null)
@@ -635,8 +641,15 @@ export default function Library({
     }
   }
   const search = async (offset = 0, query = filter.query.trim()) => {
-    if (!query) return
+    if (!query || loading) return
     const seq = ++searchSequence.current
+    const scannedAtStart = scanSequence.current
+    searchLoadingOwner.current = { sequence: seq, scan: scannedAtStart }
+    const valid = () =>
+      seq === searchSequence.current &&
+      scannedAtStart === scanSequence.current &&
+      !navRef.current?.closest<HTMLElement>('.sa-read')?.hidden &&
+      !navRef.current?.closest<HTMLElement>('.sa-view')?.hidden
     setSelected([])
     try {
       setLoading(true)
@@ -647,14 +660,17 @@ export default function Library({
         offset,
         limit: 50,
       })
-      if (seq !== searchSequence.current) return
-      setHits(result)
+      if (!valid()) return
+      setHits({ ...result, scanSequence: scannedAtStart })
       setSearched(query)
       setSearchOffset(offset)
     } catch (e) {
-      if (seq === searchSequence.current) setError(t('正文检索失败：{error}', { error: message(e) }))
+      if (valid()) setError(t('正文检索失败：{error}', { error: message(e) }))
     } finally {
-      setLoading(false)
+      if (searchLoadingOwner.current?.sequence === seq && scannedAtStart === scanSequence.current) {
+        searchLoadingOwner.current = null
+        setLoading(false)
+      }
     }
   }
   return (

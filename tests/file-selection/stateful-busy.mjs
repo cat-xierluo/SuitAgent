@@ -100,7 +100,13 @@ const execute = async (op, p) => {
   let result
   if (op === 'library.scan')
     result = { items: structuredClone(data[p.id]), views: [], skipped: 0, truncated: false }
-  else if (op === 'file.plan') result = { canApply: true, items: p.items.map((x) => ({ ...x, problem: '' })) }
+  else if (op === 'file.search') {
+    const item = data[p.id][0]
+    const hits = item
+      ? [{ path: item.path, version: item.version, page: null, quote: '', matchType: 'name' }]
+      : []
+    result = { hits, total: hits.length, skipped: 0, truncated: false }
+  } else if (op === 'file.plan') result = { canApply: true, items: p.items.map((x) => ({ ...x, problem: '' })) }
   else if (op === 'file.relocate')
     result = { items: p.items.map((x) => ({ ...x, problem: '', moved: true })) }
   else if (op === 'library.annotate') result = { updated: p.items.length }
@@ -531,6 +537,87 @@ await scenario('duplicate confirm events do not submit a second write', async ()
   await release(next)
   assert.equal(busy(), false)
 })
+
+const searchForm = () => tab().querySelector('.sr-filter')
+const search = async (query) => {
+  const input = searchForm().querySelector('input')
+  // LinkeDOM does not drive React's text input value tracker.
+  const propsKey = Object.keys(input).find((key) => key.startsWith('__reactProps$'))
+  assert.ok(propsKey)
+  await act(async () => input[propsKey].onChange({ target: { value: query } }))
+  await submit(searchForm())
+}
+const writeCalls = () =>
+  calls.filter(([op]) => ['library.annotate', 'file.plan', 'file.relocate'].includes(op))
+
+for (const reply of ['release', 'reject']) {
+  await scenario('late search ' + reply + ' cannot unlock a scan after switching away and back', async () => {
+    const oldSearch = pause('file.search')
+    await search('同名')
+    assert.ok(oldSearch.release)
+    await render('B')
+    const updated = fixture('新扫描/同名.pdf', 'new-scan-material', 60)
+    data.A = [updated]
+    const currentScan = pause('library.scan', 'A')
+    await render('A')
+    assert.ok(currentScan.release)
+    await click(
+      [...tab().querySelectorAll('nav button')].find((button) => button.textContent.includes('所有材料')),
+    )
+    assert.equal(batch().disabled, true)
+    assert.equal(checkbox(first).disabled, true)
+    await act(async () => oldSearch[reply]())
+    assert.equal(tab().querySelector('.sr-hit'), null)
+    assert.doesNotMatch(tab().textContent, /过期预览拒绝回执/)
+    assert.equal(tab().querySelector('[title="重新扫描目录"]').disabled, true, 'return scan still pending')
+    assert.equal(batch().disabled, true)
+    assert.equal(checkbox(first).disabled, true)
+    assert.equal(btn('加标签').disabled, true)
+    assert.equal(btn('移动 / 改名').disabled, true)
+    await click(batch())
+    await click(btn('加标签'))
+    await click(btn('移动 / 改名'))
+    assert.deepEqual(writeCalls(), [])
+    assert.equal(modal(), undefined)
+
+    await release(currentScan)
+    assert.equal(rows().length, 1)
+    assert.equal(batch().disabled, false)
+    assert.equal(checkbox(updated).disabled, false)
+    const newSearch = pause('file.search')
+    await search('新扫描')
+    assert.ok(newSearch.release)
+    await submit(searchForm())
+    assert.deepEqual(
+      calls.filter(([op]) => op === 'file.search').map(([, request]) => [request.id, request.query]),
+      [['A', '同名'], ['A', '新扫描']],
+    )
+    await release(newSearch)
+    const hit = tab().querySelector('.sr-hit')
+    assert.match(hit?.textContent, /新扫描\/同名\.pdf/)
+    await click(hit)
+    assert.deepEqual(opens, [
+      ['A', { path: updated.path, page: undefined, highlight: undefined, version: updated.version }],
+    ])
+    await scan()
+    assert.equal(tab().querySelector('.sr-hit'), null)
+    await choose(updated)
+    await tag()
+    await choose(updated)
+    await plan()
+    const confirmation = form()
+    assert.equal(modal()?.getAttribute('aria-label'), '确认移动原件')
+    await act(async () => {
+      fire(confirmation, 'submit')
+      fire(confirmation, 'submit')
+    })
+    assert.deepEqual(writeCalls(), [
+      ['library.annotate', { id: 'A', items: [pick(updated)] }],
+      ['file.plan', { id: 'A', items: [move(updated)] }],
+      ['file.relocate', { id: 'A', items: [move(updated)] }],
+    ])
+  })
+}
 await act(async () => root.unmount())
 console.log('Scenario failures:', failures)
 process.exitCode = failures ? 1 : 0
