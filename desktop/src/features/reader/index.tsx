@@ -5,6 +5,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { FileRef, ReaderProps } from '../../types'
 import Library from './library'
+import TranscriptPreview from './TranscriptPreview'
 import { checkMovedSource, hasSourceDigest, readPreview, type ReadFile } from './source.ts'
 import './reader.css'
 
@@ -129,6 +130,7 @@ export default function Reader({
   strictVersion,
 }: ReaderProps & { onAgent?: (ref: FileRef) => void; lockedDoc?: string }) {
   const [file, setFile] = useState<ReadFile | null>(null)
+  const [transcriptSnapshot, setTranscriptSnapshot] = useState<{ matterId: string; file: ReadFile }>()
   const [requested, setRequested] = useState<string>()
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState(0)
@@ -162,11 +164,36 @@ export default function Reader({
   const [error, setError] = useState('')
   const [lookupError, setLookupError] = useState('')
   const [busy, setBusy] = useState(false)
+  const canViewTranscript =
+    !collapsed &&
+    !changed &&
+    !error &&
+    file?.kind === 'text' &&
+    typeof file.text === 'string' &&
+    file.path === requested &&
+    hasSourceDigest(file)
+  const transcriptOpen =
+    canViewTranscript && transcriptSnapshot?.matterId === matter.id && transcriptSnapshot.file === file
   const [caseVisit, setCaseVisit] = useState(0)
   const visitSequence = useRef(0)
   const surface = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const preview = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!transcriptOpen) return
+    const reading = surface.current?.closest<HTMLElement>('.sa-read')
+    if (reading?.hidden || surface.current?.closest('.sa-view[hidden]')) {
+      setTranscriptSnapshot(undefined)
+      return
+    }
+    if (!reading) return
+    const observer = new MutationObserver(() => setTranscriptSnapshot(undefined))
+    observer.observe(reading, { attributes: true, attributeFilter: ['hidden'] })
+    return () => observer.disconnect()
+  }, [transcriptOpen])
+  useEffect(() => {
+    if (collapsed) setTranscriptSnapshot(undefined)
+  }, [collapsed])
   const [width, fit] = useState(612)
   useEffect(() => {
     if (!preview.current) return
@@ -181,9 +208,10 @@ export default function Reader({
   const match = file?.text && anchor ? file.text.indexOf(anchor) : -1
   const unique = match >= 0 && !!anchor && file?.text?.lastIndexOf(anchor) === match
   useEffect(() => {
+    if (transcriptOpen) return
     preview.current?.scrollTo({ top: 0, left: 0 })
     if (unique) contentRef.current?.querySelector('mark')?.scrollIntoView({ block: 'center' })
-  }, [file, page, unique])
+  }, [file, page, unique, transcriptOpen])
   const positionCallback = useRef(onPosition)
   positionCallback.current = onPosition
   const openSequence = useRef(0)
@@ -194,6 +222,7 @@ export default function Reader({
     const observer = new MutationObserver(() => {
       setCaseVisit(++visitSequence.current)
       setRevisionSelection(undefined)
+      setTranscriptSnapshot(undefined)
     })
     observer.observe(view, { attributes: true, attributeFilter: ['hidden'] })
     return () => observer.disconnect()
@@ -230,6 +259,7 @@ export default function Reader({
       setError('')
       setLookupError('')
       setBusy(true)
+      setTranscriptSnapshot(undefined)
       setFile(null)
       setPages(0)
       setPdfHasText(null)
@@ -299,6 +329,7 @@ export default function Reader({
   )
   useEffect(() => {
     setFile(null)
+    setTranscriptSnapshot(undefined)
     setRequested(undefined)
     setError('')
     setLookupError('')
@@ -446,6 +477,17 @@ export default function Reader({
             {file?.kind === 'docx' && onEdit && (
               <button onClick={() => onEdit(file.path)}>{t('打开编辑')}</button>
             )}
+            {canViewTranscript && file && (
+              <button
+                type="button"
+                aria-pressed={transcriptOpen}
+                onClick={() =>
+                  setTranscriptSnapshot(transcriptOpen ? undefined : { matterId: matter.id, file })
+                }
+              >
+                {t('时间稿查看')}
+              </button>
+            )}
             {collapsed && file && (
               <button
                 type="button"
@@ -581,18 +623,22 @@ export default function Reader({
                 contentRef={contentRef}
               />
             )}
-            {(file?.kind === 'text' || (file?.kind === 'docx' && file.text)) && (
-              <div className="sr-text" ref={contentRef}>
-                {unique && file.text && anchor ? (
-                  <>
-                    {file.text.slice(0, match)}
-                    <mark>{anchor}</mark>
-                    {file.text.slice(match + anchor.length)}
-                  </>
-                ) : (
-                  file.text
-                )}
-              </div>
+            {transcriptOpen && typeof file?.text === 'string' ? (
+              <TranscriptPreview text={file.text} version={file.version} contentRef={contentRef} />
+            ) : (
+              (file?.kind === 'text' || (file?.kind === 'docx' && file.text)) && (
+                <div className="sr-text" ref={contentRef}>
+                  {unique && file.text && anchor ? (
+                    <>
+                      {file.text.slice(0, match)}
+                      <mark>{anchor}</mark>
+                      {file.text.slice(match + anchor.length)}
+                    </>
+                  ) : (
+                    file.text
+                  )}
+                </div>
+              )
             )}
             {file?.kind === 'image' && file.base64 && (
               <img

@@ -437,5 +437,35 @@
     "プレビューの版が変わりました。開き直してください。"
   ],
   "预览移动": ["Preview move", "移動をプレビュー"],
-  "，已达到上限": ["; limit reached", "、上限に達しました"]
+  "，已达到上限": ["; limit reached", "、上限に達しました"],
+  "时间稿查看": ["Transcript view", "時刻付き原稿の表示"],
+  "已加载文本快照 · 版本 {version}，磁盘当前版本未核对。": [
+    "Loaded text snapshot · Version {version}. The current version on disk has not been checked.",
+    "読み込み済みのテキスト・スナップショット · バージョン {version}。ディスク上の現在の版は未確認です。"
+  ],
+  "未关联音频，时长未核。": [
+    "No audio is linked. Duration has not been verified.",
+    "音声は関連付けられていません。長さは未確認です。"
+  ],
+  "未找到明确的行首时间标记。原文按原顺序保留。": [
+    "No explicit timestamps were found at the start of a line. The original text order is preserved.",
+    "行頭に明示された時刻が見つかりません。原文の順序を保持しています。"
+  ],
+  "稿内时间": ["Time in transcript", "原稿内の時刻"],
+  "定位文本行": ["Go to text line", "テキスト行へ移動"],
+  "请输入 MM:SS 或 HH:MM:SS。": ["Enter MM:SS or HH:MM:SS.", "MM:SS または HH:MM:SS を入力してください。"],
+  "未找到这个时间对应的文本行。": [
+    "No text line matches this timestamp.",
+    "この時刻に一致するテキスト行はありません。"
+  ],
+  "此时间出现在 {n} 行，请选择。": [
+    "This timestamp appears on {n} lines. Choose a line.",
+    "この時刻は {n} 行にあります。行を選んでください。"
+  ],
+  "已定位文本第 {n} 行。": ["Located text line {n}.", "テキストの {n} 行目に移動しました。"],
+  "文本第 {n} 行": ["Text line {n}", "テキストの {n} 行目"],
+  "时间标记诊断 · {n} 项": ["Timestamp diagnostics · {n}", "時刻マーカーの診断 · {n} 件"],
+  "第 {n} 行：时间无效": ["Line {n}: Invalid timestamp", "{n} 行目：無効な時刻"],
+  "第 {n} 行：时间重复": ["Line {n}: Duplicate timestamp", "{n} 行目：重複した時刻"],
+  "第 {n} 行：时间倒序": ["Line {n}: Timestamp is out of order", "{n} 行目：時刻の順序が逆です"]
 }
