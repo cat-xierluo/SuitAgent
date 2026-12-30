@@ -11,6 +11,7 @@ import './agents.css'
 import { SourceVersion, TaskOutput } from './TaskOutput'
 import { taskIdentity } from './taskIdentity'
 import { TaskEvidence } from './TaskEvidence'
+import { TaskExport } from './TaskExport'
 
 export type Role = {
   roleId: 'manager' | 'research' | 'writer'
@@ -161,8 +162,6 @@ export default function AgentDesk({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(cached?.feedback ?? '')
-  const [wordName, nameWord] = useState<string | null>(null)
-  const [created, setCreated] = useState<Record<string, string>>({})
   const [confirm, setConfirm] = useState<'accept' | 'cancel' | null>(null)
   const [history, setHistory] = useState<{
     taskId: string
@@ -204,6 +203,7 @@ export default function AgentDesk({
   intent.current = intents.current.get(workspaceKey)!
   const loadSeq = useRef(0)
   const [evidenceEpoch, setEvidenceEpoch] = useState(0)
+  const [exportEpoch, setExportEpoch] = useState(0)
   const targetSeq = useRef<number | undefined>(undefined)
   const targetOwner = useRef({ target, key: workspaceKey })
   if (targetOwner.current.target !== target) targetOwner.current = { target, key: workspaceKey }
@@ -323,7 +323,6 @@ export default function AgentDesk({
     setFeedback('')
     setConfirm(null)
     setHistory(null)
-    nameWord(null)
     setModelConfirm(null)
     setModel('')
   }, [selected, task?.revision])
@@ -484,21 +483,6 @@ export default function AgentDesk({
               : tr('已取消'),
         'success',
       )
-    })
-  const createWord = (t: Task) =>
-    perform(async () => {
-      const value = wordName?.trim()
-      if (!value) throw Error(tr('请填写工作稿的文件名。'))
-      const path = /\.docx$/i.test(value) ? value : value + '.docx'
-      const file = await execute<{ path: string }>('agent.export', {
-        id: t.id,
-        taskId: t.taskId,
-        revision: t.revision,
-        path,
-      })
-      setCreated((prev) => ({ ...prev, [t.taskId]: file.path }))
-      if (latest.current.selected === t.taskId) nameWord(null)
-      notify(tr('已另建工作稿 · {path}', { path: file.path }), 'success')
     })
   const chooseFile = (entry: Entry) =>
     perform(async () => {
@@ -1057,60 +1041,40 @@ export default function AgentDesk({
                       >
                         <Clipboard size={14} /> {tr('复制结果')}
                       </button>
-                      {task.status === 'accepted' && !task.correction && (
-                        <div className="ag-word">
-                          {created[task.taskId] && (
-                            <button
-                              title={created[task.taskId]}
-                              onClick={() =>
-                                onOpen(task.id, task.branchId, 'write', { path: created[task.taskId] })
-                              }
-                            >
-                              <FileText size={14} /> {tr('打开工作稿')}
-                            </button>
-                          )}
-                          {wordName !== null ? (
-                            <form
-                              onSubmit={(e) => {
-                                e.preventDefault()
-                                void createWord(task)
-                              }}
-                            >
-                              <label>
-                                {tr('保存到「{name}」', { name: selectedMatter?.name || '' })}
-                                <input
-                                  aria-label={tr('工作稿文件名')}
-                                  disabled={busy}
-                                  value={wordName}
-                                  onChange={(e) => nameWord(e.currentTarget.value)}
-                                />
-                              </label>
-                              <p>
-                                {tr(
-                                  '写入已采用的内容、交办目标和材料出处。生成一份内部 Word 工作稿，保留已有文件。',
-                                )}
-                              </p>
-                              <button
-                                type="submit"
-                                className="ag-primary"
-                                disabled={busy || !wordName.trim()}
-                              >
-                                {tr('确认新建')}
-                              </button>
-                              <button type="button" disabled={busy} onClick={() => nameWord(null)}>
-                                {tr('取消')}
-                              </button>
-                            </form>
-                          ) : (
-                            <button
-                              disabled={busy}
-                              onClick={() => nameWord('内部工作稿-' + task.taskId.slice(0, 8) + '.docx')}
-                            >
-                              {tr('另建 Word 工作稿')}
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      {task.status === 'accepted' &&
+                        !task.correction &&
+                        active &&
+                        shownWorkspace === workspaceKey &&
+                        selectedMatter?.writable &&
+                        !selectedMatter.error && (
+                          <TaskExport
+                            key={JSON.stringify([
+                              workspaceKey,
+                              task.id,
+                              task.taskId,
+                              task.revision,
+                              selectedMatter.revision,
+                              task.recordId,
+                              signature,
+                              evidenceEpoch,
+                            ])}
+                            binding={{
+                              id: task.id,
+                              branchId: task.branchId,
+                              taskId: task.taskId,
+                              taskRevision: task.revision,
+                              matterRevision: selectedMatter.revision,
+                              recordId: task.recordId ?? '',
+                            }}
+                            matterName={selectedMatter.name}
+                            execute={execute}
+                            executeTracked={workspaceScope?.executeTracked}
+                            isCurrent={workspaceScope?.isCurrent}
+                            disabled={busy}
+                            onChanged={() => setExportEpoch((epoch) => epoch + 1)}
+                            onOpen={(path) => onOpen(task.id, task.branchId, 'write', { path })}
+                          />
+                        )}
                     </>
                   )}
                   {task.feedback && (
@@ -1493,6 +1457,7 @@ export default function AgentDesk({
                           selectedMatter.revision,
                           signature,
                           evidenceEpoch,
+                          exportEpoch,
                         ])}
                         binding={{
                           id: task.id,

@@ -1,4 +1,46 @@
 {
+  "确认新建一份内部 Word 工作稿并登记导出回执；不会覆盖已有文件或外发。": [
+    "Confirm creation of a new internal Word working draft and record its export receipt; no existing file is overwritten or sent.",
+    "新しい内部 Word 作業原稿を作成し、出力記録を登録します。既存ファイルの上書きや外部送信は行いません。"
+  ],
+  "已有 {n} 项导出意图；同一目标只核对历史，另建须明确确认。": [
+    "There are {n} recorded export intents; the same destination checks history only, and a separate draft requires explicit confirmation.",
+    "{n} 件の出力意図があります。同じ保存先は履歴確認のみで、別の原稿作成には明示的な確認が必要です。"
+  ],
+  "已有已核导出。本次将另建独立工作稿「{path}」，请再次明确确认。": [
+    "There is a verified export. This creates a separate working draft at “{path}”; explicitly confirm again.",
+    "確認済みの出力があります。今回は「{path}」に別の作業原稿を作成します。もう一度明示的に確認してください。"
+  ],
+  "确认另建独立工作稿": ["Confirm separate new working draft", "別の作業原稿の新規作成を確認"],
+  "确认新建并登记": ["Confirm creation and record receipt", "新規作成と記録登録を確認"],
+  "当前工作区未核实持久导出能力；未执行新建。": [
+    "Registered export capability is unverified in this workspace; no new file was created.",
+    "このワークスペースでは永続的な出力記録の機能を確認できません。新規ファイルは作成していません。"
+  ],
+  "导出前无法核对当前工作区或证据，未执行本次新建。": [
+    "Could not verify the current workspace or evidence; no new file was requested.",
+    "現在のワークスペースまたは証拠を確認できません。新規作成は要求していません。"
+  ],
+  "请填写有效的案内 DOCX 相对路径。": [
+    "Enter a valid case-relative DOCX path.",
+    "案件内の有効な DOCX 相対パスを入力してください。"
+  ],
+  "同一目标已有待核或不同修订的回执；请先查看任务证据，不另号重建。": [
+    "This destination has an uncertain or different-revision receipt. Check task evidence first; do not recreate with a different request ID.",
+    "同じ保存先に要確認または別リビジョンの記録があります。先にタスクの証拠を確認し、別のリクエスト ID で再作成しないでください。"
+  ],
+  "导出结果待核；请读取任务证据核对，不自动重试或另号重建。": [
+    "Export result needs review; read task evidence to check. No automatic retry or recreation with a different request ID.",
+    "出力結果は要確認です。タスクの証拠を読み取って確認してください。自動再試行や別のリクエスト ID での再作成は行いません。"
+  ],
+  "已有导出回执，已核对当前文件 · {path}": [
+    "Existing export receipt; current file verified · {path}",
+    "既存の出力記録あり。現在のファイルを確認済み · {path}"
+  ],
+  "已登记工作稿并核对导出回执 · {path}": [
+    "Working draft recorded and export receipt verified · {path}",
+    "作業原稿を登録し、出力記録を確認済み · {path}"
+  ],
   "任务证据": ["Task evidence", "タスクの証拠"],
   "只读取本案本任务登记与当前文件核验状态，不生成新文件或外发。": [
     "Read only this case and task’s recorded evidence and current file verification; no new file or external delivery.",
