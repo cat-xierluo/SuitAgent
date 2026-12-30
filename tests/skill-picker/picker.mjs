@@ -53,20 +53,35 @@ let fail = false
 let calls = []
 let inserted = ''
 let writes = 0
-let pendingUse
-const execute = async (operation) => {
+const fixtureContent = {
+  id: demoItem.id,
+  version: '1',
+  name: 'fixture',
+  sha256: 'fixture-hash',
+  content: 'fixture text',
+}
+let holdNextUse
+const execute = async (operation, params) => {
   calls.push(operation)
-  if (operation === 'extensions.use')
-    return {
-      id: 'demo-intake-check',
-      version: '1',
-      name: 'fixture',
-      sha256: 'fixture-hash',
-      content: 'fixture text',
-    }
+  if (operation === 'extensions.use') {
+    assert.deepEqual(params, { id: fixtureContent.id })
+    const held = holdNextUse
+    if (!held) return fixtureContent
+    holdNextUse = undefined
+    held.started++
+    const result = await held.response
+    held.settled++
+    return result
+  }
   assert.equal(operation, 'extensions.list')
   if (fail) throw new Error('fixture read failed')
   return scenario
+}
+async function click(selector) {
+  const button = document.querySelector(selector)
+  assert.ok(button, selector)
+  assert.equal(button.disabled, false, selector)
+  await act(async () => button.click())
 }
 async function mount(catalog, isDemo = false, throws = false) {
   scenario = catalog
@@ -88,10 +103,7 @@ async function mount(catalog, isDemo = false, throws = false) {
       }),
     )
   })
-  await act(async () => {
-    document.querySelector('[data-skill-toggle]').click()
-    await new Promise((resolve) => setTimeout(resolve, 0))
-  })
+  await click('[data-skill-toggle]')
 }
 const content = () => document.querySelector('[data-skill-picker]').textContent
 async function clear() {
@@ -118,10 +130,7 @@ await mount(personal, false, true)
 assert.ok(!document.querySelector('[data-skill-empty]'))
 assert.ok(content().includes('fixture read failed'))
 fail = false
-await act(async () => {
-  document.querySelector('[data-skill-reload]').click()
-  await new Promise((resolve) => setTimeout(resolve, 0))
-})
+await click('[data-skill-reload]')
 assert.ok(content().includes(hint))
 assert.ok(!content().includes('fixture read failed'))
 assert.deepEqual(calls, ['extensions.list', 'extensions.list'])
@@ -132,14 +141,8 @@ await mount({
 })
 assert.equal(document.querySelectorAll('[data-skill-item]').length, 1)
 assert.ok(!content().includes(hint))
-await act(async () => {
-  document.querySelector('[data-skill-item]').click()
-  await new Promise((resolve) => setTimeout(resolve, 0))
-})
-await act(async () => {
-  document.querySelector('[data-skill-insert]').click()
-  await new Promise((resolve) => setTimeout(resolve, 0))
-})
+await click('[data-skill-item]')
+await click('[data-skill-insert]')
 assert.equal(writes, 1)
 assert.ok(inserted.includes('SuitAgent Demo') && inserted.includes('fixture text'))
 assert.deepEqual(calls, [
@@ -151,7 +154,7 @@ assert.deepEqual(calls, [
 ])
 await clear()
 
-const toggle = () => act(async () => document.querySelector('[data-skill-toggle]').click())
+const toggle = () => click('[data-skill-toggle]')
 await mount(personal)
 for (const [nextLanguage, nextHint] of Object.entries(hints)) {
   await act(async () => setLanguage(nextLanguage))
@@ -171,20 +174,53 @@ await clear()
 const enabled = { ...demoItem, example: false, enabled: true, installed: '1', reason: null }
 await mount({ ...personal, items: [demoItem, enabled] })
 assert.equal(document.querySelectorAll('[data-skill-item]').length, 1)
-let finishUse
-pendingUse = new Promise((resolve) => {
-  finishUse = resolve
-})
-await act(async () => document.querySelector('[data-skill-item]').click())
+const writesBeforeCancel = writes
+const draftBeforeCancel = inserted
+const oldContent = { ...fixtureContent, content: 'late fixture text', sha256: 'late-fixture-hash' }
+const { promise: response, resolve: release } = Promise.withResolvers()
+const oldUse = { response, started: 0, settled: 0 }
+holdNextUse = oldUse
+await click('[data-skill-item]')
 assert.deepEqual(calls, ['extensions.list', 'extensions.list', 'extensions.use'])
+assert.equal(oldUse.started, 1)
+assert.equal(oldUse.settled, 0)
+assert.equal(document.querySelector('[data-skill-item]').disabled, true)
+assert.equal(document.querySelector('[data-skill-preview]'), null)
+console.log(language + ': old preview requested once and still pending before close')
+
 await toggle()
+assert.equal(document.querySelector('[data-skill-toggle]').getAttribute('aria-expanded'), 'false')
+assert.equal(document.querySelector('[data-skill-item]'), null)
 assert.equal(document.querySelector('[data-skill-preview]'), null)
 await toggle()
-await act(async () => finishUse())
+assert.equal(document.querySelector('[data-skill-toggle]').getAttribute('aria-expanded'), 'true')
 assert.equal(document.querySelector('[data-skill-preview]'), null)
 assert.equal(document.querySelectorAll('[data-skill-item]').length, 1)
 assert.deepEqual(calls, ['extensions.list', 'extensions.list', 'extensions.use', 'extensions.list'])
-assert.equal(writes, 1)
+await click('[data-skill-item]')
+const previewText = () => document.querySelector('[data-skill-preview] pre')?.textContent
+assert.equal(previewText(), fixtureContent.content)
+assert.equal(oldUse.settled, 0)
+
+await act(async () => {
+  release(oldContent)
+  await response
+})
+assert.equal(oldUse.started, 1)
+assert.equal(oldUse.settled, 1)
+assert.equal(previewText(), fixtureContent.content)
+assert.ok(!content().includes(oldContent.sha256))
+assert.deepEqual(calls, [
+  'extensions.list',
+  'extensions.list',
+  'extensions.use',
+  'extensions.list',
+  'extensions.list',
+  'extensions.use',
+])
+assert.equal(writes - writesBeforeCancel, 0)
+assert.equal(inserted, draftBeforeCancel)
+console.log(language + ': old preview settled once; fresh preview retained; zero draft inserts on cancel')
 await clear()
 await act(async () => root.unmount())
 console.log(
