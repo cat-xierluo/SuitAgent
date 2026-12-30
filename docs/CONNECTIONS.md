@@ -40,3 +40,15 @@
 - 请求中断后不要连点重试。先查「助理任务」和服务使用记录。若上一次可能已经送达，只有本人确认确需重发后才能继续。外部答复仅作文本，不自动执行指令或更新原卷。
 
 当前本机试用用虚构数据、模拟 API 和替身程序核验。真实推理、计费、服务方保密设置、系统凭据实存取和 Windows 实机行为仍需分别验证。
+
+## API 地址与套餐提示（CLI / SDK）
+
+`connection.inspect` 仍仅在本地识别地址，不联网、不保存连接。已核对的精确规范化地址和协议可返回可选 `providerGuidance`：
+- `catalogMode`：sameEndpoint（文档确认同一基础地址的目录）、separateDocumentedCatalog（官方另有目录，不假定当前地址支持）、manual（查官方文档手填）、unknown（目录未核实）。
+- `billingScopeHint`：standardApiEndpoint、tokenPlanEndpoint、codingPlanEndpoint、sharedEndpointUnknown、operatorControlledGateway；表示官方文档所述的入口类型，不代表用户实际套餐。
+- `allowedRuntimeGuidance`：standardApi（普通 API 文档）、approvedInteractiveToolsOnly（厂商限定指定工具交互）、verifyVendorScope（需核厂商范围）、verifyOperatorScope（需核网关运营方）；均不是执行许可。
+- `entitlementStatus` 和 `billingStatus` 恒为 unknown，`authenticationStatus` 恒为 notChecked；`note`、`sourceUrl`、可选 `relatedSourceUrl` 和 `checkedAt` 说明具体边界、来源及日期。自定义地址或协议不匹配时无此字段，不能据此认定地址无效。
+
+截至 2026-12-30 的资料包括：[OpenAI 模型目录](https://developers.openai.com/api/reference/resources/models/methods/list)、[Anthropic 模型目录](https://platform.claude.com/docs/en/api/models/list)、[Gemini 模型目录](https://aistudio.google.com/api-reference/models/list-models)、[Kimi 开放平台](https://platform.kimi.com/docs/api/list-models)与 [Kimi Code](https://www.kimi.com/code/docs/en/)、[DeepSeek 模型目录](https://api-docs.deepseek.com/api/list-models/)、[百炼地址](https://help.aliyun.com/zh/model-studio/base-url)、[百炼原生模型目录](https://help.aliyun.com/zh/model-studio/list-models)、[百炼 Token Plan](https://help.aliyun.com/zh/model-studio/token-plan-faq)及 [Coding Plan](https://help.aliyun.com/zh/model-studio/coding-plan-faq)、[GLM 普通 API](https://docs.bigmodel.cn/cn/guide/start/quick-start)及 [Coding Plan](https://docs.bigmodel.cn/cn/coding-plan/tool/others)、[Ollama 兼容目录](https://docs.ollama.com/api/openai-models)、[Magpie 网关目录说明](https://github.com/yetone/magpie/issues/1281)。
+
+提示不会增加套餐可执行预设、改写地址、自动发送密钥、切换模型或发生费用。不同厂商的套餐规定不能类推；需在启用真实执行前另核资格、协议、认证、计费、数据使用及许可范围。本机 CLI 登录/更新另行处理，本机网关地址也不能证明模型运行在本机。UI 尚未采用此可选字段。

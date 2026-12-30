@@ -209,7 +209,11 @@ pub(super) fn inspect(p: &Value) -> Reply {
     if base.len() > 480 || !origin.is_ascii() {
         return Err(invalid.into());
     }
-    Ok(json!({"baseUrl":base,"protocol":protocol,"host":host,"local":local}))
+    let mut inspected = json!({"baseUrl":base,"protocol":protocol,"host":host,"local":local});
+    if let Some(guidance) = super::provider_guidance::lookup(&base, protocol) {
+        inspected["providerGuidance"] = guidance;
+    }
+    Ok(inspected)
 }
 
 pub(super) fn check(profile: &Profile) -> Result<(), String> {

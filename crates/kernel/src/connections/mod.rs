@@ -3,6 +3,7 @@
 mod approvals;
 mod endpoint;
 mod harness;
+mod provider_guidance;
 mod routing;
 #[cfg(test)]
 mod tests;
