@@ -11,6 +11,7 @@ import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
 import library from './catalog/library.json' with { type: 'json' }
 import matters from './catalog/matters.json' with { type: 'json' }
 import preferences from './catalog/preferences.json' with { type: 'json' }
+import outputProtocol from './catalog/output-protocol.json' with { type: 'json' }
 import projsetup from './catalog/projsetup.json' with { type: 'json' }
 import projwork from './catalog/projwork.json' with { type: 'json' }
 import writing from './catalog/writing.json' with { type: 'json' }
@@ -30,6 +31,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   library,
   matters,
   preferences,
+  outputProtocol,
   projsetup,
   projwork,
   writing,

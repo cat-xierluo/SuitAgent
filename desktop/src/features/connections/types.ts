@@ -35,6 +35,8 @@ export interface Profile {
   status: 'saved' | 'listed' | 'verified'
   verifiedAt?: string | null
   harnessId?: string
+  // Optional wire capability from a supporting current kernel, not a program test.
+  outputProtocols?: unknown
   path?: string
   detail?: string
   servedModel?: string | null
