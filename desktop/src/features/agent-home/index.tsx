@@ -1,6 +1,6 @@
 import { roleLabel } from '../../i18n/roles'
 import { t as tr, locale } from '../../i18n'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DotMark, HomeArt } from '../appearance'
 import Desktop from './Desktop'
 import SkillPicker from './SkillPicker'
@@ -166,6 +166,7 @@ export default function AgentHome(props: Props) {
   const initial = homeMemory.drafts.get(scopeKey)
   const { active, actions, data, execute, notify, onOpen, onPeek, onTasks, onProject, onFiles } = props
   const [arranging, arrange] = useState(false)
+  const creationHintId = useId()
   useEffect(() => {
     if (!active) arrange(false)
   }, [active])
@@ -1378,6 +1379,25 @@ export default function AgentHome(props: Props) {
           return true
         }}
       />
+      {newCase && (
+        <div className="ah-warning" id={creationHintId} role="status">
+          <span>
+            {sources.length
+              ? tr(
+                  '所选 {n} 份材料将先核对并收至「00 收件」；可读材料逐件登记，其余仅收件。收件不等于整理结果。',
+                  { n: sources.length },
+                )
+              : tr('未选择材料：将按交办内容登记任务。')}{' '}
+            {mode === 'run'
+              ? tr('直接开工会运行内置工具，结果仍须本人复核。')
+              : mode === 'queue'
+                ? tr('仅安排任务，不执行。')
+                : mode === 'model'
+                  ? tr('本机模型需在任务页选择并预览确认。')
+                  : tr('外接发送需逐项预览并确认。')}
+          </span>
+        </div>
+      )}
       <div className="ah-toolbar">
         <button
           className="ah-attach"
@@ -1495,14 +1515,15 @@ export default function AgentHome(props: Props) {
           className="ah-send"
           disabled={disabled || (!prompt.trim() && !sources.length)}
           onClick={() => void send()}
-          aria-label={tr('发送交办')}
+          aria-label={newCase ? tr('建档并交办') : tr('发送交办')}
+          aria-describedby={newCase ? creationHintId : undefined}
           title={
             newCase ? tr('建档并交办') : mode === 'queue' ? tr('加入待执行任务') : tr('发送交办（回车）')
           }
         >
           {newCase ? (
             <>
-              <span>{tr('建档')}</span>
+              <span>{tr('建档并交办')}</span>
               <ArrowRight size={17} />
             </>
           ) : working ? (
