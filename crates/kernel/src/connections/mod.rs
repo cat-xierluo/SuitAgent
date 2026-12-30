@@ -163,11 +163,19 @@ impl Profile {
         root: &Path,
         system: &str,
         prompt: &str,
+        output: harness::OutputProtocol,
     ) -> Result<(String, Option<String>), String> {
         if self.harness() {
             let model = (!self.model.is_empty()).then_some(self.model.as_str());
             return Ok((
-                harness::run(&self.harness_id, &self.fingerprint, system, prompt, model)?,
+                harness::run(
+                    &self.harness_id,
+                    &self.fingerprint,
+                    system,
+                    prompt,
+                    model,
+                    output,
+                )?,
                 None,
             ));
         }
@@ -571,6 +579,11 @@ pub(super) fn dispatch(
         "connection.models" | "connection.test" => {
             confirm(&p)?;
             let v = current(&db(root)?, &p, false)?;
+            let output = if op == "connection.test" {
+                harness::OutputProtocol::requested(&p, v.harness() && v.harness_id == "codex")?
+            } else {
+                harness::OutputProtocol::Text
+            };
             if v.harness() && op == "connection.models" {
                 return Err("本机助理使用自己的模型目录。".into());
             }
@@ -606,6 +619,7 @@ pub(super) fn dispatch(
                         "这是一次连接测试。",
                         "仅回复 OK",
                         model,
+                        output,
                     ) {
                         Ok(reply) => (reply, None),
                         Err(harness::RunFailure::Identity(message)) => {
@@ -617,7 +631,7 @@ pub(super) fn dispatch(
                     }
                 } else {
                     v.check_ready(root)?;
-                    v.ask(root, "这是一次连接测试。", "仅回复 OK")?
+                    v.ask(root, "这是一次连接测试。", "仅回复 OK", output)?
                 };
                 if reply.trim().is_empty() {
                     if classified {

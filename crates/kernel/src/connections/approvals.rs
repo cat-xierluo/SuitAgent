@@ -39,6 +39,7 @@ pub(super) fn execute(ws: &Workspace, op: &str, p: &Value, guard: Connection) ->
     }
     let original = current(&c, p, true)?;
     let mut v = original.clone();
+    let output = harness::OutputProtocol::requested(p, v.harness() && v.harness_id == "codex")?;
     if let Some(value) = p.get("modelOverride") {
         let model = value.as_str().ok_or("请核对型号格式。")?;
         if v.harness() || (model != v.model && !v.models.iter().any(|m| m == model)) {
@@ -52,6 +53,12 @@ pub(super) fn execute(ws: &Workspace, op: &str, p: &Value, guard: Connection) ->
     let task = field(p, "taskId")?;
     let key = digest(json!([field(p, "id")?, task, p["revision"]]).to_string());
     let mut shown = preview(&v, &input)?;
+    // Only an explicitly selected protocol changes the preview and approval
+    // digest. Old text-mode tickets remain valid; an omitted or changed protocol
+    // cannot consume a JSONL ticket (or vice versa).
+    if let Some(protocol) = output.explicit() {
+        shown["outputProtocol"] = json!(protocol);
+    }
     // Preserve existing tickets when no override was supplied. Explicit overrides
     // are part of the approval even when they equal the configured default.
     let stamp = if let Some(model) = p.get("modelOverride") {
@@ -126,7 +133,7 @@ pub(super) fn execute(ws: &Workspace, op: &str, p: &Value, guard: Connection) ->
     }
     drop(c);
     drop(guard);
-    let answer = v.ask(root, ollama::SYSTEM, field(&input, "prompt")?);
+    let answer = v.ask(root, ollama::SYSTEM, field(&input, "prompt")?, output);
     let _settle = ws.gate()?;
     let c = db(root)?;
     let result = (|| {
@@ -148,10 +155,13 @@ pub(super) fn execute(ws: &Workspace, op: &str, p: &Value, guard: Connection) ->
         } else {
             &v.model
         };
-        let metadata = json!({"id":v.id,"revision":v.revision,"kind":v.kind,"name":v.name,
+        let mut metadata = json!({"id":v.id,"revision":v.revision,"kind":v.kind,"name":v.name,
                 "protocol":v.protocol,"model":v.model,"reportedModel":reported,
                 "host": reqwest::Url::parse(&v.base_url).ok().and_then(|u|u.host_str().map(str::to_owned)),
                 "harnessId":v.harness_id});
+        if let Some(protocol) = output.explicit() {
+            metadata["outputProtocol"] = json!(protocol);
+        }
         agents::connected_finish(
             root,
             p,
