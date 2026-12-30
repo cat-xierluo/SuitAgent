@@ -1,6 +1,7 @@
 import { t } from '../../i18n'
 import { useId, useState } from 'react'
 import type { Profile } from './types'
+import { retiredModels } from './modelCatalogReceipt'
 
 /** Select only models already saved for this service; reading a directory is a separate action. */
 export function ModelPicker({
@@ -18,7 +19,10 @@ export function ModelPicker({
 }) {
   const [filter, setFilter] = useState('')
   const id = useId()
-  const models = Array.from(new Set([profile.model, ...profile.models].filter(Boolean)))
+  const retired = retiredModels(profile)
+  const models = Array.from(
+    new Set([profile.model, ...profile.models].filter((model) => model && !retired.has(model))),
+  )
   const visible = models.filter((model) => model.toLowerCase().includes(filter.toLowerCase()))
   return (
     <div className="cn-model-picker">
@@ -34,11 +38,22 @@ export function ModelPicker({
       </label>
       <label>
         {label ?? t('选择型号')}
-        <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <select
+          value={value}
+          disabled={disabled}
+          onChange={(e) => {
+            if (!retired.has(e.target.value)) onChange(e.target.value)
+          }}
+        >
           <option value="" disabled>
             {t('请选择型号')}
           </option>
-          {value && !visible.includes(value) && <option value={value}>{value}</option>}
+          {value && !visible.includes(value) && (
+            <option value={value} disabled={retired.has(value)}>
+              {value}
+              {retired.has(value) ? t(' · 已退役（历史选择）') : ''}
+            </option>
+          )}
           {visible.map((model) => (
             <option key={model} value={model}>
               {model}

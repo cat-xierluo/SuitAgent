@@ -198,6 +198,20 @@
   "撤销更改": ["Discard changes", "変更を取り消す"],
   "试答成功": ["Test passed", "試行成功"],
   "目录可用": ["Catalog available", "一覧取得済み"],
+  "目录无可选模型": ["No selectable models", "選択可能なモデルなし"],
+  "目录已刷新，但没有可选择的模型。已保留原设置，请核对服务。": [
+    "Catalog refreshed, but no selectable models. Previous settings retained; check the service.",
+    "一覧を更新しましたが、選択可能なモデルはありません。以前の設定を保持しています。サービスを確認してください。"
+  ],
+  "原保存型号已退役，保留历史设置，不代表当前可用。": [
+    "The saved model was retired. Its historical setting is retained, not proof of current availability.",
+    "保存済みモデルは退役しました。以前の設定を保持していますが、現在利用できることを示すものではありません。"
+  ],
+  "上次完整目录已明确标记此型号退役，请选择其他型号。": [
+    "The last complete catalog explicitly marked this model retired; choose another model.",
+    "前回の完全な一覧で退役と明示されたモデルです。他のモデルを選択してください。"
+  ],
+  " · 已退役（历史选择）": [" · Retired (historical selection)", " · 退役（以前の選択）"],
   "本机助理": ["Local assistant", "ローカルアシスタント"],
   "系统凭据 · 调用时读取": ["System credentials · read when used", "システム認証情報・使用時に取得"],
   "当前会话": ["Current session", "現在のセッション"],

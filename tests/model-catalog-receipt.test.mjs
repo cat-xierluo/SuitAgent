@@ -163,3 +163,101 @@ test('delayed result, readback or changed original state cannot publish into the
   )
   assert.equal(result.kind, 'failed')
 })
+
+const anthropic = { ...prior, protocol: 'anthropic' }
+const retired = {
+  ...anthropic,
+  revision: 8,
+  models: [],
+  modelLifecycle: { 'manual-model': 'retired', 'old-catalog': 'retired' },
+}
+test('complete all-retired Anthropic directory keeps prior default and can remain genuinely unselected', () => {
+  assert(check(retired, anthropic))
+  assert(check({ ...retired, model: '' }, { ...anthropic, model: '', models: [], status: 'saved' }))
+  assert(!check({ ...retired, model: 'old-catalog' }, anthropic))
+  assert(
+    !check({ ...retired, model: 'old-catalog' }, { ...anthropic, model: '', models: [], status: 'saved' }),
+  )
+})
+
+test('lifecycle evidence is complete, bounded, protocol-specific, and agrees with selectable models', () => {
+  const mixed = {
+    ...retired,
+    models: ['active-model', 'unknown-model', 'deprecated-model'],
+    modelLifecycle: {
+      'manual-model': 'retired',
+      'active-model': 'active',
+      'unknown-model': 'unknown',
+      'deprecated-model': 'deprecated',
+    },
+  }
+  assert(check(mixed, anthropic))
+  const invalid = [
+    { ...retired, modelLifecycle: undefined },
+    { ...retired, modelLifecycle: {} },
+    { ...retired, modelLifecycle: { 'manual-model': 'unknown' } },
+    { ...retired, modelLifecycle: { 'manual-model': 'deprecated' } },
+    { ...retired, modelLifecycle: { 'manual-model': 'future' } },
+    { ...retired, modelLifecycle: { '': 'retired' } },
+    {
+      ...retired,
+      modelLifecycle: Object.fromEntries(Array.from({ length: 3001 }, (_, i) => ['x' + i, 'retired'])),
+    },
+    { ...retired, modelLifecycle: [] },
+    { ...mixed, modelLifecycle: { 'active-model': 'active' } },
+    { ...mixed, modelLifecycle: { ...mixed.modelLifecycle, 'extra-active': 'active' } },
+    { ...mixed, models: ['manual-model', ...mixed.models] },
+    { ...mixed, modelLifecycle: { ...mixed.modelLifecycle, 'active-model': 'retired' } },
+    { ...mixed, modelLifecycle: null },
+  ]
+  for (const bad of invalid) assert(!check(bad, anthropic), JSON.stringify(bad).slice(0, 150))
+  assert(!check({ ...retired, protocol: 'chat' }, prior))
+  assert(!check({ ...good, modelLifecycle: mixed.modelLifecycle }, prior))
+  assert(check({ ...good, protocol: 'anthropic' }, anthropic)) // older kernel, nonempty
+  // A legacy response may not silently discard previously observed lifecycle evidence.
+  assert(
+    !check({ ...good, protocol: 'anthropic' }, { ...anthropic, modelLifecycle: { 'old-catalog': 'active' } }),
+  )
+  const verified = {
+    ...anthropic,
+    status: 'verified',
+    servedModel: 'manual-model',
+    verifiedAt: '2026-12-30T00:00:00Z',
+  }
+  assert(
+    check(
+      {
+        ...retired,
+        status: verified.status,
+        servedModel: verified.servedModel,
+        verifiedAt: verified.verifiedAt,
+      },
+      verified,
+    ),
+  )
+  assert(!check(retired, verified))
+})
+
+test('same revision readback must reproduce lifecycle evidence, regardless of key order', async () => {
+  const read = (reply) =>
+    readModelCatalog(
+      anthropic,
+      hooks({
+        observedProfiles: () => [anthropic],
+        request: async () => retired,
+        readBack: async () => list(reply),
+      }),
+    )
+  assert.equal(
+    (await read({ ...retired, modelLifecycle: { 'old-catalog': 'retired', 'manual-model': 'retired' } }))
+      .kind,
+    'confirmed',
+  )
+  for (const value of [
+    { ...retired, modelLifecycle: undefined },
+    { ...retired, modelLifecycle: { 'manual-model': 'retired' } },
+    { ...retired, modelLifecycle: { 'manual-model': 'retired', 'old-catalog': 'active' } },
+    { ...retired, revision: 9 },
+  ])
+    assert.equal((await read(value)).kind, 'failed')
+})
