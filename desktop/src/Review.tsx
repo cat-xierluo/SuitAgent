@@ -47,6 +47,13 @@ function sameReference(a: FileRef, b: FileRef) {
   )
 }
 
+function samePosition(a: FileRef, b: FileRef) {
+  return a.path === b.path && a.version === b.version && a.page === b.page
+}
+
+// PDF text extraction can split the same words across visual lines.
+const excerptText = (text: string) => text.trim().replace(/\s+/gu, ' ')
+
 export function activeReviews(m: Matter) {
   const superseded = new Set(m.records.map((r) => r.review?.parentId).filter(Boolean))
   return m.records.filter((r) => r.review && r.reference && !superseded.has(r.id))
@@ -185,12 +192,14 @@ export function clearReviewDrafts() {}
 export function ReviewDock({
   m,
   referral,
+  opened,
   branchId,
   record,
   close,
   finish,
   execute,
   refresh,
+  notify,
   submit,
   draftId,
   onDraftDirty,
@@ -200,6 +209,7 @@ export function ReviewDock({
   submit?: boolean
   m: Matter
   referral: FileRef
+  opened?: FileRef
   branchId?: string
   record?: RecordEntry
   close: () => void
@@ -207,8 +217,22 @@ export function ReviewDock({
 } & Features) {
   const [base] = useState(m.revision)
   const previous = record?.review
+  const historicalReference = record?.reference || referral
   const [replacement, setReplacement] = useState<FileRef>()
-  const [changed, setChanged] = useState<FileRef>()
+  const reference = replacement || referral
+  const [changed, setChanged] = useState(false)
+  const openedRef = useRef(opened)
+  openedRef.current = opened
+  const activeMatter = useRef(m.id)
+  activeMatter.current = m.id
+  const reviewedVersion =
+    opened?.version &&
+    opened.path === historicalReference.path &&
+    opened.version !== historicalReference.version &&
+    !sameReference(opened, reference)
+      ? opened
+      : undefined
+  const replacementVisible = !replacement || (!!opened && samePosition(opened, replacement))
   const [loading, setLoading] = useState(true)
   const [prior, setPrior] = useState<ReviewDraft>()
   const [loaded, setLoaded] = useState(false)
@@ -226,6 +250,7 @@ export function ReviewDock({
   const fields = useRef<Record<string, string>>({})
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const operation = useRef(false)
+  const mounted = useRef(false)
   const [busy, setBusy] = useState(false)
   const latestAction = useRef<Review['action']>(pendingAction())
   function pendingAction(): Review['action'] {
@@ -243,9 +268,11 @@ export function ReviewDock({
     (!!prior && prior.state !== 'ready')
   const [action, choose] = useState<Review['action']>(pending ? '退回' : returned || submit ? '提交' : '摘录')
   const draftEligible = !!record || !!(referral.quote?.trim() || referral.paragraph?.trim())
+  const dock = useRef<HTMLElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const [problem, setProblem] = useState('')
   const [readProblem, setReadProblem] = useState('')
+  const [separateDraft, setSeparateDraft] = useState(false)
   function adopt(d: ReviewDraft) {
     revision.current = d.revision
     draftKey.current = d.draftId
@@ -295,19 +322,21 @@ export function ReviewDock({
       current = false
     }
   }, [draftId, m.id, branchId, record?.id, referral, execute, loadAttempt])
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
       if (timer.current) clearTimeout(timer.current)
-    },
-    [],
-  )
+    }
+  }, [])
   useEffect(() => {
     let current = true
     setLoading(true)
-    execute<{ version: string }>('file.read', { id: m.id, path: referral.path })
+    setReadProblem('')
+    setChanged(false)
+    execute<{ version: string }>('file.read', { id: m.id, path: reference.path })
       .then((v) => {
-        if (current && v.version !== referral.version)
-          setChanged({ path: referral.path, page: referral.page, version: v.version })
+        if (current) setChanged(v.version !== reference.version)
       })
       .catch((e) => {
         if (current) setReadProblem(errorText(e))
@@ -318,7 +347,7 @@ export function ReviewDock({
     return () => {
       current = false
     }
-  }, [m.id, execute, referral])
+  }, [m.id, execute, reference, opened?.version])
   function remember(next: Review['action'] = action) {
     if (!form.current || closed || !loaded || operation.current) return
     touched.current = true
@@ -370,6 +399,7 @@ export function ReviewDock({
           revision.current = result.revision
           if (serial === sequence.current) {
             unsaved.current = false
+            setSeparateDraft(false)
             if (!operation.current) onDraftDirty(false)
             setDraftStatus('已保存于本机 · 未提交')
             setProblem('')
@@ -391,6 +421,7 @@ export function ReviewDock({
   }
   function endOperation() {
     operation.current = false
+    if (!isCurrentCase()) return
     setBusy(false)
     onDraftDirty(unsaved.current)
   }
@@ -475,14 +506,104 @@ export function ReviewDock({
       endOperation()
     }
   }
+  function isCurrentCase() {
+    return mounted.current && activeMatter.current === m.id
+  }
+  async function verifySource(ref: FileRef, verifyQuote: boolean, openedAtStart?: FileRef) {
+    const file = await execute<{ path: string; version: string }>('file.read', { id: m.id, path: ref.path })
+    if (!isCurrentCase() || (verifyQuote && !isStillOpen(ref, openedAtStart))) return
+    if (!ref.version || file.version !== ref.version || (verifyQuote && file.path !== ref.path))
+      throw new Error(t('复核原件已变化，请重新读取并核对。'))
+    if (!verifyQuote || !ref.quote) return
+    const quote = excerptText(ref.quote)
+    if (!ref.page || !Number.isInteger(ref.page) || ref.page < 1 || !quote)
+      throw new Error(t('无法在新版所选物理页核对逐字摘录。请重选，或清除选区后留人工待复核。'))
+    const excerpt = await execute<{
+      path: string
+      version: string
+      page: number
+      kind: string
+      text: string
+    }>('file.excerpt', { id: m.id, path: ref.path, version: ref.version, page: ref.page })
+    if (
+      excerpt.kind !== 'pdf' ||
+      !samePosition(excerpt, ref) ||
+      typeof excerpt.text !== 'string' ||
+      !excerptText(excerpt.text).includes(quote)
+    )
+      throw new Error(t('无法在新版所选物理页核对逐字摘录。请重选，或清除选区后留人工待复核。'))
+  }
+  function isStillOpen(ref: FileRef, openedAtStart?: FileRef) {
+    const current = openedRef.current
+    return (
+      isCurrentCase() &&
+      !dock.current?.closest('.sa-view[hidden],.sa-read[hidden]') &&
+      !!current &&
+      current === openedAtStart &&
+      samePosition(current, ref)
+    )
+  }
+  async function relink(copyUnsaved = false) {
+    if (!reviewedVersion || !loaded || closed || !isStillOpen(reviewedVersion, reviewedVersion)) return
+    if (!startOperation()) return
+    try {
+      if (copyUnsaved) {
+        if (timer.current) clearTimeout(timer.current)
+        timer.current = undefined
+        await navigator.clipboard.writeText(
+          JSON.stringify(
+            {
+              caseId: m.id,
+              branchId: boundBranch.current,
+              recordId: record?.id,
+              reference,
+              action: latestAction.current,
+              fields: fields.current,
+            },
+            null,
+            2,
+          ),
+        )
+        notify(t('旧版未保存内容已复制，请留存。'))
+        await queue.current.catch(() => {})
+      } else {
+        try {
+          await flush()
+        } catch {
+          if (isCurrentCase()) setSeparateDraft(true)
+          return
+        }
+      }
+      if (!isStillOpen(reviewedVersion, reviewedVersion)) return
+      await verifySource(reviewedVersion, true, reviewedVersion)
+      if (!isStillOpen(reviewedVersion, reviewedVersion)) return
+      queue.current = Promise.resolve()
+      draftKey.current = 'review-draft-' + makeId()
+      revision.current = 0
+      fields.current = {}
+      unsaved.current = false
+      touched.current = false
+      setSeparateDraft(false)
+      setPrior(undefined)
+      setReplacement(reviewedVersion)
+      choose('提交')
+      latestAction.current = '提交'
+      setDraftStatus('已选择新版，请重新核对并编辑后保存')
+      setProblem('')
+    } catch (e) {
+      if (isStillOpen(reviewedVersion, reviewedVersion)) setProblem(errorText(e))
+    } finally {
+      endOperation()
+    }
+  }
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (busy || closed || loading || readProblem || (changed && !replacement)) return
+    if (busy || closed || loading || readProblem || changed || !replacementVisible) return
     const d = new FormData(e.currentTarget),
       v = (s: string) => String(d.get(s) || '').trim()
-    const subject = previous?.subject || v('subject')
+    const subject = replacement ? v('subject') : previous?.subject || v('subject')
     const bid = record?.branchId || v('branch') || boundBranch.current || prior?.branchId || branchId || ''
     if (!bid || !subject) return setProblem('请选择原案程序并填写标题')
     const review: Review = { action, subject, ...(record ? { parentId: record.id } : {}) }
@@ -501,7 +622,7 @@ export function ReviewDock({
       id: m.id,
       branchId: bid,
       revision: base,
-      reference: replacement || referral,
+      reference,
       review,
       note,
       minutes: 0,
@@ -510,10 +631,15 @@ export function ReviewDock({
     if (draftEligible) remember()
     setProblem('')
     if (!startOperation()) return
+    const openedAtStart = openedRef.current
     try {
+      await verifySource(reference, !!replacement, openedAtStart)
+      if (!isCurrentCase() || (replacement && !isStillOpen(replacement, openedAtStart))) return
       await flush()
+      if (!isCurrentCase() || (replacement && !isStillOpen(replacement, openedAtStart))) return
       await execute('work.record', { ...args, requestId: draftKey.current })
       unsaved.current = false
+      if (!isCurrentCase()) return
       let refreshFailed = false
       try {
         await refresh()
@@ -533,13 +659,14 @@ export function ReviewDock({
                 : t('摘录已随案卷保存'),
       )
     } catch (e) {
-      setProblem(errorText(e))
+      if (isCurrentCase() && (!replacement || isStillOpen(replacement, openedAtStart)))
+        setProblem(errorText(e))
     } finally {
       endOperation()
     }
   }
   return (
-    <aside className="sa-review-dock sa-scroll">
+    <aside ref={dock} className="sa-review-dock sa-scroll">
       <header className="sa-between">
         <h2>
           {previous
@@ -558,21 +685,23 @@ export function ReviewDock({
       </header>
       <div className="sa-dock-source">
         {previous && <h3>{previous.subject}</h3>}
-        {referral.paragraph && (
+        {historicalReference.paragraph && (
           <>
             <span className="sa-muted">{t('待核文字')}</span>
-            <blockquote>{referral.paragraph}</blockquote>
+            <blockquote>{historicalReference.paragraph}</blockquote>
           </>
         )}
         <span className="sa-muted">
           {t('引用原件')}
-          {referral.page ? t(' · 物理第 {page} 页', { page: referral.page }) : ''}
+          {historicalReference.page ? t(' · 物理第 {page} 页', { page: historicalReference.page }) : ''}
         </span>
-        <p>{referral.path}</p>
-        {referral.quote && <blockquote>{referral.quote}</blockquote>}
-        {referral.version && (
-          <small title={referral.version}>
-            {t('版本 {version}', { version: referral.version.replace('sha256:', '').slice(0, 12) })}
+        <p>{historicalReference.path}</p>
+        {historicalReference.quote && <blockquote>{historicalReference.quote}</blockquote>}
+        {historicalReference.version && (
+          <small title={historicalReference.version}>
+            {t('版本 {version}', {
+              version: historicalReference.version.replace('sha256:', '').slice(0, 12),
+            })}
           </small>
         )}
         {record && <p>{record.note}</p>}
@@ -659,76 +788,98 @@ export function ReviewDock({
           {t('原件读取失败：{error}。请关闭后重试。', { error: readProblem })}
         </p>
       )}
-      {!closed && changed && (
+      {!closed && (changed || reviewedVersion || replacement) && (
         <div className="sa-note">
-          {replacement
+          {replacement && (
+            <p title={replacement.version}>
+              {t('新版待复核 · {path} · 版本 {version}', {
+                path: replacement.path,
+                version: replacement.version?.replace('sha256:', '').slice(0, 12) || '',
+              })}
+              {replacement.page ? t(' · 物理第 {page} 页', { page: replacement.page }) : ''}
+            </p>
+          )}
+          {replacement &&
+            (replacement.quote ? (
+              <>
+                <p>{t('新版逐字摘录')}</p>
+                <blockquote>{replacement.quote}</blockquote>
+              </>
+            ) : (
+              <p>{t('未绑定逐字摘录，概述或无文字层内容由本人核对。')}</p>
+            ))}
+          {replacement && replacementVisible && !changed
             ? t('将按已打开的新版重提。旧摘录仅留在历史记录。')
             : record
-              ? t('原件已换版，旧意见保留。核对左侧新版后，可沿原复核记录接续。')
+              ? t('原件版本待核，旧意见保留。请打开当前版本并核对后，再重新关联。')
               : t('原件已换版，旧意见保留。请重新选取新版原文，再新建复核。')}
-          {!replacement && record && (
+          {record && (changed || reviewedVersion || !replacementVisible) && !separateDraft && (
             <button
               className="sa-link"
               type="button"
-              disabled={busy}
-              onClick={async () => {
-                if (!startOperation()) return
-                try {
-                  await flush()
-                } catch {
-                  endOperation()
-                  return
-                }
-                draftKey.current = 'review-draft-' + makeId()
-                revision.current = 0
-                setPrior(undefined)
-                setReplacement(changed)
-                choose('提交')
-                latestAction.current = '提交'
-                setDraftStatus('已选择新版，请重新核对并编辑后保存')
-                setProblem('')
-                endOperation()
-              }}
+              disabled={busy || !loaded || !reviewedVersion}
+              onClick={() => void relink()}
             >
               {t('重新关联当前版本')}
             </button>
           )}
         </div>
       )}
+      {!closed && separateDraft && unsaved.current && (
+        <div className="sa-note" role="alert">
+          <p>{t('旧版草稿未保存。可重试保存，或先复制旧版未保存内容，再单独创建新版草稿。')}</p>
+          <button
+            className="sa-link"
+            type="button"
+            disabled={busy || !reviewedVersion}
+            onClick={() => void relink(true)}
+          >
+            {t('复制旧版未保存内容并继续')}
+          </button>
+        </div>
+      )}
       {!closed && loaded && (
-        <form ref={form} className="sa-review-form" onChange={() => remember()} onSubmit={save}>
+        <form
+          key={draftKey.current}
+          ref={form}
+          className="sa-review-form"
+          onChange={() => remember()}
+          onSubmit={save}
+        >
           <fieldset disabled={busy} className="sa-review-fields">
             {!record && (
-              <>
-                <label className="sa-field">
-                  {t('归属程序')}
-                  <select
-                    required
-                    disabled={branchLocked}
-                    name="branch"
-                    defaultValue={boundBranch.current || branchId || m.branches[0]?.id}
-                  >
-                    {m.branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="sa-field">
-                  {t('标题')}
-                  <input
-                    name="subject"
-                    required
-                    maxLength={200}
-                    defaultValue={
-                      prior?.fields.subject ||
-                      referral.path.split('/').at(-1) +
-                        (referral.page ? ' · 第 ' + referral.page + ' 页' : '')
-                    }
-                  />
-                </label>
-              </>
+              <label className="sa-field">
+                {t('归属程序')}
+                <select
+                  required
+                  disabled={branchLocked}
+                  name="branch"
+                  defaultValue={boundBranch.current || branchId || m.branches[0]?.id}
+                >
+                  {m.branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {(!record || replacement) && (
+              <label className="sa-field">
+                {t('标题')}
+                <input
+                  name="subject"
+                  required
+                  maxLength={200}
+                  defaultValue={
+                    fields.current.subject ||
+                    (replacement
+                      ? ''
+                      : referral.path.split('/').at(-1) +
+                        (referral.page ? ' · 第 ' + referral.page + ' 页' : ''))
+                  }
+                />
+              </label>
             )}
             {!returned && !replacement && (
               <div className="sa-choice">
@@ -763,7 +914,7 @@ export function ReviewDock({
                     name="owner"
                     required
                     placeholder={t('姓名或岗位')}
-                    defaultValue={fields.current.owner ?? (replacement || action === '提交' ? '我' : '')}
+                    defaultValue={fields.current.owner ?? (!replacement && action === '提交' ? '我' : '')}
                     maxLength={60}
                   />
                 </label>
@@ -773,7 +924,7 @@ export function ReviewDock({
                     type="date"
                     name="reviewAt"
                     required
-                    defaultValue={fields.current.reviewAt ?? dayKey(tomorrow)}
+                    defaultValue={fields.current.reviewAt ?? (replacement ? '' : dayKey(tomorrow))}
                   />
                 </label>
               </div>
@@ -798,7 +949,7 @@ export function ReviewDock({
           <button
             className="sa-btn primary"
             type="submit"
-            disabled={busy || loading || !!readProblem || (!!changed && !replacement)}
+            disabled={busy || loading || !!readProblem || changed || !replacementVisible}
           >
             {action === '退回' ? (
               <CornerUpLeft size={15} />

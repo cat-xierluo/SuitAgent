@@ -75,9 +75,9 @@
     "Resubmit against the open version. The old excerpt remains in history.",
     "開いている新版に基づき再提出します。旧抜粋は履歴に残ります。"
   ],
-  "原件已换版，旧意见保留。核对左侧新版后，可沿原复核记录接续。": [
-    "The source changed; prior comments remain. Check the new version on the left to continue the review.",
-    "原本が更新されました。旧意見は保持されます。左の新版を確認してレビューを続けられます。"
+  "原件版本待核，旧意见保留。请打开当前版本并核对后，再重新关联。": [
+    "Prior comments are preserved. Open and check the current source version before linking it.",
+    "以前の意見は保持されます。現在の原本を開いて確認してから、関連付け直してください。"
   ],
   "原件已换版，旧意见保留。请重新选取新版原文，再新建复核。": [
     "The source changed; prior comments remain. Select text in the new version to start a review.",
@@ -88,6 +88,35 @@
     "新版を選択しました。再確認し、編集してから保存してください"
   ],
   "重新关联当前版本": ["Link current version", "現在の版に再リンク"],
+  "复核原件已变化，请重新读取并核对。": [
+    "The review source changed. Reload it and check it again.",
+    "レビュー対象の原本が変更されました。再読み込みして確認してください。"
+  ],
+  "新版待复核 · {path} · 版本 {version}": [
+    "New version for review · {path} · Version {version}",
+    "新版のレビュー待ち · {path} · バージョン {version}"
+  ],
+  "新版逐字摘录": ["Verbatim excerpt from the new version", "新版からの逐語抜粋"],
+  "未绑定逐字摘录，概述或无文字层内容由本人核对。": [
+    "No verbatim excerpt is attached. Check summaries or pages without a text layer yourself.",
+    "逐語抜粋はありません。要約やテキストレイヤーのない資料はご自身で確認してください。"
+  ],
+  "无法在新版所选物理页核对逐字摘录。请重选，或清除选区后留人工待复核。": [
+    "The excerpt could not be verified on the selected physical page. Select it again or clear the selection for manual review.",
+    "選択した新版の物理ページで抜粋を確認できません。選び直すか、選択を解除して手動で確認してください。"
+  ],
+  "旧版草稿未保存。可重试保存，或先复制旧版未保存内容，再单独创建新版草稿。": [
+    "The earlier draft was not saved. Retry saving, or copy the unsaved input before starting a separate draft for the new version.",
+    "旧版の下書きは未保存です。保存を再試行するか、未保存の入力をコピーしてから新版の下書きを別に作成してください。"
+  ],
+  "复制旧版未保存内容并继续": [
+    "Copy unsaved earlier input and continue",
+    "旧版の未保存の入力をコピーして続行"
+  ],
+  "旧版未保存内容已复制，请留存。": [
+    "The unsaved earlier input was copied. Keep a copy.",
+    "旧版の未保存の入力をコピーしました。控えを保存してください。"
+  ],
   "提请复核": ["Request review", "レビューを依頼"],
   "仅存摘录": ["Save excerpt only", "抜粋のみ保存"],
   "退回补充": ["Return for revision", "補足を求めて差戻す"],

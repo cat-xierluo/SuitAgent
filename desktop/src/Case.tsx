@@ -512,6 +512,7 @@ export function CaseView({
             refresh={reviewRefresh}
             key={tab.refKey}
             referral={tab.ref}
+            opened={tab.position}
             m={m}
             branchId={focus?.id}
             submit={tab.decision === 'submit'}

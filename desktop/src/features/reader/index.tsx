@@ -135,6 +135,22 @@ export default function Reader({
   const [pdfHasText, setPdfHasText] = useState<boolean | null>(null)
   const [scale, setScale] = useState(1)
   const [quote, setQuote] = useState('')
+  const [revisionSelection, setRevisionSelection] = useState<{
+    matterId: string
+    path: string
+    version: string
+    page: number
+    quote: string
+  }>()
+  const revisionQuote =
+    collapsed &&
+    revisionSelection?.matterId === matter.id &&
+    revisionSelection.path === file?.path &&
+    revisionSelection.version === file?.version &&
+    revisionSelection.page === page &&
+    pdfHasText
+      ? revisionSelection.quote
+      : undefined
   const [changed, setChanged] = useState(false)
   const [currentVersion, setCurrentVersion] = useState<FileRef>()
   const [citationReads, setCitationReads] = useState<{
@@ -177,6 +193,7 @@ export default function Reader({
     if (!view) return
     const observer = new MutationObserver(() => {
       setCaseVisit(++visitSequence.current)
+      setRevisionSelection(undefined)
     })
     observer.observe(view, { attributes: true, attributeFilter: ['hidden'] })
     return () => observer.disconnect()
@@ -184,13 +201,16 @@ export default function Reader({
   const onPages = useCallback((n: number) => setPages(n), [])
   const onPdfError = useCallback((s: string) => setError(s), [])
   const onPdfText = useCallback((hasText: boolean) => setPdfHasText(hasText), [])
+  const initialPath = initial?.path
+  const initialVersion = initial?.version
   const open = useCallback(
-    async (ref: FileRef, historical?: FileRef) => {
+    async (ref: FileRef, historical?: FileRef, recheck = false) => {
       const seq = ++openSequence.current
       const visit = visitSequence.current
       const current = () =>
         seq === openSequence.current &&
-        (!historical || (visit === visitSequence.current && !surface.current?.closest('.sa-view[hidden]')))
+        ((!historical && !recheck) ||
+          (visit === visitSequence.current && !surface.current?.closest('.sa-view[hidden],.sa-read[hidden]')))
       const recordCitationRead = (version: string | null) => {
         if (
           !current() ||
@@ -214,6 +234,7 @@ export default function Reader({
       setPages(0)
       setPdfHasText(null)
       setQuote('')
+      setRevisionSelection(undefined)
       setChanged(false)
       setCurrentVersion(undefined)
       setMissingSource(historical)
@@ -230,8 +251,9 @@ export default function Reader({
         }
         if (!current()) return
         reading = true
-        const strict = strictVersion && ref.path === initial?.path && ref.version === initial?.version
-        const checkReference = historical || strict || ref.page || ref.quote || ref.paragraph || ref.highlight
+        const strict = strictVersion && ref.path === initialPath && ref.version === initialVersion
+        const checkReference =
+          historical || recheck || strict || ref.page || ref.quote || ref.paragraph || ref.highlight
         const result = await readPreview(execute, matter.id, checkReference ? ref : { path: ref.path })
         if (!current()) return
         const evidence = result.state === 'ready' ? result.file : result.current
@@ -243,6 +265,7 @@ export default function Reader({
         if (result.state !== 'ready') {
           if (strict && result.state === 'changed') {
             setError(t('原件版本已变化，请从材料列表重新选择并核对。'))
+            setCurrentVersion(result.current)
             if (hasSourceDigest(ref)) setMissingSource(ref)
             return
           }
@@ -272,13 +295,14 @@ export default function Reader({
         if (seq === openSequence.current) setBusy(false)
       }
     },
-    [execute, matter.id, strictVersion, initial],
+    [execute, matter.id, strictVersion, initialPath, initialVersion],
   )
   useEffect(() => {
     setFile(null)
     setRequested(undefined)
     setError('')
     setLookupError('')
+    setRevisionSelection(undefined)
     setCurrentVersion(undefined)
     setCitationReads(undefined)
     setMissingSource(undefined)
@@ -298,6 +322,7 @@ export default function Reader({
     if (pages && page > pages) {
       setPage(pages)
       setQuote('')
+      setRevisionSelection(undefined)
       setError(t('所引页码超出当前文件页数，已显示最后一页，请重新核对。'))
     }
   }, [pages, page])
@@ -316,8 +341,9 @@ export default function Reader({
       path: file.path,
       version: file.version,
       page: file.kind === 'pdf' ? page : undefined,
+      ...(revisionQuote ? { quote: revisionQuote } : {}),
     })
-  }, [file, page, pages, pdfHasText, error, changed, caseVisit])
+  }, [file, page, pages, pdfHasText, error, changed, revisionQuote, caseVisit])
   const selectText = () => {
     const selection = window.getSelection()
     if (
@@ -328,8 +354,26 @@ export default function Reader({
       !selection.focusNode
     )
       return
-    if (contentRef.current.contains(selection.anchorNode) && contentRef.current.contains(selection.focusNode))
-      setQuote(selection.toString().trim().slice(0, 4000))
+    if (
+      !contentRef.current.contains(selection.anchorNode) ||
+      !contentRef.current.contains(selection.focusNode)
+    )
+      return
+    const text = selection.toString().trim()
+    setQuote(text.slice(0, 4000))
+    if (!collapsed || file?.kind !== 'pdf' || !pdfHasText || page > pages || error || changed) return
+    const layer = contentRef.current.querySelector('.sr-text-layer')
+    if (!layer?.contains(selection.anchorNode) || !layer.contains(selection.focusNode)) return
+    if (!text) {
+      setRevisionSelection(undefined)
+      return
+    }
+    if (new TextEncoder().encode(text).length > 4096) {
+      setRevisionSelection(undefined)
+      notify(t('新版摘录过长，请缩短选区。'), 'error')
+      return
+    }
+    setRevisionSelection({ matterId: matter.id, path: file.path, version: file.version, page, quote: text })
   }
   const copy = async () => {
     try {
@@ -402,6 +446,19 @@ export default function Reader({
             {file?.kind === 'docx' && onEdit && (
               <button onClick={() => onEdit(file.path)}>{t('打开编辑')}</button>
             )}
+            {collapsed && file && (
+              <button
+                type="button"
+                onClick={() => void open({ path: file.path, version: file.version, page }, undefined, true)}
+              >
+                {t('重新读取当前材料')}
+              </button>
+            )}
+            {revisionQuote && (
+              <button type="button" onClick={() => setRevisionSelection(undefined)}>
+                {t('清除新版选区')}
+              </button>
+            )}
           </div>
           {(error || lookupError) && (
             <div className="sr-error" role="alert">
@@ -410,7 +467,11 @@ export default function Reader({
             </div>
           )}
           {currentVersion && (
-            <button type="button" className="sr-warning" onClick={() => void open(currentVersion)}>
+            <button
+              type="button"
+              className="sr-warning"
+              onClick={() => void open(currentVersion, undefined, true)}
+            >
               {t('打开当前版本')}
             </button>
           )}
@@ -467,6 +528,7 @@ export default function Reader({
                   setPdfHasText(null)
                   setPage(page - 1)
                   setQuote('')
+                  setRevisionSelection(undefined)
                 }}
               >
                 <ChevronLeft size={16} />
@@ -479,6 +541,7 @@ export default function Reader({
                   setPdfHasText(null)
                   setPage(page + 1)
                   setQuote('')
+                  setRevisionSelection(undefined)
                 }}
               >
                 <ChevronRight size={16} />

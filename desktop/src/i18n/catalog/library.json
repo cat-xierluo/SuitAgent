@@ -79,6 +79,12 @@
     "The original has changed and the old location was cleared. Open the current version and choose the page again.",
     "原本の版が変わり、以前の位置を解除しました。現在の版を開いてページを選び直してください。"
   ],
+  "清除新版选区": ["Clear selection in the new version", "新版の選択箇所を解除"],
+  "新版摘录过长，请缩短选区。": [
+    "The excerpt is too long. Select a shorter passage.",
+    "新版の抜粋が長すぎます。選択範囲を短くしてください。"
+  ],
+  "重新读取当前材料": ["Reload current file", "現在の資料を再読み込み"],
   "此引用未保存原件版本，请打开当前版本后核对。": [
     "This reference has no saved version. Open the current version to check it.",
     "この引用には原本の版が保存されていません。現在の版を開いて確認してください。"
