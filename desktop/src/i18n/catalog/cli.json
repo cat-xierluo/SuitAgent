@@ -228,27 +228,27 @@
     "Original event, proposed values, possible targets in the same proceeding, conflicts and limitations; previewOnly is true and canApply is false.",
     "元の正式値、変更案、同じ手続の候補、競合と制限。previewOnly は true、canApply は false です。"
   ],
-  "action 为 register、reschedule、separate、cancel、dismiss 或 defer。改期和取消须明确目标 ID 及修订；未知日期留空，不自动合并、推算或执行。本人专用，正式决定尚未接通。": [
-    "action is register, reschedule, separate, cancel, dismiss or defer. Rescheduling and cancelling require an explicit target ID and revision; leave unknown dates blank. Never merges, calculates or applies automatically. Owner only; formal decisions are not connected yet.",
-    "action は register、reschedule、separate、cancel、dismiss、defer のいずれかです。変更・取消は対象 ID とリビジョンの明示が必要です。不明な日時は空欄にし、自動統合・計算・実行を行いません。本人専用で、正式判断は未接続です。"
+  "action 为 register、reschedule、separate、cancel、dismiss 或 defer。改期和取消须明确目标 ID 及修订；未知日期留空，不自动合并、推算或执行。本人专用，正式决定尚未接通。 对照来源历史、地点及候选备注的本人录入依据，原正式备注单列；旧历史不足或原件无法复核时明确标记，不自动合并。": [
+    "action is register, reschedule, separate, cancel, dismiss or defer. Rescheduling and cancelling require an explicit target ID and revision; leave unknown dates blank. Never merges, calculates or applies automatically. Owner only; formal decisions are not connected yet. Compares recorded source history and owner-entered location and notes separately from official notes. Marks incomplete history and unavailable original evidence; does not merge values automatically.",
+    "action は register、reschedule、separate、cancel、dismiss、defer のいずれかです。変更・取消は対象 ID とリビジョンの明示が必要です。不明な日時は空欄にし、自動統合・計算・実行を行いません。本人専用で、正式判断は未接続です。 記録された根拠履歴と本人入力の場所・備考を正式備考と分けて比較します。履歴不足や原文再確認不能を明示し、自動統合しません。"
   ],
   "预览一项待核庭期提议": ["Preview a pending hearing proposal", "確認待ち期日の提案をプレビュー"],
   "包含依据、日期缺项、原正式庭期、原提议和确认摘要 stamp。": [
     "Source, missing dates, original official hearing, prior proposal and confirmation stamp.",
     "根拠、未入力の日付、元の正式期日、以前の提案と確認 stamp を含みます。"
   ],
-  "原件依据为 kind=file、案内 path、version、quote，可带 page；人工依据为 kind=manual、note。日期完整明确，否则留空，不计算日期。修订预览带 proposalId、revision。eventId 仅指向同案同程序原庭期。仅本人可用，不写日历。": [
-    "For a document use kind=file, case-relative path, version and quote, optionally page; for manual evidence use kind=manual and note. Specify complete dates or leave them missing; dates are not calculated. Include proposalId and revision when previewing a revision. eventId must point to an original hearing in the same case and proceeding. Owner only; does not write to the calendar.",
-    "原文の根拠は kind=file、案件内の path、version、quote（任意の page）。手入力は kind=manual、note。明確な完全な日付を入力し、不明の場合は空欄とします。日付は計算しません。修正のプレビューでは proposalId と revision を指定します。eventId は同じ案件・手続の元の期日を指定します。本人のみ利用でき、カレンダーには書き込みません。"
+  "原件依据为 kind=file、案内 path、version、quote，可带 page；人工依据为 kind=manual、note。日期完整明确，否则留空，不计算日期。修订预览带 proposalId、revision。eventId 仅指向同案同程序原庭期。仅本人可用，不写日历。 地点 location、备注 notes 可由本人明确填写，修订时省略保留，null 标未知；不根据通知推断。只读预览不初始化或恢复台账。": [
+    "For a document use kind=file, case-relative path, version and quote, optionally page; for manual evidence use kind=manual and note. Specify complete dates or leave them missing; dates are not calculated. Include proposalId and revision when previewing a revision. eventId must point to an original hearing in the same case and proceeding. Owner only; does not write to the calendar. Optional location and notes are explicitly entered by the owner; omit them to retain the prior values when revising, or use null for unknown. Never infer them from a notice. Preview does not initialize or recover the ledger.",
+    "原文の根拠は kind=file、案件内の path、version、quote（任意の page）。手入力は kind=manual、note。明確な完全な日付を入力し、不明の場合は空欄とします。日付は計算しません。修正のプレビューでは proposalId と revision を指定します。eventId は同じ案件・手続の元の期日を指定します。本人のみ利用でき、カレンダーには書き込みません。 location と notes は本人が明示入力し、修正時は省略で旧値を保持し、null は不明を表します。通知から推測しません。プレビューでは台帳の初期化や復旧を行いません。"
   ],
   "确认暂存一项待核庭期": ["Confirm staging a pending hearing", "確認待ち期日の一時保存を確定"],
   "新建或重试返回的候选，含 proposalId、revision、status 和 preview。": [
     "New or retried proposal, including proposalId, revision, status and preview.",
     "新規または再試行した提案。proposalId、revision、status、preview を含みます。"
   ],
-  "使用当前预览原参数及 stamp，confirm 须为 true，相同意图复用 requestId。不写正式日历或提醒，不改变案卷修订。仅本人可用。": [
-    "Return the current preview arguments and stamp, set confirm=true, and reuse requestId for the same intent. Does not write official calendar events or reminders, or change the case revision. Owner only.",
-    "現在のプレビューの引数と stamp を使用し、confirm=true を設定します。同じ意図の再試行では requestId を再利用します。正式期日やリマインダーには書き込まず、案件のリビジョンも変更しません。本人のみ利用できます。"
+  "使用当前预览原参数及 stamp，confirm 须为 true，相同意图复用 requestId。不写正式日历或提醒，不改变案卷修订。仅本人可用。 可选 location、notes 与每次确认的来源快照一同保存；预览原参数须一致。": [
+    "Return the current preview arguments and stamp, set confirm=true, and reuse requestId for the same intent. Does not write official calendar events or reminders, or change the case revision. Owner only. Optional location and notes are saved with the confirmed source snapshot; the preview arguments must match.",
+    "現在のプレビューの引数と stamp を使用し、confirm=true を設定します。同じ意図の再試行では requestId を再利用します。正式期日やリマインダーには書き込まず、案件のリビジョンも変更しません。本人のみ利用できます。 任意の location と notes は確定した根拠のスナップショットと共に保存し、プレビュー引数と一致させます。"
   ],
   "按编号读取待核庭期": ["Read a pending hearing by ID", "IDで確認待ち期日を読み取る"],
   "指定提议及当前依据核验、原案变化状态。": [
@@ -276,9 +276,9 @@
     "The same proposal with an incremented revision, still pending.",
     "revision が増えた同じ提案。状態は pending のままです。"
   ],
-  "先用同一 proposalId、当前 revision 及新完整参数预览，原样传 stamp、confirm=true。不可改变案卷、程序或正式日程绑定；相同意图复用 requestId。不写正式日历。仅本人可用。": [
-    "Preview with the same proposalId, current revision and complete new arguments. Return the stamp and confirm=true. Cannot change case, proceeding or original event binding; reuse requestId for the same intent. Does not write the official calendar. Owner only.",
-    "同じ proposalId、現在の revision、新しい完全な引数でプレビューし、stamp と confirm=true を返します。案件、手続、元の期日との紐付けは変更できません。同じ意図の再試行では requestId を再利用します。正式カレンダーには書き込みません。本人のみ利用できます。"
+  "先用同一 proposalId、当前 revision 及新完整参数预览，原样传 stamp、confirm=true。不可改变案卷、程序或正式日程绑定；相同意图复用 requestId。不写正式日历。仅本人可用。 可选 location、notes 省略保留、null 标未知；历史来源快照不会覆盖，达上限则拒绝修订。": [
+    "Preview with the same proposalId, current revision and complete new arguments. Return the stamp and confirm=true. Cannot change case, proceeding or original event binding; reuse requestId for the same intent. Does not write the official calendar. Owner only. Omit optional location or notes to retain them, or use null for unknown. Prior source snapshots are retained; revision beyond the history limit is rejected.",
+    "同じ proposalId、現在の revision、新しい完全な引数でプレビューし、stamp と confirm=true を返します。案件、手続、元の期日との紐付けは変更できません。同じ意図の再試行では requestId を再利用します。正式カレンダーには書き込みません。本人のみ利用できます。 任意の location、notes は省略で保持し、null は不明を表します。以前の根拠スナップショットは保持され、上限超過の修正は拒否されます。"
   ],
   "确认撤回一项待核庭期": ["Confirm withdrawal of a pending hearing", "確認待ち期日の撤回を確定"],
   "保留撤回历史，status 为 withdrawn，revision 递增。": [
