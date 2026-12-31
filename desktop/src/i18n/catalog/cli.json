@@ -948,13 +948,13 @@
     "Preview original and new values for selected project rows and columns",
     "プロジェクトの選択行と列の変更前後の値をプレビュー"
   ],
-  "字段变更、新增行计数及 previewId；不修改专项。": [
-    "Field changes, added row count, and previewId; does not modify the project.",
-    "フィールドの変更、追加行数、previewId。プロジェクトは変更しません。"
+  "字段变更 cells、新增行计数 additions、实际待新增行 addedRows 及 previewId；不修改专项。": [
+    "Changed cells, the additions count, the rows to be added (addedRows), and previewId; the project is unchanged.",
+    "変更セル cells、追加行数 additions、追加予定の行 addedRows、previewId。プロジェクトは変更しません。"
   ],
-  "changes 为 rowId 和 values 对象数组；additions 为 id、code、name、values 对象数组。仅接受本项目行与可见字段。": [
-    "changes is an array of objects with rowId and values; additions is an array of objects with id, code, name, and values. Only this project's rows and visible fields are accepted.",
-    "changes は rowId と values を持つオブジェクトの配列、additions は id、code、name、values を持つオブジェクトの配列です。このプロジェクトの行と表示フィールドのみ受け付けます。"
+  "changes 为 rowId 和 values 对象数组；additions 为 id、code、name、values 对象数组。仅接受本项目行与可见字段。返回 addedRows 按新增顺序完整列出经校验的行（matterId 为空、closed 为 false）；没有新增时为空数组。旧 CLI 可能无此字段。": [
+    "changes is an array of rowId and values objects; additions is an array of id, code, name, and values objects. Only rows from this project and visible fields are accepted. addedRows lists the complete validated new rows in addition order (matterId is empty, closed is false); with no additions it is an empty array. Older CLI versions may omit this field.",
+    "changes は rowId と values のオブジェクト配列、additions は id、code、name、values のオブジェクト配列です。このプロジェクトの行と表示フィールドのみを受け付けます。addedRows は検証済みの追加予定行を追加順にすべて返します（matterId は空、closed は false）。追加がない場合は空配列です。旧版の CLI ではこの項目がない場合があります。"
   ],
   "创建专项清册": ["Create a project register", "プロジェクト台帳を作成"],
   "新建的完整专项对象，包含 id 和 revision。": [

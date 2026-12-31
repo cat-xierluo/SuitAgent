@@ -75,7 +75,7 @@ v1 目录在 0.7 的基础上增加 18 项，共 118 项。运行 `suitagent sch
 | 从哪个页面接手 | 命令与验证 |
 | --- | --- |
 | 单案 → 个人关注 | `attention.list` 读本人设置。`attention.put` 传 `id`、`branchId`、关注记录的 `revision`、`days` 与 `decision`。首次用 0，天数可设 1 到 3650 或 null。空决定表示已处理。案卷的修订不变 |
-| 专项 → 批量操作 | `project.batch.preview` 传 `id`、`revision`、`changes` 与 `additions`。旧行为 `{rowId,values}`，新增为 `{id,code,name,values}`，值按可见字段 ID 给出。核对汇总和每格前后值，再用 `project.batch.apply` 传原 `previewId` 与独立 `requestId`。复读 `project.get`，不要复用别的提交号 |
+| 专项 → 批量操作 | `project.batch.preview` 传 `id`、`revision`、`changes` 与 `additions`。旧行为 `{rowId,values}`，新增为 `{id,code,name,values}`，值按可见字段 ID 给出。核对汇总、每格前后值和内核返回的 `addedRows`（实际待新增的完整行，保持顺序，`matterId` 为空、`closed` 为 false；无新增时为空数组）。`additions` 仍为计数；旧 CLI 若不返回 `addedRows`，不要把缺失字段当作空数组或已核对明细。再用 `project.batch.apply` 传原 `previewId` 与独立 `requestId`。复读 `project.get`，不要复用别的提交号 |
 | 工作日历 → 文件交换 | `calendar.exchange.export` 取 `items:[{id,revision}]`、明确的 `includeTitle` 及新 `.ics` 路径。建议不带标题。回传用 `calendar.exchange.import` 传 `path`，以 `calendar.exchange.list` 查待核。本人决定后才用 `calendar.exchange.decide` 传建议的 `id`、`action:keep/accept` 和 `confirm:true`。断开文件交换用 `calendar.exchange.disconnect`，需本人确认，旧文件不再可用 |
 | 设置 → 外部办理 | 演示区本人用 `connector.get` 查目标，`connector.probe` 测 `demo` 或 `partner`，`connector.bind` 明确指定 `profile` 和绑定的 `revision`。回到原库用 `native`，仍按绑定版本重核 |
 | 委托管理 → 交给外部助理 | 演示区本人先核案卷及程序，`handoff.create` 传 `id,branchId,revision,attachments,label,hours,service,bindingRevision`。专用凭证只返回一次，按案用 `handoff.list` 查看，`handoff.revoke` 传 `id` 和 `grantId`。具体启动方式见[受限演练](EXTERNAL.md#从一张核对单演练) |

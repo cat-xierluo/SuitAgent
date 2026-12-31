@@ -103,6 +103,9 @@ pub(super) fn prepare(old: &Project, input: &Batch) -> Result<(Project, Value), 
     }
     evolution(old, &next)?;
     validate(&next)?;
-    let preview = json!({"id":old.id,"revision":old.revision,"cells":cells,"additions":input.additions.len()});
+    // Preserve the v1 count; expose the validated prospective rows in input order
+    // so a CLI/SDK caller can inspect the same row representation apply will save.
+    let added_rows = &next.rows[old.rows.len()..];
+    let preview = json!({"id":old.id,"revision":old.revision,"cells":cells,"additions":added_rows.len(),"addedRows":added_rows});
     Ok((next, preview))
 }
