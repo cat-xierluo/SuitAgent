@@ -36,6 +36,56 @@ fn token(v: &Value) -> Result<String, String> {
         .ok_or_else(|| "Invalid pagination token".into())
 }
 
+// OpenAI's current list contract uses has_more + last_id and the `after`
+// request parameter. Other OpenAI-compatible pagination conventions are not
+// inferred: returning only their first page would replace a good stored list.
+// https://developers.openai.com/api/reference/resources/models/methods/list
+fn openai_next(body: &Value) -> Result<Option<String>, String> {
+    let explicit_continuation = [
+        "next",
+        "next_page",
+        "nextPage",
+        "nextPageToken",
+        "next_page_token",
+        "next_cursor",
+        "nextCursor",
+        "next_url",
+        "nextUrl",
+        "continuation_token",
+        "continuationToken",
+        "hasMore",
+        "has_next",
+        "hasNextPage",
+    ];
+    let present = |v: &Value| !v.is_null() && v != false && v.as_str() != Some("");
+    if explicit_continuation
+        .iter()
+        .any(|key| body.get(key).is_some_and(present))
+    {
+        return Err("Unsupported pagination state".into());
+    }
+    match body.get("has_more") {
+        None if body.get("last_id").is_some_and(present) => Err("Missing pagination state".into()),
+        None | Some(Value::Bool(false)) => Ok(None),
+        Some(Value::Bool(true)) => {
+            let cursor = token(body.get("last_id").ok_or("Missing pagination token")?)?;
+            // The documented cursor must denote the last record of this page,
+            // independently of model filtering/deduplication below.
+            let last = body
+                .get("data")
+                .and_then(Value::as_array)
+                .and_then(|items| items.last())
+                .and_then(|item| item.get("id"))
+                .and_then(Value::as_str);
+            if last != Some(cursor.as_str()) {
+                return Err("Inconsistent pagination token".into());
+            }
+            Ok(Some(cursor))
+        }
+        _ => Err("Invalid pagination state".into()),
+    }
+}
+
 pub(super) fn decode_models(
     protocol: &str,
     body: &Value,
@@ -96,7 +146,7 @@ pub(super) fn decode_models(
             Some(v) => Some(token(v)?),
         }
     } else {
-        None
+        openai_next(body)?
     };
     Ok((models, next))
 }

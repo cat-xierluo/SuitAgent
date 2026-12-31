@@ -51,6 +51,7 @@ function client(t) {
 async function server(t, protocol, models = ['demo-model']) {
   const requests = []
   let mode = 'ok'
+  let directoryReply
   const server = createServer(async (req, res) => {
     let raw = ''
     for await (const part of req) raw += part
@@ -61,6 +62,11 @@ async function server(t, protocol, models = ['demo-model']) {
     }
     if (mode === 'error') {
       res.writeHead(500).end('fictional-sensitive-response')
+      return
+    }
+    if (req.method === 'GET' && directoryReply) {
+      const { status = 200, body } = directoryReply(new URL(req.url, 'http://127.0.0.1'))
+      res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
       return
     }
     let body
@@ -107,6 +113,9 @@ async function server(t, protocol, models = ['demo-model']) {
     requests,
     setMode: (value) => {
       mode = value
+    },
+    setDirectoryReply: (value) => {
+      directoryReply = value
     },
   }
 }
@@ -377,6 +386,132 @@ test('取消、换版、连接变更、受托授权和替换预览均不能发�
   assert.equal(fixture.requests.length, 0)
   assert.equal(ledger(), before)
 })
+
+// No provider network or credentials: this fixture exercises the actual CLI against loopback.
+for (const protocol of ['chat', 'responses']) {
+  test(`${protocol}: 模型目录分页按 after 刷新完整结果`, async (t) => {
+    const { call, fixture, profile } = await setup(t, protocol, ['old-model'])
+    const previous = await call('connection.models', { ...profileBind(profile), confirm: true })
+    fixture.setDirectoryReply((url) => ({
+      body: url.searchParams.has('after')
+        ? { data: [{ id: 'group/page:2' }, { id: 'final-model' }], has_more: false, last_id: 'final-model' }
+        : { data: [{ id: 'first-model' }, { id: 'group/page:2' }], has_more: true, last_id: 'group/page:2' },
+    }))
+    const updated = await call('connection.models', { ...profileBind(previous), confirm: true })
+    assert.deepEqual(updated.models, ['first-model', 'group/page:2', 'final-model'])
+    assert.equal(updated.model, 'old-model')
+    assert.equal(updated.revision, previous.revision + 1)
+    assert.equal(fixture.requests.length, 3)
+    assert.deepEqual(
+      fixture.requests.map((r) => r.method),
+      ['GET', 'GET', 'GET'],
+    )
+    const afterUrl = new URL(fixture.requests[2].url, 'http://127.0.0.1')
+    assert.equal(afterUrl.pathname, '/v1/models')
+    assert.deepEqual([...afterUrl.searchParams], [['after', 'group/page:2']])
+    const current = await call('connection.list')
+    assert.deepEqual(
+      current.profiles.find((p) => p.id === updated.id),
+      updated,
+    )
+  })
+}
+
+test('模型目录分页异常保留上次完整目录且不追加不明网络请求', async (t) => {
+  const { call, fixture, profile } = await setup(t, 'chat', ['old-model'])
+  const previous = await call('connection.models', { ...profileBind(profile), confirm: true })
+  const firstPage = { data: [{ id: 'new-model' }], has_more: true, last_id: 'new-model' }
+  const cases = [
+    ['missing-cursor', () => ({ body: { data: firstPage.data, has_more: true } }), 1],
+    ['empty-cursor', () => ({ body: { ...firstPage, last_id: '' } }), 1],
+    ['numeric-cursor', () => ({ body: { ...firstPage, last_id: 12 } }), 1],
+    ['wrong-type', () => ({ body: { ...firstPage, has_more: 'true' } }), 1],
+    ['wrong-id', () => ({ body: { ...firstPage, last_id: 'different' } }), 1],
+    ['missing-state', () => ({ body: { data: firstPage.data, last_id: 'new-model' } }), 1],
+    ['unknown-pagination', () => ({ body: { data: firstPage.data, nextPageToken: 'other' } }), 1],
+    ['unknown-next-url', () => ({ body: { data: firstPage.data, next_url: '/other-models' } }), 1],
+    ['contradictory-pagination', () => ({ body: { ...firstPage, nextPageToken: 'other' } }), 1],
+    ['repeated-cursor', () => ({ body: firstPage }), 2],
+    [
+      'later-page-unknown-state',
+      (url) =>
+        url.searchParams.has('after') ? { body: { data: [{ id: 'last-model' }] } } : { body: firstPage },
+      2,
+    ],
+    [
+      'page-limit',
+      (url) => {
+        const n = Number(url.searchParams.get('after')?.split('-').at(-1) || 0) + 1
+        const id = `page-${n}`
+        return { body: { data: [{ id }], has_more: true, last_id: id } }
+      },
+      12,
+    ],
+    [
+      'model-limit',
+      (url) => ({
+        body: url.searchParams.has('after')
+          ? { data: [{ id: 'last-allowed-model' }], has_more: false }
+          : {
+              data: Array.from({ length: 3000 }, (_, i) => ({ id: `model-${i}` })),
+              has_more: true,
+              last_id: 'model-2999',
+            },
+      }),
+      2,
+    ],
+    [
+      'later-page-failure',
+      (url) =>
+        url.searchParams.has('after')
+          ? { status: 500, body: { error: 'fixture failure' } }
+          : { body: firstPage },
+      2,
+    ],
+  ]
+  for (const [label, reply, count] of cases) {
+    fixture.setDirectoryReply(reply)
+    const before = fixture.requests.length
+    assert.ok(
+      await call('connection.models', { ...profileBind(previous), confirm: true }, { fail: true }),
+      label,
+    )
+    assert.equal(fixture.requests.length - before, count, label)
+    const current = await call('connection.list')
+    assert.deepEqual(
+      current.profiles.find((p) => p.id === previous.id),
+      previous,
+      label,
+    )
+  }
+})
+
+for (const protocol of ['anthropic', 'gemini']) {
+  test(`${protocol}: 模型目录分页保持原协议游标参数`, async (t) => {
+    const { call, fixture, profile } = await setup(t, protocol)
+    const key = protocol === 'anthropic' ? 'after_id' : 'pageToken'
+    fixture.setDirectoryReply((url) => ({
+      body:
+        protocol === 'anthropic'
+          ? url.searchParams.has(key)
+            ? { data: [{ id: 'second-model' }], has_more: false }
+            : { data: [{ id: 'first-model' }], has_more: true, last_id: 'cursor' }
+          : url.searchParams.has(key)
+            ? { models: [{ name: 'models/second-model', supportedGenerationMethods: ['generateContent'] }] }
+            : {
+                models: [{ name: 'models/first-model', supportedGenerationMethods: ['generateContent'] }],
+                nextPageToken: 'cursor',
+              },
+    }))
+    const updated = await call('connection.models', { ...profileBind(profile), confirm: true })
+    assert.deepEqual(updated.models, ['first-model', 'second-model'])
+    assert.equal(fixture.requests.length, 2)
+    assert.deepEqual(
+      [...new URL(fixture.requests[1].url, 'http://127.0.0.1').searchParams],
+      [[key, 'cursor']],
+    )
+  })
+}
 
 test('跳转与上游失败不自动重试，错误不暴露上游响应', async (t) => {
   const { call, fixture, profile } = await setup(t, 'chat')
