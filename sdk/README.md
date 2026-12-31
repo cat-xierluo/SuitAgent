@@ -87,7 +87,7 @@ node sdk/channel-demo.mjs "/absolute/path/to/suitagent"
 
 - `schema(op)` 只读 SDK 随附的目录，省略参数可取全表。每个操作有用途、必填和可选顶层字段、影响类型及结果说明。按 `capabilities().operations` 与目录的交集决定可用操作。服务端仍会核对目标、版本和条件字段。
 - `home` 需为绝对路径，默认沿用 `SUITAGENT_HOME` 或应用缺省目录。只有 `demo=true` 才使用演示区。受托调用在子进程环境设置 `SUITAGENT_GRANT` 并指定 `delegated=true`，授权缺失会失败。不要把授权放进提示词或命令行。
-- `call(op, payload)` 调用 `--protocol 1`，请求体走标准输入，直接返回成功信封中的 `result`。失败的 `SuitAgentError.code` 是进程退出码，`reason` 是识别出的机器错误类别。无法确定时为 Python 的 `None` 或 JS 的 `null`。参数校验也可能直接抛出类型或值错误。不要解析中文提示或记录原始参数。
+- `call(op, payload)` 调用 `--protocol 1`，请求体走标准输入，直接返回成功信封中的 `result`。失败的 `SuitAgentError.code` 是进程退出码，`reason` 是识别出的机器错误类别。无法确定时为 Python 的 `None` 或 JS 的 `null`。参数校验也可能直接抛出类型或值错误。 Python 的字典键（包括嵌套在列表或其他字典中的键）必须是字符串；编号如 `"001"` 应原样传入，不会自动将数字键转换为字段 ID。不要解析中文提示或记录原始参数。
 - 老 Skill 可继续使用 `matter.get` 或 `matter get`，SDK 一律用点号。读出本案 ID、目标程序和当期修订，写 `work.record` 时给这次意图独立的 `requestId`。若中断，先查 `receipt.get`，同意图重试保留原参数。SDK 不会自动重试。
 - `connection.save` 的密钥字段只经标准输入交给 CLI。命令行仅支持系统凭据或限本机回环的无密钥接入。桌面的临时密钥不能跨进程复用。
 

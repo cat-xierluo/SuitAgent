@@ -15,6 +15,25 @@ _ERROR_CODES = frozenset(('access_denied', 'usage', 'unknown_operation', 'invali
                           'operation_failed', 'check_delivery', 'credential_input', 'catalog_error'))
 
 
+def _check_object_keys(payload):
+    # json.dumps otherwise silently converts non-string dictionary keys, which
+    # can change a literal field ID or collapse distinct keys in a JSON object.
+    pending = [payload]
+    seen = set()
+    while pending:
+        value = pending.pop()
+        if not isinstance(value, (dict, list, tuple)) or id(value) in seen:
+            continue
+        seen.add(id(value))
+        if isinstance(value, dict):
+            if any(not isinstance(key, str) for key in value):
+                raise ValueError('JSON object keys must be strings')
+            pending.extend(value.values())
+        else:
+            pending.extend(value)
+    # The serializer below still validates values and rejects circular inputs.
+
+
 class SuitAgentError(Exception):
     def __init__(self, message, code=None, reason=None):
         super().__init__(message)
@@ -47,6 +66,7 @@ class SuitAgent:
             raise ValueError('explicit confirmation required')
         if op == 'connection.generate' and any(not isinstance(payload.get(k), str) or not payload[k] for k in ('approvalId', 'sourceStamp')):
             raise ValueError('preview approvalId and sourceStamp required')
+        _check_object_keys(payload)
         try:
             data = json.dumps(payload, ensure_ascii=True, allow_nan=False)
         except (ValueError, TypeError, OverflowError):
