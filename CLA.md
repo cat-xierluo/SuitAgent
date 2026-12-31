@@ -32,7 +32,7 @@
 
 本协议不追溯改变、限制或撤销任何此前依法取得的许可，不改变项目既有版本或第三方材料的许可效力，也不因本协议本身向任何人授予使用项目软件的额外权利。贡献者许可与用户使用软件所适用的 [LICENSE](LICENSE) 是不同的授权关系。
 
-本协议仅适用于你明确确认的版本和贡献范围。项目方应保留确认记录（协议版本、PR 链接、确认账号、确认时间及所覆盖提交），以核实合入权限。对后续贡献或变更后的协议，应另行取得相应的明确确认；此前的确认不当然适用于新条款或未确认的新增贡献。确认方式及组织代表权核验见[贡献指南](CONTRIBUTING.md)。本协议中英文文本内容应一致；如有解释分歧，以中文文本为准，但适用法律另有强制规定的除外。
+本协议仅适用于你明确确认的版本和贡献范围。项目方应保留确认记录（协议版本、所确认 CLA 正文的固定提交链接、PR 与确认记录链接、确认账号、确认时间及所覆盖的贡献提交 SHA），以核实合入权限。对后续贡献或变更后的协议，应另行取得相应的明确确认；此前的确认不当然适用于新条款或未确认的新增贡献。确认方式及组织代表权核验见[贡献指南](CONTRIBUTING.md)。本协议中英文文本内容应一致；如有解释分歧，以中文文本为准，但适用法律另有强制规定的除外。
 
 ## English
 
@@ -64,4 +64,4 @@ If a Contribution includes third-party material or material subject to other lic
 
 This agreement does not retroactively change, limit or revoke previously lawfully granted licenses, change the effect of licenses for historical versions or third-party materials, or itself grant anyone additional rights to use the Project's software. The contribution license and the [LICENSE](LICENSE) governing use of the software are distinct permissions.
 
-This agreement applies only to the version and scope of contributions you affirmatively confirm. The Project should retain the record of assent (agreement version, PR link, account confirming assent, time and covered commits) to verify inclusion rights. Obtain separate express confirmation for subsequent contributions or revised agreement terms; prior assent does not automatically cover new terms or unconfirmed additions. See the [contribution guide](CONTRIBUTING.md) for the confirmation process and verification of organizational authority. The Chinese and English texts are intended to be consistent. In case of interpretive differences, the Chinese text prevails unless mandatory applicable law provides otherwise.
+This agreement applies only to the version and scope of contributions you affirmatively confirm. The Project should retain the record of assent (agreement version, commit-specific permalink to the exact CLA text accepted, PR and assent-record links, account confirming assent, time and covered contribution commit SHA(s)) to verify inclusion rights. Obtain separate express confirmation for subsequent contributions or revised agreement terms; prior assent does not automatically cover new terms or unconfirmed additions. See the [contribution guide](CONTRIBUTING.md) for the confirmation process and verification of organizational authority. The Chinese and English texts are intended to be consistent. In case of interpretive differences, the Chinese text prevails unless mandatory applicable law provides otherwise.

@@ -16,18 +16,18 @@ Thank you for helping improve SuitAgent. The project's own materials in the curr
 
 ## 确认贡献授权 / Confirming the CLA
 
-本流程仅在本指南及 CLA 正式纳入主分支以后执行。贡献者应在 PR 中主动确认所读的 CLA 版本，并以其自己的 GitHub 账号发表确认，每份确认绑定具体 PR、贡献范围及提交 SHA。示例：
+本流程仅在本指南及 CLA 正式纳入主分支以后执行。贡献者应在 PR 中主动确认所读的 CLA 版本，并以其自己的 GitHub 账号发表确认，每份确认绑定具体 PR、贡献范围及提交 SHA，同时记录正式采用的 CLA 正文固定提交链接（GitHub 文件页的 commit permalink）。该链接所指协议版本应与声明一致，与贡献提交 SHA 分别记录；不得仅用会随主分支更新的链接代替。示例：
 
 > 我已阅读并同意 SuitAgent CLA 1.0，确认本 PR 中截至所列提交的本人贡献，并有权授予协议所载权利。
 
-填写 PR 模板，或在 PR 评论中发表上述声明并注明提交 SHA。共同作者分别确认；由组织拥有或控制的贡献，应由有权代表该组织的人员另行确认。需要核实代表权或另行签署书面协议时，通过[维护者主页](https://github.com/cat-xierluo)联系，不在公开 PR 发布身份证明或内部文件。
+填写 PR 模板，或在 PR 评论中发表上述声明，并注明所读 CLA 的固定提交链接及贡献提交 SHA。共同作者分别确认；由组织拥有或控制的贡献，应由有权代表该组织的人员另行确认。需要核实代表权或另行签署书面协议时，通过[维护者主页](https://github.com/cat-xierluo)联系，不在公开 PR 发布身份证明或内部文件。
 
-维护者在纳入前核对 CLA 版本、确认记录、贡献者身份及其权利声明所覆盖的完整提交范围；增补提交或更换 CLA 版本时，须对新增范围或新版本重新明确确认。未确认或权利来源不明的贡献不纳入。仅提交 PR、签署 Git commit 或被合并，不视为同意 CLA。对本流程生效前提交的内容不得推定同意，必要时另行取得授权。
+维护者在纳入前核对 CLA 版本及其固定链接所对应的准确正文、确认记录链接、贡献者身份及其权利声明所覆盖的完整提交范围；增补提交或更换 CLA 版本时，须对新增范围或新版本重新明确确认。未确认或权利来源不明的贡献不纳入。仅提交 PR、签署 Git commit 或被合并，不视为同意 CLA。对本流程生效前提交的内容不得推定同意，必要时另行取得授权。
 
-This process applies only after the guide and CLA have been adopted into the main branch. Contributors must affirmatively confirm the CLA version from their own GitHub account, with each confirmation tied to the PR, scope of contribution and commit SHA. Example:
+This process applies only after the guide and CLA have been adopted into the main branch. Contributors must affirmatively confirm the CLA version from their own GitHub account, with each confirmation tied to the PR, scope of contribution and commit SHA. Also record a commit-specific permalink to the exact adopted CLA text (the file's permanent link on GitHub). Verify that the linked version matches the statement; keep this link separate from the contribution commit SHA and do not substitute a moving main-branch link. Example:
 
 > I have read and agree to SuitAgent CLA 1.0 for my contributions in this PR through the specified commit, and I have authority to grant the rights described in it.
 
-Complete the PR template or post the statement in a PR comment with the commit SHA. Each co-author confirms separately. Contributions owned or controlled by an organization require separate confirmation by an authorized representative. Where evidence of authority or a separate written agreement is needed, [contact the maintainer](https://github.com/cat-xierluo); do not post identity documents or internal records publicly.
+Complete the PR template or post the statement in a PR comment with both the CLA text permalink and the contribution commit SHA. Each co-author confirms separately. Contributions owned or controlled by an organization require separate confirmation by an authorized representative. Where evidence of authority or a separate written agreement is needed, [contact the maintainer](https://github.com/cat-xierluo); do not post identity documents or internal records publicly.
 
-Before inclusion, maintainers verify the CLA version, record of assent, contributor identity and the full commit range covered by the rights confirmation. Additional commits or a different CLA version require explicit confirmation for the new scope or terms. Contributions without confirmed assent or clear rights are not included. Submitting a PR, signing a Git commit or having a PR merged does not itself constitute agreement to the CLA. Do not presume consent for pre-adoption contributions; obtain separate authorization where necessary.
+Before inclusion, maintainers verify the CLA version and exact text at its commit-specific permalink, link to the record of assent, contributor identity and the full commit range covered by the rights confirmation. Additional commits or a different CLA version require explicit confirmation for the new scope or terms. Contributions without confirmed assent or clear rights are not included. Submitting a PR, signing a Git commit or having a PR merged does not itself constitute agreement to the CLA. Do not presume consent for pre-adoption contributions; obtain separate authorization where necessary.
