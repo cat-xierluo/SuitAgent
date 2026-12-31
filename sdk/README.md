@@ -1,4 +1,6 @@
-# 为 Skill 调用 SuitAgent CLI v1
+# SuitAgent CLI v1 与 SDK
+
+SuitAgent 是面向律师与法律团队的本地优先法律 Agent 工作台。CLI 和 SDK 是它的本机业务入口，供经本人授权的助理与工作流查询案卷、定位材料、交办任务、核对发送预览及读取待复核结果。使用时以实际工作区、案卷 ID、修订号、权限和可用命令为准。[产品介绍与源码试用](../README.md)说明当前能力、开发方向及使用许可。
 
 这里有 Python 3 标准库客户端、Node.js ESM 客户端和 TypeScript 声明。它们共用同目录的 `commands.v1.json`。复制时保留整个 `sdk` 目录，优先配合同包 CLI。0.6.1 增加本人的 `settings.sidebar.get` 和 `settings.sidebar.update`，使用前先查 `capabilities`。0.7 的[接续、报送与演练](../docs/CLI.md#从上次工作接续)沿用两套 SDK 的通用调用。定稿请先查 `doc.inspect` 再用 `doc.snapshot`，旧 `doc.save` 的原样复制路径不检查内部内容。旧版 CLI 不支持新增操作。无需包管理器、API 密钥或启动桌面。当前供本地试用。
 
