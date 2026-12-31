@@ -2,11 +2,12 @@ import { Plus as AddItem, X } from '../../icons'
 import { t } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { Execute } from '../../types'
-import type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
+import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
+import { createScanGate, runtimeStatus } from './runtimeStatus'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
@@ -32,6 +33,35 @@ type Form = {
   original?: Profile
   detected?: Detected
 }
+type ClassifiedFailure = { testFailure: { stage: 'identity' | 'execution'; message: string } }
+
+// Kernel timestamps are UTC RFC3339; legacy responses can have whole-second precision.
+function validTrialReceipt(value: Profile, prior: Profile, started: number) {
+  if (
+    value.id !== prior.id ||
+    value.kind !== 'harness' ||
+    typeof prior.harnessId !== 'string' ||
+    !prior.harnessId ||
+    typeof prior.path !== 'string' ||
+    !prior.path ||
+    value.harnessId !== prior.harnessId ||
+    value.path !== prior.path ||
+    !Number.isSafeInteger(value.revision) ||
+    value.revision !== prior.revision + 1 ||
+    value.status !== 'verified' ||
+    typeof value.verifiedAt !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|\+00:00)$/.test(value.verifiedAt)
+  )
+    return false
+  const time = Date.parse(value.verifiedAt)
+  return (
+    Number.isFinite(time) &&
+    new Date(time).toISOString().slice(0, 19) === value.verifiedAt.slice(0, 19) &&
+    time >= Math.floor(started / 1000) * 1000 &&
+    time <= Date.now() + 5000
+  )
+}
+
 type Inspection = { baseUrl: string; protocol: Protocol; host: string; local: boolean }
 const protocolNames: Record<Protocol | 'auto', string> = {
   auto: '自动识别',
@@ -83,19 +113,36 @@ const loopback = (value: string) => {
 }
 
 export default function ConnectionsPage({ active, onDirty, execute, demo, onChange, onChoose }: Props) {
+  const formTrigger = useRef<HTMLElement | null>(null)
+  const pageHeading = useRef<HTMLHeadingElement>(null)
   const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
   const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
-  const [data, setData] = useState<Connections | null>(null)
+  const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
+  const data = dataState?.source === execute ? dataState.value : null
+  const dataRef = useRef<Connections | null>(null)
   const [detected, setDetected] = useState<Detected[]>([])
+  const [runtime, setRuntime] = useState<RuntimeIdentity[]>([])
+  const [invalidated, setInvalidated] = useState<Set<string>>(new Set())
   const [form, setForm] = useState<Form | null>(null)
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
   const [inspection, setInspection] = useState<Inspection | null>(null)
   const [inspectError, setInspectError] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [error, setErrorState] = useState('')
+  const errorSource = useRef<{ kind: 'other' | 'load' | 'trial'; profileId?: string }>({ kind: 'other' })
+  const setError = (message: string, kind: 'other' | 'load' | 'trial' = 'other', profileId?: string) => {
+    errorSource.current = { kind, profileId }
+    setErrorState(message)
+  }
+  const executeRef = useRef(execute)
+  executeRef.current = execute
+  const [notice, showNotice] = useState<{ message: string; trial?: { execute: Execute; scan?: number } }>()
+  const setNotice = (message: string) => showNotice(message ? { message } : undefined)
+  const showHistoricalTrial = () => showNotice({ message: '', trial: { execute } })
   const [busy, setBusy] = useState(false)
-  const [discovering, setDiscovering] = useState(false)
+  const [discovering, setDiscovering] = useState(true)
+  const [discoveryFailed, setDiscoveryFailed] = useState(false)
+  const discoveryGate = useRef(createScanGate())
   const [draftModels, setDraftModels] = useState<Record<string, string>>({})
   const hasModelDraft = Object.entries(draftModels).some(
     ([id, value]) => value !== data?.profiles.find((p) => p.id === id)?.model,
@@ -105,33 +152,106 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   useEffect(() => onDirty(unsaved || busy), [onDirty, unsaved, busy])
   const inspectVersion = useRef(0)
   const loadVersion = useRef(0)
-  const load = async () => {
+  const appliedLoadVersion = useRef(0)
+  const trialVersion = useRef(0)
+  const load = async (relatedProfile?: string) => {
     const version = ++loadVersion.current
     try {
       const result = await execute<Connections>('connection.list')
-      if (version === loadVersion.current) setData(result)
+      if (
+        !result ||
+        !Array.isArray(result.profiles) ||
+        !Array.isArray(result.presets) ||
+        typeof result.secureSupported !== 'boolean'
+      )
+        throw new Error(t('操作未完成，请检查配置后重试。'))
+      if (version === loadVersion.current && executeRef.current === execute) {
+        dataRef.current = result
+        appliedLoadVersion.current = version
+        setDataState({ value: result, source: execute })
+        return result
+      }
+      return null
     } catch (e) {
-      if (version === loadVersion.current) setError(errorText(e))
+      if (version === loadVersion.current && executeRef.current === execute)
+        setError(errorText(e), 'load', relatedProfile)
+      return null
     }
   }
-  const discover = async () => {
+  const discover = async (manual = false) => {
+    if (manual) setNotice('')
+    const version = discoveryGate.current.begin()
+    const current = () => discoveryGate.current.current(version) && executeRef.current === execute
     setDiscovering(true)
+    setDiscoveryFailed(false)
+    setDetected([])
+    setRuntime([])
     try {
-      const result = await execute<{ items: Detected[] }>('connection.discover')
+      // A user refresh pairs the current configuration with this scan.
+      const loaded = manual ? await load() : null
+      if (!current()) return
+      if (manual && !loaded) {
+        setDiscoveryFailed(true)
+        return
+      }
+      const loadedVersion = appliedLoadVersion.current
+      if (manual && loadedVersion !== loadVersion.current) {
+        setDiscoveryFailed(true)
+        return
+      }
+      const result = await execute<{ items: Detected[]; runtime?: RuntimeIdentity[] }>(
+        'connection.discover',
+        { includeRuntime: true },
+      )
+      if (!current()) return
+      if (manual && (dataRef.current !== loaded || loadVersion.current !== loadedVersion)) {
+        setDiscoveryFailed(true)
+        return
+      }
+      if (!result || !Array.isArray(result.items)) throw new Error('invalid discovery')
       setDetected(result.items)
-    } catch (e) {
-      setError(errorText(e))
+      const states = Array.isArray(result.runtime) ? result.runtime : []
+      setRuntime(states)
+      if (manual) {
+        const profiles = loaded!.profiles
+        const matched = new Set(
+          states
+            .filter(
+              (item) =>
+                item?.state === 'matched' &&
+                profiles.some((p) => p.id === item.profileId && p.revision === item.revision),
+            )
+            .map((item) => item.profileId),
+        )
+        setInvalidated((old) => new Set([...old].filter((id) => !matched.has(id))))
+        const source = errorSource.current
+        if (
+          (source.kind === 'trial' && source.profileId && matched.has(source.profileId)) ||
+          (source.kind === 'load' &&
+            (source.profileId
+              ? matched.has(source.profileId)
+              : Array.isArray(result.runtime) &&
+                (matched.size > 0 || !profiles.some((p) => p.kind === 'harness'))))
+        )
+          setError('')
+      }
+      return { version, states }
+    } catch {
+      if (current()) setDiscoveryFailed(true)
     } finally {
-      setDiscovering(false)
+      if (current()) setDiscovering(false)
     }
   }
+
   useEffect(() => {
     if (!active) return
     if (!unsaved && !form && !busy) void load()
     void discover()
     return () => {
       loadVersion.current++
+      trialVersion.current++
       inspectVersion.current++
+      discoveryGate.current.begin()
     }
   }, [execute, active])
   useEffect(() => {
@@ -184,11 +304,13 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     if (!unsaved) done()
     else confirmStep(t('放弃修改'), t('接入设置还有未保存的修改，放弃后无法恢复。'), done)
   }
-  const open = (next: Form) =>
+  const open = (next: Form) => {
+    formTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     leave(() => {
       setForm(next)
       setNotice('')
     })
+  }
   const close = () => leave(() => {})
   const refresh = async (message: string) => {
     onChange()
@@ -214,51 +336,58 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     }
   }
   const save = () => {
-    if (!form) return
+    if (!form || busy) return
+    discoveryGate.current.begin()
+    setDiscovering(true)
+    setRuntime([])
     void perform(async () => {
-      if (!form.name.trim()) throw new Error(t('请填写名称。'))
-      let params: Record<string, unknown>
-      if (form.kind === 'api') {
-        const address = form.baseUrl.trim()
-        if (!validAddress(address) || (new URL(address).protocol === 'http:' && !loopback(address)))
-          throw new Error(t('请使用 HTTPS 地址，或使用明确的本机回环 HTTP 地址。'))
-        if (form.keyMode === 'none' && !loopback(address))
-          throw new Error(t('仅本机回环地址可以不使用密钥。'))
-        if (form.keyMode === 'system' && !data?.secureSupported)
-          throw new Error(t('当前系统不支持系统凭据存储。'))
-        const changedEndpoint =
-          !!form.original &&
-          (address !== form.original.baseUrl ||
-            form.preset !== form.original.preset ||
-            form.protocol !== form.original.protocol)
-        const needsKey =
-          form.keyMode !== 'none' &&
-          (!form.original ||
-            changedEndpoint ||
-            form.keyMode !== form.original.keyMode ||
-            !form.original.hasKey)
-        if (needsKey && !form.key.trim())
-          throw new Error(t('请重新填写密钥。更换地址、供应商或存储方式后需要重新填写。'))
-        params = {
-          kind: 'api',
-          name: form.name.trim(),
-          preset: form.preset,
-          baseUrl: address,
-          protocol: form.protocol,
-          model: form.model.trim(),
-          keyMode: form.keyMode,
+      try {
+        if (!form.name.trim()) throw new Error(t('请填写名称。'))
+        let params: Record<string, unknown>
+        if (form.kind === 'api') {
+          const address = form.baseUrl.trim()
+          if (!validAddress(address) || (new URL(address).protocol === 'http:' && !loopback(address)))
+            throw new Error(t('请使用 HTTPS 地址，或使用明确的本机回环 HTTP 地址。'))
+          if (form.keyMode === 'none' && !loopback(address))
+            throw new Error(t('仅本机回环地址可以不使用密钥。'))
+          if (form.keyMode === 'system' && !data?.secureSupported)
+            throw new Error(t('当前系统不支持系统凭据存储。'))
+          const changedEndpoint =
+            !!form.original &&
+            (address !== form.original.baseUrl ||
+              form.preset !== form.original.preset ||
+              form.protocol !== form.original.protocol)
+          const needsKey =
+            form.keyMode !== 'none' &&
+            (!form.original ||
+              changedEndpoint ||
+              form.keyMode !== form.original.keyMode ||
+              !form.original.hasKey)
+          if (needsKey && !form.key.trim())
+            throw new Error(t('请重新填写密钥。更换地址、供应商或存储方式后需要重新填写。'))
+          params = {
+            kind: 'api',
+            name: form.name.trim(),
+            preset: form.preset,
+            baseUrl: address,
+            protocol: form.protocol,
+            model: form.model.trim(),
+            keyMode: form.keyMode,
+          }
+          if (form.key) params.key = form.key
+        } else {
+          params = { kind: 'harness', name: form.name.trim(), model: form.id ? form.model.trim() : '' }
+          if (!form.id && form.detected)
+            Object.assign(params, { harnessId: form.detected.id, path: form.detected.path, confirm: true })
         }
-        if (form.key) params.key = form.key
-      } else {
-        params = { kind: 'harness', name: form.name.trim(), model: form.id ? form.model.trim() : '' }
-        if (!form.id && form.detected)
-          Object.assign(params, { harnessId: form.detected.id, path: form.detected.path, confirm: true })
+        if (form.id) Object.assign(params, { id: form.id, revision: form.revision })
+        await execute<Profile>('connection.save', params)
+        setForm(null)
+        setDirty(false)
+        await refresh(t('已保存。保存不会连接模型服务。'))
+      } finally {
+        await discover()
       }
-      if (form.id) Object.assign(params, { id: form.id, revision: form.revision })
-      await execute<Profile>('connection.save', params)
-      setForm(null)
-      setDirty(false)
-      await refresh(t('已保存。保存不会连接模型服务。'))
     })
   }
   const models = (p: Profile) =>
@@ -301,18 +430,130 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
         .filter(Boolean)
         .join('\n'),
       () => {
-        void perform(async () => {
-          const result = await execute<Profile>('connection.test', {
-            id: p.id,
-            revision: p.revision,
-            confirm: true,
-          })
-          await refresh(
-            result.servedModel
-              ? t('试答成功，服务返回型号 {model}。', { model: result.servedModel })
-              : t('试答成功。'),
-          )
-        })
+        if (busy) return
+        const isHarness = p.kind === 'harness'
+        const trial = ++trialVersion.current
+        const started = Date.now()
+        const currentTrial = () => trial === trialVersion.current && executeRef.current === execute
+        const uncertain = () => new Error(t('试答结果无法确认，请主动刷新检测并核对试答历史。'))
+        if (isHarness) {
+          discoveryGate.current.begin()
+          setDiscovering(true)
+          setRuntime([])
+        }
+        setBusy(true)
+        setError('')
+        setNotice('')
+        void (async () => {
+          let success: Profile | undefined
+          try {
+            const result = await execute<Profile | ClassifiedFailure>('connection.test', {
+              id: p.id,
+              revision: p.revision,
+              confirm: true,
+              ...(isHarness ? { classifyTestFailure: true } : {}),
+            })
+            if (!result || typeof result !== 'object' || Array.isArray(result)) throw uncertain()
+            if ('testFailure' in result) {
+              if (isHarness && !currentTrial()) throw uncertain()
+              const failure = result.testFailure
+              if (
+                !isHarness ||
+                Object.keys(result).length !== 1 ||
+                !failure ||
+                Object.keys(failure).some((key) => key !== 'stage' && key !== 'message') ||
+                !['identity', 'execution'].includes(failure.stage) ||
+                typeof failure.message !== 'string' ||
+                !failure.message.trim()
+              )
+                throw uncertain()
+              if (failure.stage === 'identity') setInvalidated((old) => new Set(old).add(p.id))
+              setError(failure.message, failure.stage === 'identity' ? 'trial' : 'other', p.id)
+            } else {
+              if (
+                isHarness
+                  ? !validTrialReceipt(result, p, started)
+                  : result.id !== p.id || typeof result.revision !== 'number'
+              )
+                throw uncertain()
+              success = result
+            }
+            if (isHarness && !currentTrial()) throw uncertain()
+            onChange()
+            const loaded = await load(isHarness ? p.id : undefined)
+            if (isHarness && !currentTrial()) throw uncertain()
+            if (isHarness && success) {
+              const observed = loaded?.profiles.find((item) => item.id === p.id)
+              if (
+                !observed ||
+                observed.revision !== success.revision ||
+                observed.kind !== 'harness' ||
+                observed.harnessId !== p.harnessId ||
+                observed.path !== p.path ||
+                observed.status !== 'verified' ||
+                observed.model !== success.model ||
+                observed.servedModel !== success.servedModel ||
+                observed.verifiedAt !== success.verifiedAt
+              )
+                throw uncertain()
+            }
+            let afterTrial: Awaited<ReturnType<typeof discover>>
+            if (isHarness) {
+              if (loaded) afterTrial = await discover()
+              else {
+                setDiscoveryFailed(true)
+                setDiscovering(false)
+              }
+            }
+            if (isHarness && !currentTrial()) throw uncertain()
+            if (success) {
+              const message = success.servedModel
+                ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
+                : t('试答成功。')
+              if (!isHarness) {
+                setNotice(message)
+              } else {
+                const matches = afterTrial?.states.filter((item) => item?.profileId === p.id)
+                if (
+                  afterTrial &&
+                  discoveryGate.current.current(afterTrial.version) &&
+                  dataRef.current === loaded &&
+                  matches?.length === 1 &&
+                  matches[0].revision === success.revision &&
+                  matches[0].state === 'matched'
+                ) {
+                  showNotice({ message, trial: { execute, scan: afterTrial.version } })
+                } else {
+                  showHistoricalTrial()
+                }
+              }
+            }
+          } catch (e) {
+            if (executeRef.current !== execute) return
+            const late = isHarness && !currentTrial()
+            // Unknown failure stages (including older backends) fail closed.
+            if (isHarness) setInvalidated((old) => new Set(old).add(p.id))
+            if (isHarness && success) showHistoricalTrial()
+            else
+              setError(
+                late ? uncertain().message : errorText(e),
+                isHarness ? 'trial' : 'other',
+                isHarness ? p.id : undefined,
+              )
+            if (late) return
+            onChange()
+            const loaded = await load(isHarness ? p.id : undefined)
+            if (isHarness) {
+              if (loaded) await discover()
+              else {
+                setDiscoveryFailed(true)
+                setDiscovering(false)
+              }
+            }
+          } finally {
+            setBusy(false)
+          }
+        })()
       },
     )
   const remove = (p: Profile) =>
@@ -342,12 +583,19 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     const { preset, name, baseUrl, protocol, keyMode } = fromPreset(id)
     change({ preset, name, baseUrl, protocol, keyMode, key: '', model: '' })
   }
+  const localStatus = (p: Profile) =>
+    invalidated.has(p.id) ? 'recheckRequired' : runtimeStatus(p, discovering, discoveryFailed, runtime)
+  const trialNotice = notice?.trial
+  const historicalNotice =
+    trialNotice && (trialNotice.scan === undefined || !discoveryGate.current.current(trialNotice.scan))
   return (
     <div className="cn-root">
       <div className="cn-page">
         <header className="cn-header">
           <div>
-            <h2>{t('模型与 Agent')}</h2>
+            <h2 ref={pageHeading} tabIndex={-1}>
+              {t('模型与 Agent')}
+            </h2>
             <p>{t('配置模型服务和本机助理，交办时选择使用的方式。')}</p>
           </div>
           <button className="cn-primary" disabled={busy || routeDirty} onClick={() => open(blank())}>
@@ -363,9 +611,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             {error}
           </div>
         )}
-        {notice && (
-          <div className="cn-success" role="status">
-            {notice}
+        {notice && (!trialNotice || trialNotice.execute === execute) && (
+          <div className={historicalNotice ? 'cn-note' : 'cn-success'} role="status">
+            {historicalNotice ? t('历史试答已返回，当前程序状态仍需核对，请刷新检测。') : notice.message}
           </div>
         )}
         <section className="cn-section" inert={routeDirty}>
@@ -380,6 +628,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             <div className="cn-empty">
               <strong>{t('还没有接入配置')}</strong>
               <p>{t('选一个服务预填地址与协议，或在下方启用已安装的助理。')}</p>
+              <p>{t('请手动选择接入方式；发现程序和保存配置不代表调用已验证。')}</p>
               <div className="cn-quick">
                 {data.presets.map((p) => (
                   <button type="button" key={p.id} disabled={busy} onClick={() => open(fromPreset(p.id))}>
@@ -404,7 +653,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                   <strong>{p.name}</strong>
                   <span className={'cn-badge cn-' + p.status}>
                     {p.status === 'verified'
-                      ? t('试答成功')
+                      ? p.kind === 'harness'
+                        ? t('历史试答成功')
+                        : t('试答成功')
                       : p.status === 'listed'
                         ? t('目录可用')
                         : t('已保存')}
@@ -430,6 +681,22 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                       ? t(' · 使用默认模型')
                       : t(' · 尚未选择模型')}
                 </div>
+                {p.kind === 'harness' && (
+                  <div className="cn-warning" role="status">
+                    {t(
+                      {
+                        checking: '正在检测本机助理，当前可用性待核。',
+                        failed: '检测失败，当前可用性待核。请刷新检测。',
+                        missing: '本次未发现原助理，配置和历史仍保留。请刷新检测。',
+                        changed: '程序路径或内容已变化，请核对后重新启用。',
+                        recheckRequired: '程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。',
+                        unavailable: '发现的程序目前不可启用，请核对后重新检测。',
+                        matched: '本次已核对程序身份；调用仍需逐次确认。',
+                        identityUnknown: '当前无法核验程序身份，请刷新检测。',
+                      }[localStatus(p)],
+                    )}
+                  </div>
+                )}
                 {p.servedModel && (
                   <div className="cn-meta">{t('服务返回型号 {model}', { model: p.servedModel })}</div>
                 )}
@@ -475,12 +742,17 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               <div className="cn-actions">
                 <button
                   className="cn-use"
-                  disabled={busy || !ready(p) || (draftModels[p.id] ?? p.model) !== p.model}
+                  disabled={
+                    busy ||
+                    (p.kind === 'harness' && localStatus(p) !== 'matched') ||
+                    !ready(p) ||
+                    (draftModels[p.id] ?? p.model) !== p.model
+                  }
                   onClick={() => {
                     leave(() => onChoose(p))
                   }}
                 >
-                  {t('首页使用')}
+                  {t('本次在首页使用')}
                 </button>
                 {p.kind === 'api' && (
                   <button
@@ -491,7 +763,12 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                   </button>
                 )}
                 <button
-                  disabled={busy || !ready(p) || (draftModels[p.id] ?? p.model) !== p.model}
+                  disabled={
+                    busy ||
+                    (p.kind === 'harness' && localStatus(p) !== 'matched') ||
+                    !ready(p) ||
+                    (draftModels[p.id] ?? p.model) !== p.model
+                  }
                   onClick={() => test(p)}
                 >
                   {t('试答')}
@@ -512,26 +789,43 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               <h2>{t('本机助理')}</h2>
               <p>{t('仅检测已安装程序，不会执行。外接程序使用自己的登录与权限，请只启用信任的程序。')}</p>
             </div>
-            <button disabled={discovering || busy} onClick={() => void discover()}>
+            <button disabled={discovering || busy} onClick={() => void discover(true)}>
               {discovering ? t('检测中…') : t('刷新检测')}
             </button>
           </div>
-          {!discovering && detected.length === 0 && (
-            <div className="cn-empty">{t('未发现可用的本机助理。')}</div>
+          {discoveryFailed && (
+            <div className="cn-alert" role="alert">
+              {t('检测失败，请刷新检测；也可添加模型服务。')}
+            </div>
           )}
+          {!discovering && !discoveryFailed && detected.length === 0 && (
+            <div className="cn-empty" role="status">
+              {t('未发现本机助理。可刷新检测，或添加模型服务。')}
+            </div>
+          )}
+          <p className="cn-meta">
+            {t('发现路径不代表依赖完整或调用已验证。请手动启用受支持的程序，或添加模型服务。')}
+          </p>
           {detected.map((d) => (
             <article className="cn-row" key={`${d.id}-${d.path}`}>
               <div className="cn-row-main">
                 <div className="cn-row-title">
                   <strong>{d.label}</strong>
-                  <span className="cn-kind">{d.canRun ? t('已发现') : t('不可启用')}</span>
+                  <span className="cn-kind">
+                    {d.canRun ? t('已发现，可手动启用') : t('仅发现，不可启用')}
+                  </span>
                 </div>
                 <div className="cn-meta">{d.path}</div>
-                <div className="cn-meta">{t(d.detail || '')}</div>
+                <div className="cn-meta">
+                  {d.id === 'dsh' && d.detail === '仅发现：尚无固定启动器'
+                    ? t('已发现 DSH，但 SuitAgent 尚未支持启用；重新安装不能解决客户端适配缺口。')
+                    : t(d.detail || '')}
+                </div>
               </div>
               <div className="cn-actions">
                 <button
                   disabled={!d.canRun || busy}
+                  aria-label={t('启用 {name}', { name: d.label })}
                   onClick={() => open({ ...blank(), kind: 'harness', name: d.label, detected: d })}
                 >
                   {t('启用')}
@@ -553,6 +847,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             label={form.id ? t('编辑接入') : form.kind === 'api' ? t('添加模型服务') : t('启用本机助理')}
             onCancel={close}
             busy={busy}
+            returnFocus={formTrigger}
+            fallbackFocus={pageHeading}
           >
             <div className="cn-dialog-head">
               <div>

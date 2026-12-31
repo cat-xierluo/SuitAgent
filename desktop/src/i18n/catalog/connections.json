@@ -257,5 +257,82 @@
   "确认更改": ["Confirm change", "変更を確認"],
   "保存设置": ["Save settings", "設定を保存"],
   "服务返回型号 {model}": ["Model reported by service: {model}", "サービスの応答モデル：{model}"],
-  "将使用 {protocol} · {address}": ["Will use {protocol} · {address}", "使用予定：{protocol} · {address}"]
+  "将使用 {protocol} · {address}": ["Will use {protocol} · {address}", "使用予定：{protocol} · {address}"],
+  "请手动选择接入方式；发现程序和保存配置不代表调用已验证。": [
+    "Choose a connection manually; discovery and saving do not verify a call.",
+    "接続方法を手動で選んでください。検出や保存は呼び出しの検証を意味しません。"
+  ],
+  "检测失败，请刷新检测；也可添加模型服务。": [
+    "Detection failed. Refresh detection or add a model service.",
+    "検出に失敗しました。再検出するか、モデルサービスを追加してください。"
+  ],
+  "未发现本机助理。可刷新检测，或添加模型服务。": [
+    "No local assistants found. Refresh detection or add a model service.",
+    "ローカルアシスタントが見つかりません。再検出するか、モデルサービスを追加してください。"
+  ],
+  "发现路径不代表依赖完整或调用已验证。请手动启用受支持的程序，或添加模型服务。": [
+    "A discovered path does not verify dependencies or a call. Enable a supported program manually or add a model service.",
+    "パスの検出は依存関係や呼び出しの検証を意味しません。対応プログラムを手動で有効化するか、モデルサービスを追加してください。"
+  ],
+  "已发现，可手动启用": ["Found; enable manually", "検出済み・手動で有効化可能"],
+  "仅发现，不可启用": ["Found only; cannot enable", "検出のみ・有効化不可"],
+  "已发现 DSH，但 SuitAgent 尚未支持启用；重新安装不能解决客户端适配缺口。": [
+    "DSH was found, but SuitAgent cannot enable it yet. Reinstalling does not add client support.",
+    "DSH は検出されましたが、SuitAgent はまだ有効化に対応していません。再インストールでは対応不足は解決しません。"
+  ],
+  "历史试答成功": ["Historical test succeeded", "過去の試答は成功"],
+  "正在检测本机助理，当前可用性待核。": [
+    "Checking the local assistant; current availability is unverified.",
+    "ローカルアシスタントを検出中です。現在の利用可否は未確認です。"
+  ],
+  "检测失败，当前可用性待核。请刷新检测。": [
+    "Detection failed; current availability is unverified. Refresh detection.",
+    "検出に失敗しました。現在の利用可否は未確認です。再検出してください。"
+  ],
+  "本次未发现原助理，配置和历史仍保留。请刷新检测。": [
+    "The previously configured assistant was not found in this scan. Its configuration and history remain. Refresh detection.",
+    "今回の検出では元のアシスタントが見つかりません。設定と履歴は保持されています。再検出してください。"
+  ],
+  "发现同名程序的路径与已保存路径不同，请核对后重新启用。": [
+    "A program with the same name was found at a different path. Check it before enabling again.",
+    "同名プログラムのパスが保存済みのパスと異なります。確認してから再度有効化してください。"
+  ],
+  "发现的程序目前不可启用，请核对后重新检测。": [
+    "The discovered program cannot currently be enabled. Check it and scan again.",
+    "検出されたプログラムは現在有効化できません。確認して再検出してください。"
+  ],
+  "已发现原路径，但当前无法核验程序身份。请核对后重新启用，或选择模型服务。": [
+    "The saved path was found, but the program identity cannot currently be verified. Check it and enable again, or choose a model service.",
+    "保存済みのパスは検出されましたが、プログラムの同一性は現在確認できません。確認して再度有効化するか、モデルサービスを選択してください。"
+  ],
+  "检测不验证程序身份；重新启用后此页仍无法确认可用。可选择模型服务。": [
+    "Detection does not verify program identity; this page cannot confirm availability even after re-enabling. You can choose a model service.",
+    "検出ではプログラムの同一性を確認できません。再度有効化しても利用可否は確認できません。モデルサービスを選択できます。"
+  ],
+  "本次在首页使用": ["Use on home for this session", "今回ホームで使用"],
+  "启用 {name}": ["Enable {name}", "{name} を有効化"],
+  "程序路径或内容已变化，请核对后重新启用。": [
+    "The program path or content changed. Check it and enable again.",
+    "プログラムのパスまたは内容が変更されました。確認して再度有効化してください。"
+  ],
+  "本次已核对程序身份；调用仍需逐次确认。": [
+    "Program identity checked for this scan; each call still requires confirmation.",
+    "今回の検出でプログラムの同一性を確認しました。呼び出しごとに確認が必要です。"
+  ],
+  "当前无法核验程序身份，请刷新检测。": [
+    "Program identity cannot be verified. Refresh detection.",
+    "プログラムの同一性を確認できません。再検出してください。"
+  ],
+  "程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。": [
+    "Program identity needs rechecking. Refresh detection; if the program changed, enable it again.",
+    "プログラムの同一性を再確認する必要があります。再検出し、変更されている場合は再度有効化してください。"
+  ],
+  "试答结果无法确认，请主动刷新检测并核对试答历史。": [
+    "The test result could not be confirmed. Refresh detection and check the test history.",
+    "試答結果を確認できませんでした。再検出し、試答履歴を確認してください。"
+  ],
+  "历史试答已返回，当前程序状态仍需核对，请刷新检测。": [
+    "The historical trial returned a reply; the current program state still needs checking. Refresh detection.",
+    "過去の試行から応答が返りましたが、現在のプログラム状態は未確認です。検出を更新してください。"
+  ]
 }
