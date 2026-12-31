@@ -76,6 +76,7 @@ const LOCAL: &[&str] = &[
     "agent.run",
     "agent.review",
     "agent.history",
+    "agent.evidence",
     "agent.export",
     "agent.models",
     "agent.preview",
