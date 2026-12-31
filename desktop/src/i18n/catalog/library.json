@@ -293,6 +293,14 @@
     "No selectable text on this page. It may be scanned; OCR excerpts are not supported.",
     "選択可能なテキストがありません。スキャン文書の可能性があります。OCR抜粋には未対応です。"
   ],
+  "已检索范围内没有找到匹配内容。": [
+    "No matches found in the searched material.",
+    "検索できた範囲に一致する内容がありません。"
+  ],
+  "检索达到上限，结果可能不完整。": [
+    "Search reached its limit. Results may be incomplete.",
+    "検索の上限に達したため、結果が不完全な場合があります。"
+  ],
   "没有找到匹配内容。": ["No matches found.", "一致する内容がありません。"],
   "没有符合条件的材料。": ["No materials match these filters.", "条件に一致する資料はありません。"],
   "深度核验": ["Deep verification", "詳細検証"],
@@ -377,6 +385,10 @@
   "部分文件可能未检索。跳过 {n} 项。": [
     "Some files may not have been searched. {n} skipped.",
     "一部のファイルは検索されていない可能性があります。{n}件をスキップしました。"
+  ],
+  "只搜索可提取的文字，图片内文字可能未检索。": [
+    "Only extractable text is searched; text in images may not be searched.",
+    "検索対象は抽出可能な文字のみです。画像内の文字は検索されない場合があります。"
   ],
   "重复": ["Duplicates", "重複"],
   "重复材料": ["Duplicate materials", "重複資料"],
