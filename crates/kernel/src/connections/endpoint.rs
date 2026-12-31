@@ -327,6 +327,7 @@ pub(super) struct ModelDirectory {
     pub(super) models: Vec<String>,
     pub(super) lifecycle: BTreeMap<String, wire::ModelLifecycle>,
     pub(super) capabilities: BTreeMap<String, wire::ModelCapabilities>,
+    pub(super) shutdown_dates: BTreeMap<String, Option<String>>,
 }
 
 pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<ModelDirectory, String> {
@@ -343,6 +344,10 @@ pub(super) fn list_pages(
     let mut ids = Vec::new();
     let mut lifecycle = BTreeMap::new();
     let mut capabilities = BTreeMap::new();
+    let mut shutdown_dates = BTreeMap::new();
+    let openai_standard = p.kind == "api"
+        && matches!(p.protocol.as_str(), "chat" | "responses")
+        && p.base_url == "https://api.openai.com/v1";
     let kimi_standard =
         p.kind == "api" && p.protocol == "chat" && p.base_url == "https://api.moonshot.cn/v1";
     let gemini_standard = p.kind == "api"
@@ -423,6 +428,10 @@ pub(super) fn list_pages(
             wire::merge_anthropic_capabilities(&mut capabilities, &page)
                 .map_err(|_| "模型目录能力声明无效或矛盾，旧目录已保留。")?;
         }
+        if openai_standard {
+            wire::merge_openai_shutdown_dates(&mut shutdown_dates, &p.protocol, &page)
+                .map_err(|_| "模型目录停用公告日期无效或矛盾，旧目录已保留。")?;
+        }
         for model in items {
             if seen.insert(model.clone()) {
                 ids.push(model);
@@ -466,6 +475,7 @@ pub(super) fn list_pages(
                     models: ids,
                     lifecycle,
                     capabilities,
+                    shutdown_dates,
                 });
             }
         }

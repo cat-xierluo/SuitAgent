@@ -89,6 +89,14 @@ OpenAI Chat Completions 和 Responses 兼容入口支持传统单页列表，以
 
 不改现有 API 请求版本、追加调用或扩展套餐/实际执行权限，不证明当前联通、账号资格、价格或本应用支持对应输入/输出。
 
+## 普通 OpenAI API 模型目录公告停用日期（CLI / SDK）
+
+精确 `https://api.openai.com/v1` 基础地址及 Chat Completions 或 Responses 协议的[官方模型目录](https://developers.openai.com/api/reference/resources/models/methods/list)，可返回独立可选 `modelShutdownDates`。按标准目录模型 ID 映射 `shutdown_date`：明确公告为严格公历日期 `YYYY-MM-DD`，null 表示上次目录未公布，缺少字段表示未知，无声明时省略整张映射。
+
+只读取同次完整目录，不请求单独型号详情，不解析通用兼容网关、套餐或其他协议的相似字段。冲突或非法日期拒绝整次更新；日期历史与目录、读取时间和修订一并保存，换连接身份或密钥一起清空。正常完整刷新可缺失原有公告字段。
+
+公告日期不是实际退役状态、当前权限或当前可调用性；日期没有时区和具体时刻，不与本机时钟比较，不改变已有模型清单、默认值、选择、试答或执行路由。应另核[官方停用说明](https://developers.openai.com/api/docs/deprecations)，不自动禁选、替换或迁移型号。
+
 ## API 地址与套餐提示（CLI / SDK）
 
 `connection.inspect` 仍仅在本地识别地址，不联网、不保存连接。已核对的精确规范化地址和协议可返回可选 `providerGuidance`：

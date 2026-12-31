@@ -42,6 +42,8 @@ struct Profile {
     model_lifecycle: BTreeMap<String, wire::ModelLifecycle>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     model_capabilities: BTreeMap<String, wire::ModelCapabilities>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    model_shutdown_dates: BTreeMap<String, Option<String>>,
     status: String,
     verified_at: Option<String>,
     served_model: Option<String>,
@@ -138,6 +140,9 @@ impl Profile {
         if !self.model_capabilities.is_empty() {
             public["modelCapabilities"] = json!(self.model_capabilities);
         }
+        if !self.model_shutdown_dates.is_empty() {
+            public["modelShutdownDates"] = json!(self.model_shutdown_dates);
+        }
         if let Some(read_at) = &self.models_read_at {
             public["modelsReadAt"] = json!(read_at);
         }
@@ -154,6 +159,7 @@ impl Profile {
         self.models = directory.models;
         self.model_lifecycle = directory.lifecycle;
         self.model_capabilities = directory.capabilities;
+        self.model_shutdown_dates = directory.shutdown_dates;
         // Time of the complete local acquisition, not provider freshness,
         // account permission or a new trial. The existing CAS below
         // publishes it together with the directory or not at all.
@@ -456,6 +462,7 @@ fn save(root: &Path, mut p: Value) -> Reply {
         v.models.clear();
         v.model_lifecycle.clear();
         v.model_capabilities.clear();
+        v.model_shutdown_dates.clear();
         v.models_read_at = None;
         if v.key_mode == "none" {
             v.nonce.clear()
