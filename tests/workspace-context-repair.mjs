@@ -480,10 +480,125 @@ async function trialLifecycle(scenario) {
   )
 }
 
+async function catalogLifecycle(timing) {
+  const a = '/fictional/a'
+  const b = '/fictional/b'
+  const id = 'fixture-catalog'
+  const profile = {
+    id, revision: 7, kind: 'api', protocol: 'gemini', preset: 'custom', name: 'Fictional catalog',
+    baseUrl: 'http://127.0.0.1:11999/v1', keyMode: 'none', keyState: 'none', hasKey: false, status: 'listed',
+  }
+  const profiles = new Map([
+    [a, { ...profile, model: 'a-model', models: ['a-model'] }],
+    [b, { ...profile, model: 'b-model', models: ['b-model'] }],
+  ])
+  const loads = []
+  const changes = []
+  const writes = []
+  let workspace, releaseCatalog, releaseList
+  window.__TAURI_INTERNALS__ = {
+    async invoke(command, { op, params, workspace: origin, demo }) {
+      assert.equal(command, 'connection_scoped')
+      assert.equal(origin, workspace)
+      assert.equal(demo, true)
+      const reply = (result) => ({ workspace: origin, demo, result })
+      if (op === 'scope.probe') return reply({ protocol: 1 })
+      if (op === 'connection.list') {
+        loads.push(origin)
+        const response = reply({ profiles: [profiles.get(origin)], presets: [], secureSupported: false })
+        if (origin === b && !releaseList) {
+          return new Promise((resolve) => { releaseList = () => resolve(response) })
+        }
+        return response
+      }
+      if (op === 'connection.discover') return reply({ items: [], runtime: [] })
+      if (op === 'agent.roles') return reply({ roles: [] })
+      if (op === 'connection.routes') return reply({ revision: 1, routes: [] })
+      assert.equal(op, 'connection.models')
+      assert.equal(origin, a)
+      assert.deepEqual(params, { id, revision: 7, confirm: true })
+      writes.push(origin)
+      return new Promise((resolve, reject) => {
+        releaseCatalog = () => {
+          if (timing === 'same-error') {
+            reject(Error('Fictional directory failure'))
+            return
+          }
+          const updated = { ...profiles.get(a), revision: 8, models: ['a-model', 'a-latest'] }
+          profiles.set(a, updated)
+          resolve(reply(updated))
+        }
+      })
+    },
+  }
+  const locks = new Map()
+  const memories = new Map()
+  const render = async (target, active = true) => {
+    workspace = target
+    await step(() =>
+      root.render(h(WorkspaceScope, { workspace, demo: true, locks, memories },
+        h(ConnectionsPage, {
+          execute() { throw Error('unexpected unscoped call') },
+          active, demo: true, onDirty() {}, onChange() { changes.push(target) }, onChoose() {},
+        }),
+      )),
+    )
+  }
+  const options = () => [...document.querySelectorAll('#models-fixture-catalog option')].map(
+    (item) => item.getAttribute('value'),
+  )
+  await render(a)
+  assert.deepEqual(options(), ['a-model'])
+  await click(button('读取模型'))
+  await click(button('确认读取', get('dialog[open]')))
+  assert.equal(typeof releaseCatalog, 'function')
+  if (timing === 'same-error') {
+    await step(releaseCatalog)
+    assert.match(get('.cn-alert').textContent, /Fictional directory failure/)
+    assert.deepEqual(options(), ['a-model'])
+    assert.deepEqual(loads, [a, a])
+    assert.deepEqual(changes, [a])
+    assert.equal(profiles.get(a).revision, 7)
+  } else if (timing === 'refocus') {
+    await render(a, false)
+    await render(a)
+    const readsBeforeRelease = [...loads]
+    await step(releaseCatalog)
+    assert.deepEqual(loads, readsBeforeRelease, 'old view must not read a new list after reactivation')
+    assert.deepEqual(changes, [])
+    assert.deepEqual(options(), ['a-model'])
+    assert(!document.querySelector('.cn-success, .cn-alert'))
+    assert.equal(profiles.get(a).revision, 8)
+  } else {
+    await render(b)
+    assert.equal(typeof releaseList, 'function')
+    if (timing === 'fast-list') await step(releaseList)
+    await step(releaseCatalog)
+    if (timing === 'late-list') await step(releaseList)
+    assert.deepEqual(options(), ['b-model'])
+    assert.deepEqual(loads, [a, b])
+    assert.deepEqual(changes, [])
+    assert(!document.querySelector('.cn-success, .cn-alert'))
+    assert.equal(profiles.get(b).revision, 7)
+    assert.equal(profiles.get(a).revision, 8)
+    await render(a)
+    assert.deepEqual(options(), ['a-model', 'a-latest'])
+    assert.deepEqual(loads, [a, b, a])
+  }
+  assert.deepEqual(writes, [a], 'only the original confirmed catalog call is issued')
+  console.log('Catalog ' + timing + ': readback remains in its own view, with one confirmed directory call')
+}
+
 try {
   const scenario = process.argv[2]
-  assert(['drafts', 'trial', 'harness', 'recovery', 'recovery-current'].includes(scenario))
-  await (scenario === 'drafts' ? appDrafts() : trialLifecycle(scenario))
+  if (scenario?.startsWith('catalog-')) {
+    const timing = scenario.slice('catalog-'.length)
+    assert(['late-list', 'fast-list', 'same-error', 'refocus'].includes(timing))
+    await catalogLifecycle(timing)
+  } else {
+    assert(['drafts', 'trial', 'harness', 'recovery', 'recovery-current'].includes(scenario))
+    await (scenario === 'drafts' ? appDrafts() : trialLifecycle(scenario))
+  }
 } finally {
   await step(() => root.unmount())
 }

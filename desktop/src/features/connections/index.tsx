@@ -1,7 +1,7 @@
 import { Plus as AddItem, X } from '../../icons'
 import { t } from '../../i18n'
 import { makeId } from '../../model'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
@@ -220,6 +220,13 @@ export default function ConnectionsPage({
   const loadVersion = useRef(0)
   const appliedLoadVersion = useRef(0)
   const trialVersion = useRef(0)
+  const catalogViewVersion = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      catalogViewVersion.current++
+    },
+    [active, execute],
+  )
   useEffect(() => {
     setInvalidated(new Set())
   }, [execute])
@@ -397,13 +404,15 @@ export default function ConnectionsPage({
     })
   }
   const close = () => leave(() => {})
-  const refresh = async (message: string) => {
+  const refresh = async (message: string, current = () => true) => {
+    if (!current()) return
     onChange()
+    if (!current()) return
     await load()
-    setNotice(message)
+    if (current()) setNotice(message)
   }
-  const perform = async (fn: () => Promise<void>) => {
-    if (busy) return
+  const perform = async (fn: () => Promise<void>, current = () => true) => {
+    if (busy || !current()) return
     const busyOwner = beginBusy()
     if (!busyOwner) return
     setError('')
@@ -411,11 +420,13 @@ export default function ConnectionsPage({
     try {
       await fn()
     } catch (e) {
+      // A stale operation must not start a recovery read in the current view.
+      if (!current()) return
       const message = errorText(e)
       setError(form?.key ? message.split(form.key).join('••••') : message)
       if (!form) {
         onChange()
-        await load()
+        if (current()) await load()
       }
     } finally {
       endBusy(busyOwner)
@@ -476,7 +487,13 @@ export default function ConnectionsPage({
       }
     })
   }
-  const models = (p: Profile) =>
+  const models = (p: Profile) => {
+    const version = catalogViewVersion.current
+    const current = () =>
+      active &&
+      catalogViewVersion.current === version &&
+      executeRef.current === execute &&
+      (!shared || shared.isCurrent())
     confirmStep(
       t('确认读取'),
       t('将向 {address} 请求模型目录。', { address: p.baseUrl }) +
@@ -485,10 +502,11 @@ export default function ConnectionsPage({
       () => {
         void perform(async () => {
           await execute<Profile>('connection.models', { id: p.id, revision: p.revision, confirm: true })
-          await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'))
-        })
+          await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'), current)
+        }, current)
       },
     )
+  }
   const select = (p: Profile, model: string) => {
     if (!modelCurrent || (modelOrigin.current && modelOrigin.current.key !== scopeKey)) return
     if (modelRevisions.current[p.id] !== undefined && modelRevisions.current[p.id] !== p.revision) return
