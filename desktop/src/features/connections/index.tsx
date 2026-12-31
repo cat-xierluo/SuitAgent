@@ -37,6 +37,7 @@ type Form = {
   detected?: Detected
 }
 type ClassifiedFailure = { testFailure: { stage: 'identity' | 'execution'; message: string } }
+type TrialMatch = { scan: number; profileId: string; revision: number }
 
 // Kernel timestamps are UTC RFC3339; legacy responses can have whole-second precision.
 function validTrialReceipt(value: Profile, prior: Profile, started: number) {
@@ -161,13 +162,13 @@ export default function ConnectionsPage({
   }
   const executeRef = useRef(execute)
   executeRef.current = execute
-  const [noticeState, setNoticeState] = useState('')
+  const [noticeState, setNoticeState] = useState<{ message: string; trial?: { execute: Execute; match?: TrialMatch } }>()
   const noticeWorkspace = useRef(scopeKey)
-  const notice = noticeWorkspace.current === scopeKey ? noticeState : ''
-  const setNotice = (message: string) => {
+  const notice = noticeWorkspace.current === scopeKey ? noticeState : undefined
+  const setNotice = (message: string, trial?: { execute: Execute; match?: TrialMatch }) => {
     if (shared && !shared.isCurrent()) return
     noticeWorkspace.current = scopeKey
-    setNoticeState(message)
+    setNoticeState(message || trial ? { message, trial } : undefined)
   }
   const [busyByWorkspace, setBusyByWorkspace] = useState<
     Record<string, { identity: object; owner: object } | undefined>
@@ -306,6 +307,7 @@ export default function ConnectionsPage({
         )
           setError('')
       }
+      return { version, states }
     } catch {
       if (current()) setDiscoveryFailed(true)
     } finally {
@@ -549,6 +551,7 @@ export default function ConnectionsPage({
         setNotice('')
         void (async () => {
           let unresolved: 'not-issued' | 'unknown' = 'unknown'
+          let success: Profile | undefined
           try {
             const params = {
               id: p.id,
@@ -564,10 +567,10 @@ export default function ConnectionsPage({
                   currentTrial,
                 )
               : await execute<Profile | ClassifiedFailure>('connection.test', params)
-            if (needsCurrentTrial && !currentTrial()) throw uncertain()
+            if (shared && !currentTrial()) throw uncertain()
             if (!result || typeof result !== 'object' || Array.isArray(result)) throw uncertain()
-            let success: Profile | undefined
             if ('testFailure' in result) {
+              if (needsCurrentTrial && !currentTrial()) throw uncertain()
               const failure = result.testFailure
               if (
                 !isHarness ||
@@ -602,6 +605,7 @@ export default function ConnectionsPage({
                 throw uncertain()
               success = result
             }
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
             if (needsCurrentTrial && !currentTrial()) throw uncertain()
@@ -620,8 +624,10 @@ export default function ConnectionsPage({
               )
                 throw uncertain()
             }
+            let afterTrial: Awaited<ReturnType<typeof discover>>
             if (isHarness) {
-              if (loaded) await discover()
+              if (success) setNotice('', { execute })
+              if (loaded) afterTrial = await discover()
               else {
                 setDiscoveryFailed(true)
                 setDiscovering(false)
@@ -630,11 +636,27 @@ export default function ConnectionsPage({
             if (needsCurrentTrial && !currentTrial()) throw uncertain()
             if (success) {
               shared?.finishTrial(p.id, attemptId)
-              setNotice(
-                success.servedModel
-                  ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
-                  : t('试答成功。'),
-              )
+              const message = success.servedModel
+                ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
+                : t('试答成功。')
+              if (!isHarness) {
+                setNotice(message)
+              } else {
+                const matches = afterTrial?.states.filter((item) => item?.profileId === p.id)
+                if (
+                  afterTrial &&
+                  discoveryGate.current.current(afterTrial.version) &&
+                  dataRef.current === loaded &&
+                  matches?.length === 1 &&
+                  matches[0].revision === success.revision &&
+                  matches[0].state === 'matched'
+                ) {
+                  setNotice(message, {
+                    execute,
+                    match: { scan: afterTrial.version, profileId: p.id, revision: success.revision },
+                  })
+                }
+              }
             }
           } catch (e) {
             if (notIssued(e)) unresolved = 'not-issued'
@@ -645,15 +667,17 @@ export default function ConnectionsPage({
               shared?.invalidate(p.id)
               setInvalidated((old) => new Set(old).add(p.id))
             }
-            setError(
-              notIssued(e)
-                ? t('来源核对未通过，本次试答未发出。')
-                : isHarness && trial !== trialVersion.current
-                  ? t('试答结果无法确认，请主动刷新检测并核对试答历史。')
-                  : message,
-              isHarness ? 'trial' : 'other',
-              isHarness ? p.id : undefined,
-            )
+            if (!notIssued(e) && isHarness && success) setNotice('', { execute })
+            else
+              setError(
+                notIssued(e)
+                  ? t('来源核对未通过，本次试答未发出。')
+                  : isHarness && trial !== trialVersion.current
+                    ? t('试答结果无法确认，请主动刷新检测并核对试答历史。')
+                    : message,
+                isHarness ? 'trial' : 'other',
+                isHarness ? p.id : undefined,
+              )
             if (isHarness && trial !== trialVersion.current) return
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
@@ -706,6 +730,11 @@ export default function ConnectionsPage({
       : shared
         ? shared.status(p)
         : runtimeStatus(p, discovering, discoveryFailed, runtime)
+  const trialNotice = notice?.trial
+  const match = trialNotice?.match
+  const matchedProfile = match && data?.profiles.find((p) => p.id === match.profileId && p.revision === match.revision)
+  const historicalNotice = trialNotice &&
+    (!match || !discoveryGate.current.current(match.scan) || !matchedProfile || localStatus(matchedProfile) !== 'matched')
   return (
     <div className="cn-root">
       <div className="cn-page">
@@ -729,9 +758,9 @@ export default function ConnectionsPage({
             {error}
           </div>
         )}
-        {notice && (
-          <div className="cn-success" role="status">
-            {notice}
+        {notice && (!trialNotice || trialNotice.execute === execute) && (
+          <div className={historicalNotice ? 'cn-note' : 'cn-success'} role="status">
+            {historicalNotice ? t('历史试答已返回，当前程序状态仍需核对，请刷新检测。') : notice.message}
           </div>
         )}
         <section className="cn-section" inert={routeDirty}>

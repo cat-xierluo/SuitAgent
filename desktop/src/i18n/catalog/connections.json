@@ -417,5 +417,9 @@
   "试答结果无法确认，请主动刷新检测并核对试答历史。": [
     "The test result could not be confirmed. Refresh detection and check the test history.",
     "試答結果を確認できませんでした。再検出し、試答履歴を確認してください。"
+  ],
+  "历史试答已返回，当前程序状态仍需核对，请刷新检测。": [
+    "The historical trial returned a reply; the current program state still needs checking. Refresh detection.",
+    "過去の試行から応答が返りましたが、現在のプログラム状態は未確認です。検出を更新してください。"
   ]
 }
