@@ -123,6 +123,74 @@ test('Python validation and secret handling', shellFixture, (t) => {
   assert.equal(run.status, 0, run.stderr)
 })
 
+test('Python SDK rejects lossy object-key conversion before calling the CLI', shellFixture, (t) => {
+  const py = `import sys
+sys.path.insert(0,sys.argv[1])
+from suitagent import SuitAgent
+c=SuitAgent(executable=sys.argv[2],home=sys.argv[3],demo=True)
+for payload in [
+    {1: '数字键'},
+    {'values': {1: '整数', '1': '字符串'}},
+    {'rows': [{'values': {None: '空键'}}]},
+    {'rows': ({'values': {False: '布尔键'}},)},
+    {'values': {1.5: '小数键'}},
+]:
+    try: c.call('matter.list', payload)
+    except ValueError as e: assert 'keys must be strings' in str(e)
+    else: raise AssertionError('non-string object key was sent')
+shared={'001':'首项','1':'次项','中文':'保留'}
+assert c.call('matter.list', {'rows': [shared, shared], 'array': (1, 2)})['input'] == {
+    'rows': [shared, shared], 'array': [1, 2]
+}
+cyclic={}
+cyclic['self']=cyclic
+try: c.call('matter.list', cyclic)
+except ValueError: pass
+else: raise AssertionError('cycle accepted')
+`
+  const env = { ...process.env }
+  delete env.SUITAGENT_GRANT
+  const run = spawnSync('python3', ['-B', '-c', py, path.resolve('sdk'), fake, temp], {
+    encoding: 'utf8',
+    env,
+  })
+  if (run.error?.code === 'ENOENT') return t.skip('python3 unavailable')
+  assert.equal(run.status, 0, run.stderr)
+})
+
+test('Python SDK retains literal numeric-looking field IDs and leaves rejected projects unchanged', (t) => {
+  const cli =
+    process.env.SUITAGENT_CLI ||
+    path.resolve('target/debug', process.platform === 'win32' ? 'suitagent.exe' : 'suitagent')
+  const home = path.join(temp, 'key-contract-home')
+  const py = `import sys
+sys.path.insert(0,sys.argv[1])
+from suitagent import SuitAgent
+c=SuitAgent(executable=sys.argv[2],home=sys.argv[3],demo=True)
+fields=[{'id':k,'name':n,'type':'text'} for k,n in [('1','字段一'),('001','独立编号')]]
+row={'id':'row-a','code':'0001','name':'虚构行','matterId':'','values':{1:'意外数字键'},'closed':False}
+payload={'requestId':'key-contract','name':'虚构清册','client':'','kind':'','category':'','fields':fields,'rows':[row]}
+assert c.call('project.list') == []
+try: c.call('project.create', payload)
+except ValueError as e: assert 'keys must be strings' in str(e)
+else: raise AssertionError('non-string field ID was normalized into a saved project')
+assert c.call('project.list') == []
+row['values']={'1':'普通字段','001':'保留前导零'}
+created=c.call('project.create',payload)
+assert created['rows'][0]['values']==row['values']
+assert c.call('project.get',{'id':created['id']})==created
+assert c.call('project.create',payload)==created
+`
+  const env = { ...process.env }
+  delete env.SUITAGENT_GRANT
+  const run = spawnSync('python3', ['-B', '-c', py, path.resolve('sdk'), cli, home], {
+    encoding: 'utf8',
+    env,
+  })
+  if (run.error?.code === 'ENOENT') return t.skip('python3 unavailable')
+  assert.equal(run.status, 0, run.stderr)
+})
+
 test.after(async () => {
   await rm(temp, { recursive: true, force: true })
 })
