@@ -744,3 +744,287 @@ fn kimi_catalog_evidence_is_atomic_and_clears_with_identity() {
     assert!(moved.get("modelCapabilities").is_none());
     assert!(moved.get("modelsReadAt").is_none());
 }
+
+#[test]
+fn gemini_catalog_declared_capabilities_survive_readback() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let saved = call("connection.save", json!({
+        "kind":"api","name":"虚构标准目录","baseUrl":"https://generativelanguage.googleapis.com/v1beta",
+        "protocol":"gemini","preset":"gemini","keyMode":"session","key":"fictional-test-key","model":"manual"
+    })).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let mut pages = 0;
+    let directory = endpoint::list_pages(&profile, |url, _| {
+        pages += 1;
+        match pages {
+            1 => {
+                assert_eq!(url.as_str(), "https://generativelanguage.googleapis.com/v1beta/models");
+                Ok(json!({"models":[
+                    {"name":"models/fictional-model","inputTokenLimit":64000,
+                     "supportedGenerationMethods":["generateContent","countTokens"],"thinking":false},
+                    {"name":"models/embed-only","supportedGenerationMethods":["embedContent"],"inputTokenLimit":123},
+                    {"name":"models/partial-model"}
+                ],"nextPageToken":"synthetic-next"}))
+            }
+            2 => {
+                assert_eq!(url.as_str(), "https://generativelanguage.googleapis.com/v1beta/models?pageToken=synthetic-next");
+                Ok(json!({"models":[
+                    {"name":"models/fictional-model","outputTokenLimit":2048,
+                     "supportedGenerationMethods":["countTokens","generateContent"]},
+                    {"name":"models/partial-model","thinking":true},
+                    {"name":"models/unknown-model"}
+                ]}))
+            }
+            _ => panic!("unexpected page"),
+        }
+    }).unwrap();
+    assert_eq!(pages, 2);
+    profile.apply_directory(directory);
+    save_row(&c, &mut profile).unwrap();
+    let read = call("connection.list", json!({})).unwrap();
+    let current = &read["profiles"][0];
+    assert_eq!(
+        current["models"],
+        json!(["fictional-model", "partial-model", "unknown-model"])
+    );
+    assert_eq!(current["model"], "manual");
+    assert!(current["modelsReadAt"].is_string());
+    assert_eq!(
+        current["modelCapabilities"],
+        json!({
+            "fictional-model":{"inputTokenLimit":64000,"outputTokenLimit":2048,"supportsThinking":false,
+                "generationMethods":["countTokens","generateContent"]},
+            "partial-model":{"supportsThinking":true}
+        })
+    );
+}
+
+#[test]
+fn gemini_catalog_scope_and_declared_methods_are_conservative() {
+    let mut profile = Profile {
+        kind: "api".into(),
+        protocol: "gemini".into(),
+        base_url: "https://generativelanguage.googleapis.com/v1beta".into(),
+        ..Default::default()
+    };
+    let first = json!({"models":[{"name":"models/fictional-model","inputTokenLimit":64000,
+        "supportedGenerationMethods":["generateContent","countTokens"],"thinking":false}],"nextPageToken":"next"});
+    for changed in [
+        json!({"name":"models/fictional-model","inputTokenLimit":32000}),
+        json!({"name":"models/fictional-model","thinking":true}),
+        json!({"name":"models/fictional-model","supportedGenerationMethods":["generateContent"]}),
+        json!({"name":"models/fictional-model","supportedGenerationMethods":["embedContent"]}),
+    ] {
+        let mut seen = false;
+        assert!(endpoint::list_pages(&profile, |_, _| {
+            if seen {
+                Ok(json!({"models":[changed.clone()]}))
+            } else {
+                seen = true;
+                Ok(first.clone())
+            }
+        })
+        .is_err());
+    }
+    for malformed in [
+        json!({"inputTokenLimit":0}),
+        json!({"inputTokenLimit":9_007_199_254_740_992_u64}),
+        json!({"outputTokenLimit":-1}),
+        json!({"outputTokenLimit":1.25}),
+        json!({"thinking":"false"}),
+        json!({"supportedGenerationMethods":["generateContent",false]}),
+        json!({"supportedGenerationMethods":["generateContent","invalid method"]}),
+    ] {
+        let mut row = json!({"name":"models/fictional-model","supportedGenerationMethods":["generateContent"]});
+        row.as_object_mut()
+            .unwrap()
+            .extend(malformed.as_object().unwrap().clone());
+        assert!(
+            endpoint::list_pages(&profile, |_, _| Ok(json!({"models":[row.clone()]}))).is_err()
+        );
+    }
+    let valid = json!({"models":[
+        {"name":"models/fictional-model","inputTokenLimit":123,"supportedGenerationMethods":["generateContent"],"thinking":false},
+        {"name":"models/no-methods","outputTokenLimit":321},
+        {"name":"models/non-selectable","supportedGenerationMethods":["embedContent"],"outputTokenLimit":0},
+        {"name":"models/non-selectable"},
+        {"name":"unprefixed","inputTokenLimit":999},
+        {"id":"wrong-id-shape","inputTokenLimit":999},
+        {"name":"models/no-evidence","inputTokenLimit":null}
+    ]});
+    let directory = endpoint::list_pages(&profile, |_, _| Ok(valid.clone())).unwrap();
+    // Standard explicit non-generation declarations are authoritative across
+    // duplicate rows; unknown-only compatible IDs remain visible.
+    assert_eq!(
+        directory.models,
+        vec![
+            "fictional-model",
+            "no-methods",
+            "unprefixed",
+            "wrong-id-shape",
+            "no-evidence"
+        ]
+    );
+    assert_eq!(
+        serde_json::to_value(directory.capabilities).unwrap(),
+        json!({
+            "fictional-model":{"inputTokenLimit":123,"supportsThinking":false,"generationMethods":["generateContent"]},
+            "no-methods":{"outputTokenLimit":321}
+        })
+    );
+    let wrong_envelope = json!({"data":[{"name":"models/fictional-model","inputTokenLimit":123}],
+        "models":[{"name":"models/fictional-model","inputTokenLimit":123}]});
+    assert!(
+        endpoint::list_pages(&profile, |_, _| Ok(wrong_envelope.clone()))
+            .unwrap()
+            .capabilities
+            .is_empty()
+    );
+    for (base, protocol) in [
+        ("https://generativelanguage.googleapis.com/v1", "gemini"),
+        (
+            "https://generativelanguage.googleapis.com:8443/v1beta",
+            "gemini",
+        ),
+        ("https://example.invalid/v1beta", "gemini"),
+        ("http://127.0.0.1:18081/v1", "gemini"),
+        ("https://generativelanguage.googleapis.com/v1beta", "chat"),
+    ] {
+        profile.base_url = base.into();
+        profile.protocol = protocol.into();
+        profile.preset = "gemini".into();
+        assert!(endpoint::list_pages(&profile, |_, _| Ok(valid.clone()))
+            .unwrap()
+            .capabilities
+            .is_empty());
+    }
+}
+
+#[test]
+fn gemini_explicit_non_generation_survives_duplicate_rows_and_pages() {
+    let mut profile = Profile {
+        kind: "api".into(),
+        protocol: "gemini".into(),
+        base_url: "https://generativelanguage.googleapis.com/v1beta".into(),
+        ..Default::default()
+    };
+    let declared =
+        json!({"name":"models/embed-only","supportedGenerationMethods":["embedContent"]});
+    let unknown = json!({"name":"models/embed-only"});
+    let selectable = json!({"name":"models/unknown-only"});
+    for (first, second) in [
+        (declared.clone(), unknown.clone()),
+        (unknown.clone(), declared.clone()),
+    ] {
+        let same = endpoint::list_pages(&profile, |_, _| {
+            Ok(json!({"models":[first.clone(),second.clone(),selectable.clone()]}))
+        })
+        .unwrap();
+        assert_eq!(same.models, vec!["unknown-only"]);
+        assert!(same.capabilities.is_empty());
+        let mut page = 0;
+        let split = endpoint::list_pages(&profile, |_, _| {
+            page += 1;
+            match page {
+                1 => Ok(json!({"models":[first.clone()],"nextPageToken":"next"})),
+                2 => Ok(json!({"models":[second.clone(),selectable.clone()]})),
+                _ => panic!("unexpected page"),
+            }
+        })
+        .unwrap();
+        assert_eq!(split.models, vec!["unknown-only"]);
+        assert!(split.capabilities.is_empty());
+        assert!(endpoint::list_pages(&profile, |_, _| Ok(
+            json!({"models":[first.clone(),second.clone()]})
+        ))
+        .is_err());
+    }
+    profile.base_url = "https://example.invalid/v1beta".into();
+    let legacy = endpoint::list_pages(&profile, |_, _| {
+        Ok(json!({"models":[declared.clone(),unknown.clone(),selectable.clone()]}))
+    })
+    .unwrap();
+    assert_eq!(legacy.models, vec!["embed-only", "unknown-only"]);
+    assert!(legacy.capabilities.is_empty());
+}
+
+#[test]
+fn gemini_catalog_evidence_follows_credential_scope_and_revision() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let config = json!({"kind":"api","name":"虚构目录","baseUrl":"https://generativelanguage.googleapis.com/v1beta",
+        "protocol":"gemini","preset":"gemini","keyMode":"session","key":"fictional-key","model":"manual",
+        "modelCapabilities":{"manual":{"supportsThinking":true}}});
+    let saved = call("connection.save", config.clone()).unwrap();
+    assert!(saved.get("modelCapabilities").is_none());
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let acquire = |p: &Profile| {
+        endpoint::list_pages(p, |_, _| {
+            Ok(json!({"models":[
+                {"name":"models/fictional-model","thinking":false,"outputTokenLimit":2048}
+            ]}))
+        })
+        .unwrap()
+    };
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    let old = profile.public(&ws.root);
+    let mut delayed = profile.clone();
+    let mut edit = config.clone();
+    edit.as_object_mut().unwrap().remove("key");
+    edit["id"] = old["id"].clone();
+    edit["revision"] = old["revision"].clone();
+    edit["name"] = json!("普通编辑");
+    let renamed = call("connection.save", edit.clone()).unwrap();
+    assert_eq!(renamed["modelCapabilities"], old["modelCapabilities"]);
+    assert_eq!(renamed["modelsReadAt"], old["modelsReadAt"]);
+    delayed.apply_directory(acquire(&delayed));
+    assert!(save_row(&c, &mut delayed).is_err());
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    let mut current_profile = current(&c, &renamed, false).unwrap();
+    let failed = endpoint::list_pages(&current_profile, |_, _| {
+        Ok(json!({"models":[
+            {"name":"models/fictional-model","thinking":false},
+            {"name":"models/fictional-model","thinking":true}
+        ]}))
+    });
+    assert!(failed.is_err());
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    let legacy_directory = endpoint::list_pages(&current_profile, |_, _| {
+        Ok(json!({"models":[
+            {"name":"models/fictional-model"}
+        ]}))
+    })
+    .unwrap();
+    current_profile.apply_directory(legacy_directory);
+    save_row(&c, &mut current_profile).unwrap();
+    assert!(current_profile
+        .public(&ws.root)
+        .get("modelCapabilities")
+        .is_none());
+    current_profile.apply_directory(acquire(&current_profile));
+    save_row(&c, &mut current_profile).unwrap();
+    edit["revision"] = json!(current_profile.revision);
+    edit["key"] = json!("fictional-rotated");
+    let rotated = call("connection.save", edit.clone()).unwrap();
+    assert!(rotated.get("modelCapabilities").is_none());
+    assert!(rotated.get("modelsReadAt").is_none());
+    let mut profile = current(&c, &rotated, false).unwrap();
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    edit["revision"] = json!(profile.revision);
+    edit["baseUrl"] = json!("https://example.invalid/v1beta");
+    edit["key"] = json!("fictional-new-scope");
+    let moved = call("connection.save", edit).unwrap();
+    assert!(moved.get("modelCapabilities").is_none());
+    assert!(moved.get("modelsReadAt").is_none());
+}
