@@ -36,6 +36,8 @@ struct Profile {
     nonce: String,
     model: String,
     models: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    models_read_at: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     model_lifecycle: BTreeMap<String, wire::ModelLifecycle>,
     status: String,
@@ -130,6 +132,9 @@ impl Profile {
         "harnessId":self.harness_id,"path":self.path,"detail":self.detail});
         if !self.model_lifecycle.is_empty() {
             public["modelLifecycle"] = json!(self.model_lifecycle);
+        }
+        if let Some(read_at) = &self.models_read_at {
+            public["modelsReadAt"] = json!(read_at);
         }
         public
     }
@@ -427,6 +432,7 @@ fn save(root: &Path, mut p: Value) -> Reply {
     if rotate {
         v.models.clear();
         v.model_lifecycle.clear();
+        v.models_read_at = None;
         if v.key_mode == "none" {
             v.nonce.clear()
         } else if new_key.is_some() {
@@ -544,6 +550,11 @@ pub(super) fn dispatch(
                 let directory = endpoint::list(&v, secret.as_ref().map(|k| k.as_str()))?;
                 updated.models = directory.models;
                 updated.model_lifecycle = directory.lifecycle;
+                // Time of the complete local acquisition, not provider freshness,
+                // account permission or a new trial. The existing CAS below
+                // publishes it together with the directory or not at all.
+                updated.models_read_at =
+                    Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
                 if updated.model.is_empty() {
                     if let Some(first) = updated.models.first() {
                         updated.model = first.clone();
