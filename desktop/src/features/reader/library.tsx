@@ -116,6 +116,9 @@ export default function Library({
   const navRef = useRef<HTMLElement>(null)
   const deepRef = useRef(false)
   const scanSequence = useRef(0)
+  const [confirmedScan, setConfirmedScan] = useState<number | null>(null)
+  const scanFresh = scan !== null && confirmedScan === scanSequence.current
+  const selectionAvailable = () => scanFresh && confirmedScan === scanSequence.current && !loading
   const matterRef = useRef(matter.id)
   matterRef.current = matter.id
   const [deep, setDeep] = useState(false)
@@ -162,7 +165,7 @@ export default function Library({
   const [hidden, setHidden] = useState(false)
   const scanNow = useCallback(async () => {
     const seq = ++scanSequence.current
-    setSelected([])
+    setConfirmedScan(null)
     setLoading(true)
     setError('')
     try {
@@ -170,7 +173,11 @@ export default function Library({
         id: matter.id,
         ...(deepRef.current ? { deep: true } : {}),
       })
-      if (seq === scanSequence.current) setScan(result)
+      if (seq === scanSequence.current) {
+        setScan(result)
+        setSelected([])
+        setConfirmedScan(seq)
+      }
     } catch (e) {
       if (seq === scanSequence.current) setError(t('扫描案卷失败：{error}', { error: message(e) }))
     } finally {
@@ -187,6 +194,7 @@ export default function Library({
     deepRef.current = false
     setDeep(false)
     setScan(null)
+    setConfirmedScan(null)
     setFilter(blank())
     setMode('all')
     setSelected([])
@@ -205,6 +213,7 @@ export default function Library({
         deepRef.current = false
         setDeep(false)
         scanSequence.current++
+        setConfirmedScan(null)
         setLoading(false)
       } else {
         void scanNow()
@@ -496,10 +505,14 @@ export default function Library({
     }
   }
   const batchAdd = async (kind: 'tags' | 'groups') => {
+    if (!selectionAvailable()) return
     const seq = scanSequence.current
     const epoch = selectionEpoch.current
     const valid = () =>
-      seq === scanSequence.current && epoch === selectionEpoch.current && matterRef.current === matter.id
+      confirmedScan === seq &&
+      seq === scanSequence.current &&
+      epoch === selectionEpoch.current &&
+      matterRef.current === matter.id
     if (selectedItems.some((x) => drafts.has(x.path))) {
       setError(t('所选材料尚有未保存标注，请先保存或放弃修改。'))
       return
@@ -530,9 +543,11 @@ export default function Library({
     )
   }
   const makePlan = async () => {
+    if (!selectionAvailable()) return
     const seq = scanSequence.current
     const epoch = selectionEpoch.current
     const valid = () =>
+      confirmedScan === seq &&
       seq === scanSequence.current &&
       epoch === selectionEpoch.current &&
       matterRef.current === matter.id &&
@@ -1003,8 +1018,10 @@ export default function Library({
               <button
                 className="sr-select-batch"
                 title={t('按当前排列选择前 500 份可标注材料')}
-                disabled={!selectReady.length || !matter.writable || loading}
-                onClick={() => setSelected(selected.length ? [] : selectReady.map((x) => x.path))}
+                disabled={!selectReady.length || !matter.writable || loading || !scanFresh}
+                onClick={() => {
+                  if (selectionAvailable()) setSelected(selected.length ? [] : selectReady.map((x) => x.path))
+                }}
               >
                 {selected.length
                   ? t('取消全选')
@@ -1098,6 +1115,11 @@ export default function Library({
             </div>
           )}
           {loading && !scan && <p className="sr-empty">{t('正在扫描案卷…')}</p>}
+          {scan && !scanFresh && (
+            <p className="sr-note" role="status">
+              {t('显示上次扫描的目录，成功重新扫描后才能选择材料和批量操作。')}
+            </p>
+          )}
           {scan && (scan.skipped > 0 || scan.truncated) && (
             <p className="sr-note">
               {t('扫描不完整：跳过 {n} 项', { n: scan.skipped })}
@@ -1193,11 +1215,13 @@ export default function Library({
                       x.state !== 'ok' ||
                       applying ||
                       loading ||
+                      !scanFresh ||
                       (!selected.includes(x.path) && selected.length >= selectionLimit)
                     }
                     aria-label={t('选择 {name}', { name: x.path })}
                     checked={selected.includes(x.path)}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      if (!selectionAvailable()) return
                       setSelected((v) =>
                         e.target.checked
                           ? v.length < selectionLimit
@@ -1205,7 +1229,7 @@ export default function Library({
                             : v
                           : v.filter((p) => p !== x.path),
                       )
-                    }
+                    }}
                   />
                   <button
                     className="sr-file-open"
@@ -1333,19 +1357,19 @@ export default function Library({
             <FolderPlus size={15} /> {t('新建目录')}
           </button>
           <button
-            disabled={!selected.length || !matter.writable || applying || loading}
+            disabled={!selected.length || !matter.writable || applying || loading || !scanFresh}
             onClick={() => batchAdd('tags')}
           >
             {t('加标签')}
           </button>
           <button
-            disabled={!selected.length || !matter.writable || applying || loading}
+            disabled={!selected.length || !matter.writable || applying || loading || !scanFresh}
             onClick={() => batchAdd('groups')}
           >
             {t('加分组')}
           </button>
           <button
-            disabled={!selected.length || !matter.writable || applying || loading}
+            disabled={!selected.length || !matter.writable || applying || loading || !scanFresh}
             onClick={() => void makePlan()}
           >
             {t('移动 / 改名')}

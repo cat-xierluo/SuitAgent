@@ -6,9 +6,13 @@ import { pathToFileURL } from 'node:url'
 const requireDependency = createRequire(import.meta.url)
 const dependency = (name) => {
   try {
-    return requireDependency(process.env.FILE_SELECTION_MODULES ? resolve(process.env.FILE_SELECTION_MODULES, name) : name)
+    return requireDependency(
+      process.env.FILE_SELECTION_MODULES ? resolve(process.env.FILE_SELECTION_MODULES, name) : name,
+    )
   } catch (cause) {
-    throw new Error(`Cannot load ${name} from the selected dependencies; check FILE_SELECTION_MODULES.`, { cause })
+    throw new Error(`Cannot load ${name} from the selected dependencies; check FILE_SELECTION_MODULES.`, {
+      cause,
+    })
   }
 }
 let parseHTML
@@ -106,7 +110,8 @@ const execute = async (op, p) => {
       ? [{ path: item.path, version: item.version, page: null, quote: '', matchType: 'name' }]
       : []
     result = { hits, total: hits.length, skipped: 0, truncated: false }
-  } else if (op === 'file.plan') result = { canApply: true, items: p.items.map((x) => ({ ...x, problem: '' })) }
+  } else if (op === 'file.plan')
+    result = { canApply: true, items: p.items.map((x) => ({ ...x, problem: '' })) }
   else if (op === 'file.relocate')
     result = { items: p.items.map((x) => ({ ...x, problem: '', moved: true })) }
   else if (op === 'library.annotate') result = { updated: p.items.length }
@@ -590,7 +595,10 @@ for (const reply of ['release', 'reject']) {
     await submit(searchForm())
     assert.deepEqual(
       calls.filter(([op]) => op === 'file.search').map(([, request]) => [request.id, request.query]),
-      [['A', '同名'], ['A', '新扫描']],
+      [
+        ['A', '同名'],
+        ['A', '新扫描'],
+      ],
     )
     await release(newSearch)
     const hit = tab().querySelector('.sr-hit')
@@ -618,6 +626,70 @@ for (const reply of ['release', 'reject']) {
     ])
   })
 }
+const staleNotice = () => tab().textContent.includes('显示上次扫描的目录')
+const assertFrozen = () => {
+  assert.equal(batch().disabled, true)
+  assert.equal(checkbox(first).disabled, true)
+  assert.equal(checkbox(second).disabled, true)
+  for (const title of ['加标签', '加分组', '移动 / 改名']) assert.equal(btn(title).disabled, true)
+}
+await scenario('failed refresh freezes retained selection until successful rescan', async () => {
+  await choose(first)
+  const failed = pause('library.scan')
+  await scan()
+  assertFrozen()
+  await act(async () => failed.reject())
+  assert.match(tab().textContent, /扫描案卷失败/)
+  assertFrozen()
+  assert.equal(staleNotice(), true)
+  assert.equal(selected(), '已选 1 份')
+  assert.equal(checkbox(first).checked, true)
+  await click(batch())
+  await click(checkbox(second))
+  for (const title of ['加标签', '加分组', '移动 / 改名']) await click(btn(title))
+  assert.equal(selected(), '已选 1 份')
+  assert.deepEqual(writeCalls(), [])
+  assert.equal(modal(), undefined)
+  const retry = pause('library.scan')
+  await scan()
+  assertFrozen()
+  await release(retry)
+  assert.equal(staleNotice(), false)
+  assert.equal(selected(), '')
+  assert.equal(checkbox(first).disabled, false)
+  assert.equal(batch().disabled, false)
+  await choose(first)
+  await tag()
+  assert.deepEqual(writeCalls(), [['library.annotate', { id: 'A', items: [pick(first)] }]])
+})
+await scenario('late successful old scan cannot thaw current failed scan', async () => {
+  const old = pause('library.scan')
+  await scan()
+  const newest = pause('library.scan')
+  await scan()
+  await act(async () => newest.reject())
+  await release(old)
+  assertFrozen()
+  assert.equal(staleNotice(), true)
+  assert.deepEqual(writeCalls(), [])
+  await scan()
+  assert.equal(checkbox(first).disabled, false)
+  assert.equal(staleNotice(), false)
+})
+await scenario('late failed old scan cannot freeze newer successful scan or other case', async () => {
+  const old = pause('library.scan')
+  await scan()
+  await scan()
+  assert.equal(checkbox(first).disabled, false)
+  await act(async () => old.reject())
+  assert.equal(checkbox(first).disabled, false)
+  assert.equal(staleNotice(), false)
+  await render('B')
+  await choose(other)
+  assert.equal(selected(), '已选 1 份')
+  assert.equal(staleNotice(), false)
+  assert.deepEqual(writeCalls(), [])
+})
 await act(async () => root.unmount())
 console.log('Scenario failures:', failures)
 process.exitCode = failures ? 1 : 0

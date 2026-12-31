@@ -228,6 +228,10 @@
   "无法预览移动：{error}": ["Could not preview move: {error}", "移動をプレビューできません：{error}"],
   "星标": ["Starred", "スター付き"],
   "星标材料": ["Starred materials", "スター付き資料"],
+  "显示上次扫描的目录，成功重新扫描后才能选择材料和批量操作。": [
+    "Showing the previous scan. Scan successfully again before selecting files or performing batch actions.",
+    "前回のスキャン結果を表示しています。資料の選択と一括操作には再スキャンの成功が必要です。"
+  ],
   "显示资料栏": ["Show materials pane", "資料ペインを表示"],
   "暂不支持预览此格式。": [
     "Preview is unavailable for this format.",
