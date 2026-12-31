@@ -1091,3 +1091,42 @@ test('compatible local model directory does not claim standard Kimi capability d
   assert.equal(typeof read.modelsReadAt, 'string')
   assert.deepEqual((await call('connection.list')).profiles[0], read)
 })
+
+test('compatible local Gemini directory does not claim standard Google model declarations', async (t) => {
+  const { call } = client(t)
+  const remote = await server(t, 'gemini')
+  const profile = await call('connection.save', {
+    kind: 'api',
+    name: 'Synthetic compatible directory',
+    baseUrl: remote.baseUrl,
+    protocol: 'gemini',
+    preset: 'gemini',
+    keyMode: 'none',
+    model: 'manual-model',
+    modelCapabilities: { 'manual-model': { supportsThinking: true } },
+  })
+  assert.equal(Object.hasOwn(profile, 'modelCapabilities'), false)
+  remote.setDirectoryReply(() => ({
+    body: {
+      models: [
+        {
+          name: 'models/fictional-model',
+          inputTokenLimit: 64000,
+          outputTokenLimit: 2048,
+          thinking: false,
+          supportedGenerationMethods: ['generateContent'],
+        },
+        {
+          name: 'models/embed-only',
+          supportedGenerationMethods: ['embedContent'],
+        },
+      ],
+    },
+  }))
+  const listed = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(listed.models, ['fictional-model'])
+  assert.equal(listed.model, 'manual-model')
+  assert.equal(Object.hasOwn(listed, 'modelCapabilities'), false)
+  assert.equal(typeof listed.modelsReadAt, 'string')
+  assert.deepEqual((await call('connection.list')).profiles[0], listed)
+})
