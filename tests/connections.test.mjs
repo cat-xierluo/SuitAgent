@@ -417,6 +417,79 @@ for (const protocol of ['chat', 'responses']) {
   })
 }
 
+test('不能确认完整的兼容目录只能读一次并保留配置', async (t) => {
+  const cases = [
+    ['meta.next/more', () => ({ meta: { more: true, next: 'page-two' } })],
+    ['next_token', () => ({ next_token: 'page-two' })],
+    ['nextToken', () => ({ nextToken: 'page-two' })],
+    ['links.next', (baseUrl) => ({ links: { next: `${baseUrl}/other-models` } })],
+    ['pagination', () => ({ pagination: { has_more: true, next_cursor: 'page-two' } })],
+    ['total', () => ({ total: 2 })],
+    ['truncated', () => ({ truncated: true })],
+    ['nextLink', (baseUrl) => ({ nextLink: `${baseUrl}/elsewhere` })],
+    ['unknown pagination declaration', () => ({ pagination: { page: 1, pages: 2 } })],
+    ['empty pagination declaration', () => ({ pagination: {} })],
+    ['null pagination declaration', () => ({ pagination: null })],
+    ['invalid pagination declaration', () => ({ pagination: 'page-two' })],
+    ['invalid flag', () => ({ meta: { more: 'false' } })],
+    ['invalid cursor', () => ({ nextToken: false })],
+    ['invalid total', () => ({ total: '1' })],
+  ]
+  for (const [label, fields] of cases) {
+    await t.test(label, async (t) => {
+      const { call, fixture, profile, settings } = await setup(t, 'chat', ['old-model', 'older-model'])
+      const previous = await call('connection.models', { ...profileBind(profile), confirm: true })
+      fixture.setDirectoryReply(() => ({
+        body: { data: [{ id: 'partial-model' }], ...fields(fixture.baseUrl) },
+      }))
+      const error = await call(
+        'connection.models',
+        { ...profileBind(previous), confirm: true },
+        { fail: true },
+      )
+      assert.match(error, /无法确认完整模型目录。旧目录已保留/)
+      const current = await call('connection.list')
+      assert.deepEqual(
+        current.profiles.find((p) => p.id === previous.id),
+        previous,
+      )
+      const updated = await call('connection.save', {
+        ...settings,
+        ...profileBind(previous),
+        model: 'manual-model',
+      })
+      assert.equal(updated.model, 'manual-model')
+      assert.deepEqual(updated.models, previous.models)
+      assert.equal(updated.revision, previous.revision + 1)
+      assert.deepEqual(fixture.requests, [
+        { method: 'GET', url: '/v1/models', body: null },
+        { method: 'GET', url: '/v1/models', body: null },
+      ])
+    })
+  }
+})
+
+test('明确的单页目录接受终结值、原始条目计数和无关元数据', async (t) => {
+  const { call, fixture, profile } = await setup(t, 'responses')
+  fixture.setDirectoryReply(() => ({
+    body: {
+      data: [{ id: 'demo-model', nextToken: 'metadata' }, { id: 'demo-model' }],
+      has_more: false,
+      last_id: null,
+      nextToken: '',
+      links: { self: '/v1/models', next: null },
+      pagination: { has_more: false, next_cursor: null },
+      total: 2,
+      truncated: false,
+      meta: { more: false, trace: { next: 'unrelated' } },
+    },
+  }))
+  const updated = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(updated.models, ['demo-model'])
+  assert.equal(updated.revision, profile.revision + 1)
+  assert.deepEqual(fixture.requests, [{ method: 'GET', url: '/v1/models', body: null }])
+})
+
 test('模型目录分页异常保留上次完整目录且不追加不明网络请求', async (t) => {
   const { call, fixture, profile } = await setup(t, 'chat', ['old-model'])
   const previous = await call('connection.models', { ...profileBind(profile), confirm: true })
@@ -426,6 +499,8 @@ test('模型目录分页异常保留上次完整目录且不追加不明网络�
     ['empty-cursor', () => ({ body: { ...firstPage, last_id: '' } }), 1],
     ['numeric-cursor', () => ({ body: { ...firstPage, last_id: 12 } }), 1],
     ['wrong-type', () => ({ body: { ...firstPage, has_more: 'true' } }), 1],
+    ['null-state', () => ({ body: { data: firstPage.data, has_more: null } }), 1],
+    ['invalid-terminal-cursor', () => ({ body: { ...firstPage, has_more: false, last_id: 12 } }), 1],
     ['wrong-id', () => ({ body: { ...firstPage, last_id: 'different' } }), 1],
     ['missing-state', () => ({ body: { data: firstPage.data, last_id: 'new-model' } }), 1],
     ['unknown-pagination', () => ({ body: { data: firstPage.data, nextPageToken: 'other' } }), 1],
@@ -436,6 +511,22 @@ test('模型目录分页异常保留上次完整目录且不追加不明网络�
       'later-page-unknown-state',
       (url) =>
         url.searchParams.has('after') ? { body: { data: [{ id: 'last-model' }] } } : { body: firstPage },
+      2,
+    ],
+    [
+      'later-page-null-state',
+      (url) =>
+        url.searchParams.has('after')
+          ? { body: { data: [{ id: 'last-model' }], has_more: null } }
+          : { body: firstPage },
+      2,
+    ],
+    [
+      'later-page-conflicting-end',
+      (url) =>
+        url.searchParams.has('after')
+          ? { body: { data: [{ id: 'last-model' }], has_more: false, meta: { next: 'third-page' } } }
+          : { body: firstPage },
       2,
     ],
     [
@@ -468,6 +559,14 @@ test('模型目录分页异常保留上次完整目录且不追加不明网络�
           : { body: firstPage },
       2,
     ],
+    [
+      'response-size-limit',
+      (url) =>
+        url.searchParams.has('after')
+          ? { body: { data: firstPage.data, has_more: false, padding: 'x'.repeat(2 * 1024 * 1024) } }
+          : { body: firstPage },
+      2,
+    ],
   ]
   for (const [label, reply, count] of cases) {
     fixture.setDirectoryReply(reply)
@@ -477,6 +576,10 @@ test('模型目录分页异常保留上次完整目录且不追加不明网络�
       label,
     )
     assert.equal(fixture.requests.length - before, count, label)
+    assert.ok(
+      fixture.requests.slice(before).every((request) => request.method === 'GET'),
+      label,
+    )
     const current = await call('connection.list')
     assert.deepEqual(
       current.profiles.find((p) => p.id === previous.id),

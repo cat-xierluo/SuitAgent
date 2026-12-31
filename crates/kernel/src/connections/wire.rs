@@ -36,39 +36,66 @@ fn token(v: &Value) -> Result<String, String> {
         .ok_or_else(|| "Invalid pagination token".into())
 }
 
-// OpenAI's current list contract uses has_more + last_id and the `after`
-// request parameter. Other OpenAI-compatible pagination conventions are not
-// inferred: returning only their first page would replace a good stored list.
+fn empty_cursor(value: &Value) -> bool {
+    value.is_null() || value.as_str() == Some("")
+}
+
+// Only known pagination fields carry meaning; inspect them at list level and
+// in known metadata containers. An explicit pagination object must have
+// understandable fields throughout. Counts refer to the unfiltered page.
+fn terminal_pagination_value(key: &str, value: &Value, item_count: usize) -> Option<bool> {
+    match key {
+        "has_more" | "hasMore" | "more" | "has_next" | "hasNextPage" | "truncated" => {
+            Some(value.as_bool() == Some(false))
+        }
+        "next" | "next_page" | "nextPage" | "nextPageToken" | "next_page_token" | "next_token"
+        | "nextToken" | "next_cursor" | "nextCursor" | "next_url" | "nextUrl" | "nextLink"
+        | "continuation_token" | "continuationToken" => Some(empty_cursor(value)),
+        "total" => Some(value.as_u64() == Some(item_count as u64)),
+        _ => None,
+    }
+}
+
+fn unsupported_openai_pagination(body: &Value, item_count: usize) -> bool {
+    let unresolved =
+        |key: &str, value: &Value| terminal_pagination_value(key, value, item_count) == Some(false);
+    body.as_object().is_some_and(|fields| {
+        fields
+            .iter()
+            .any(|(key, value)| key != "has_more" && unresolved(key, value))
+    }) || body
+        .get("meta")
+        .and_then(Value::as_object)
+        .is_some_and(|fields| fields.iter().any(|(key, value)| unresolved(key, value)))
+        || body
+            .pointer("/links/next")
+            .is_some_and(|value| !empty_cursor(value))
+        || body.get("pagination").is_some_and(|value| {
+            !value.as_object().is_some_and(|fields| {
+                !fields.is_empty()
+                    && fields.iter().all(|(key, value)| {
+                        terminal_pagination_value(key, value, item_count) == Some(true)
+                    })
+            })
+        })
+}
+
+// OpenAI's list contract uses has_more + last_id and the `after` parameter.
 // https://developers.openai.com/api/reference/resources/models/methods/list
-fn openai_next(body: &Value) -> Result<Option<String>, String> {
-    let explicit_continuation = [
-        "next",
-        "next_page",
-        "nextPage",
-        "nextPageToken",
-        "next_page_token",
-        "next_cursor",
-        "nextCursor",
-        "next_url",
-        "nextUrl",
-        "continuation_token",
-        "continuationToken",
-        "hasMore",
-        "has_next",
-        "hasNextPage",
-    ];
-    let present = |v: &Value| !v.is_null() && v != false && v.as_str() != Some("");
-    if explicit_continuation
-        .iter()
-        .any(|key| body.get(key).is_some_and(present))
-    {
+fn openai_next(body: &Value, item_count: usize) -> Result<Option<String>, String> {
+    if unsupported_openai_pagination(body, item_count) {
         return Err("Unsupported pagination state".into());
     }
+    let cursor = body
+        .get("last_id")
+        .filter(|value| !empty_cursor(value))
+        .map(token)
+        .transpose()?;
     match body.get("has_more") {
-        None if body.get("last_id").is_some_and(present) => Err("Missing pagination state".into()),
+        None if cursor.is_some() => Err("Missing pagination state".into()),
         None | Some(Value::Bool(false)) => Ok(None),
         Some(Value::Bool(true)) => {
-            let cursor = token(body.get("last_id").ok_or("Missing pagination token")?)?;
+            let cursor = cursor.ok_or("Missing pagination token")?;
             // The documented cursor must denote the last record of this page,
             // independently of model filtering/deduplication below.
             let last = body
@@ -146,7 +173,7 @@ pub(super) fn decode_models(
             Some(v) => Some(token(v)?),
         }
     } else {
-        openai_next(body)?
+        openai_next(body, items.len())?
     };
     Ok((models, next))
 }
