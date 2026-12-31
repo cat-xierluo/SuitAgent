@@ -184,7 +184,7 @@ suitagent --demo project.patch '{"id":"替换成专项ID","revision":1,"rowId":"
 | 其他操作 | 输入与回读 |
 | --- | --- |
 | `project.save` | 在 `project.get` 的完整结果顶层加新的 `requestId`。保留原 `revision, updatedAt`、已有行列 ID 和已保存字段类型。失败后查最新版，禁止盲目覆盖 |
-| `project.preview` | 将简单 XLSX 编码为 `base64`，走标准输入。先取 `sheets`，再加 `sheet` 取表头、行值与行号。预览不写清册，字段映射与确认后再保存 |
+| `project.preview` | 将简单 XLSX 编码为 `base64`，走标准输入。先取 `sheets`，再加 `sheet` 取表头、行值与行号。仅表头和数据均为空字符串的末端列不纳入预览；保留内部空列、实际值与行号，有实际值超过原表头仍报错。预览不写清册，字段映射与确认后再保存 |
 | `project.export` | 提供已保存专项的 `id, revision, rowIds, path`，目标为尚不存在的本机绝对 XLSX 路径。按行 ID 选取，仅写编号、标题和可见字段。回读行数并核对内容 |
 
 ## 文件整理

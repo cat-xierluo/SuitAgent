@@ -509,13 +509,33 @@ pub(crate) fn read_xlsx(bytes: &[u8], sheet: Option<&str>) -> Result<Value, Stri
     if rows.len() < 2 {
         return Err("请提供表头和至少一行数据。".into());
     }
-    let headers = rows.remove(0);
+    let mut headers = rows.remove(0);
     lines.remove(0);
+    // A workbook may explicitly store empty cells just to carry formatting.
+    // Keep the original header width as the admission boundary for real values;
+    // ignore only trailing empty strings, never internal gaps or whitespace.
+    let header_width = headers.len();
+    let used_width = |cells: &[String]| {
+        cells
+            .iter()
+            .rposition(|value| !value.is_empty())
+            .map_or(0, |i| i + 1)
+    };
+    let mut width = used_width(&headers);
     for (row, line) in rows.iter_mut().zip(&lines) {
-        if row.len() > headers.len() {
+        let used = used_width(row);
+        if used > header_width {
             return Err(format!("第 {line} 行超过表头列数，请检查工作表。"));
         }
-        row.resize(headers.len(), String::new());
+        row.truncate(used);
+        width = width.max(used);
+    }
+    // Preserve unnamed columns that contain real data and named columns even
+    // if all data rows are empty there. Only globally empty trailing columns
+    // disappear from the rectangular preview.
+    headers.truncate(width);
+    for row in &mut rows {
+        row.resize(width, String::new());
     }
     let result =
         json!({"sheets": visible, "table": {"headers": headers, "rows": rows, "lines": lines}});
@@ -569,6 +589,21 @@ mod tests {
         );
         assert!(read_xlsx(&data, Some("隐藏")).is_err());
     }
+    #[test]
+    fn trailing_empty_cells_do_not_widen_simple_tables() {
+        let padding = TABLE
+            .replace("<v>1</v></c></row>", "<v>1</v></c><c r=\"D1\"/></row>")
+            .replace("</is></c></row>", "</is></c><c r=\"D3\"/></row>")
+            .replace("<v>42</v></c></row>", "<v>42</v></c><c r=\"D5\"/></row>");
+        let result = read_xlsx(&fixture(BOOK, REL, &padding, &[]), Some("案件 & 一")).unwrap();
+        assert_eq!(result["table"]["headers"], json!(["编号", "标题"]));
+        assert_eq!(
+            result["table"]["rows"],
+            json!([["0017", "示例 & 一"], ["", "42"]])
+        );
+        assert_eq!(result["table"]["lines"], json!([3, 5]));
+    }
+
     #[test]
     fn xlsx_text_keeps_literal_escapes_and_utf16() {
         let table = TABLE.replace("示例 &amp; &#x4e00;", "_x005F_x0041_ &amp; _xD83D__xDCC2_");
