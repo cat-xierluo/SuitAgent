@@ -195,6 +195,90 @@ pub(super) fn directory_lifecycle(
     Ok(lifecycle)
 }
 
+// Directory declarations, not runtime capabilities or account entitlements.
+// https://platform.kimi.com/docs/api/list-models
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ModelCapabilities {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    context_window: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    supports_image_input: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    supports_video_input: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    supports_reasoning: Option<bool>,
+}
+
+fn optional_field<T>(
+    item: &Value,
+    key: &str,
+    decode: impl FnOnce(&Value) -> Option<T>,
+) -> Result<Option<T>, String> {
+    match item.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => decode(value)
+            .map(Some)
+            .ok_or("Invalid model capability".into()),
+    }
+}
+
+fn merge_declaration<T: Copy + Eq>(stored: &mut Option<T>, value: Option<T>) -> Result<(), String> {
+    if let Some(next) = value {
+        if stored.is_some_and(|old| old != next) {
+            return Err("Conflicting model capability".into());
+        }
+        *stored = Some(next);
+    }
+    Ok(())
+}
+
+pub(super) fn merge_kimi_capabilities(
+    directory: &mut BTreeMap<String, ModelCapabilities>,
+    body: &Value,
+) -> Result<(), String> {
+    // Do not interpret legacy or generic compatible shapes as provider evidence.
+    if body["object"] != "list" {
+        return Ok(());
+    }
+    let Some(items) = body.get("data").and_then(Value::as_array) else {
+        return Ok(());
+    };
+    for item in items {
+        if item["object"] != "model" {
+            continue;
+        }
+        let Some(id) = directory_model_id("chat", item) else {
+            continue;
+        };
+        if item["id"].as_str() != Some(id) {
+            continue;
+        }
+        // Keep positive integers representable without rounding by JSON consumers.
+        let context_window = optional_field(item, "context_length", |value| {
+            value
+                .as_u64()
+                .filter(|n| *n > 0 && *n <= 9_007_199_254_740_991)
+        })?;
+        let supports_image_input = optional_field(item, "supports_image_in", Value::as_bool)?;
+        let supports_video_input = optional_field(item, "supports_video_in", Value::as_bool)?;
+        let supports_reasoning = optional_field(item, "supports_reasoning", Value::as_bool)?;
+        if context_window.is_none()
+            && supports_image_input.is_none()
+            && supports_video_input.is_none()
+            && supports_reasoning.is_none()
+        {
+            continue;
+        }
+        let declared = directory.entry(id.to_owned()).or_default();
+        merge_declaration(&mut declared.context_window, context_window)?;
+        merge_declaration(&mut declared.supports_image_input, supports_image_input)?;
+        merge_declaration(&mut declared.supports_video_input, supports_video_input)?;
+        merge_declaration(&mut declared.supports_reasoning, supports_reasoning)?;
+    }
+    Ok(())
+}
+
 pub(super) fn decode_models(
     protocol: &str,
     body: &Value,

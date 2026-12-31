@@ -55,6 +55,16 @@ OpenAI Chat Completions 和 Responses 兼容入口支持传统单页列表，以
 
 普通保存、手填或选择型号、试答不会更新此时间；分页失败、普通空列表或连接修订冲突保留上次目录与时间。地址、协议、预设、凭据方式变动或新密钥使目录失效时一起清空；旧资料或尚未完整读取时省略字段（时间未知）。不因时间触发自动请求。
 
+## Kimi 中国站普通 API 模型目录声明（CLI / SDK）
+
+精确基础地址 `https://api.moonshot.cn/v1`、Chat Completions 协议的普通 API 连接，可返回可选 `modelCapabilities`。这是同一连接使用现有完整目录读取取得的厂商声明，按模型 ID 返回：
+- `contextWindow`：声明的正整数上下文 token 上限。
+- `supportsImageInput`、`supportsVideoInput`、`supportsReasoning`：明确提供的真/假值；缺失表示未知，不等于不支持。
+
+仅识别[官方目录](https://platform.kimi.com/docs/api/list-models)的标准列表及模型对象；不由模型 ID、国际站普通 API、通用兼容网关、Kimi Code 或套餐推断。中国站与国际站的凭据不互通，不能因声明未知而切换地址或密钥。无已知声明时省略字段，非法或矛盾声明拒绝更新并保留旧目录。与 `modelsReadAt` 和目录同次保存、同次修订，换连接身份或新密钥时一并清空；普通编辑和试答不改变历史声明。旧连接仍可读取。
+
+此信息是上次目录声明，并不证明当前联通、账号/套餐授权、价格、SuitAgent 自身支持对应输入，或任何实际推理能力。不增加新请求，不自动选模型、切换协议或访问其他平台。
+
 ## API 地址与套餐提示（CLI / SDK）
 
 `connection.inspect` 仍仅在本地识别地址，不联网、不保存连接。已核对的精确规范化地址和协议可返回可选 `providerGuidance`：
