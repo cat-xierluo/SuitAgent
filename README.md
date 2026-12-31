@@ -132,6 +132,10 @@ npm run test:native
 
 请把真实案卷、工作区、凭证和日志放在代码仓库之外。模型输出和关键期限应由经办人独立复核。应用关闭后改动的日程需要重新打开核对。
 
+## 贡献 / Contributing
+
+请阅读[贡献指南](CONTRIBUTING.md)和[贡献者许可协议（CLA）](CLA.md)。 / See the [contribution guide](CONTRIBUTING.md) and [Contributor License Agreement (CLA)](CLA.md).
+
 ## 授权与版本 / Licensing and versions
 
 Copyright © 2026 cat-xierluo · [个人使用许可证 / Personal Use License](LICENSE) · v1.1 · [中英文全文 / Full terms in Chinese and English](LICENSE)
