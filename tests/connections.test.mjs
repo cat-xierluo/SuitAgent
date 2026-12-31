@@ -908,3 +908,151 @@ test('上次答复不明，重新预览并再次明确确认才允许发送', as
   assert.equal(fixture.requests.length, 2)
   assert.equal(ledger(), before)
 })
+
+test(
+  'model directory read time is recorded only for complete acquisition and survives reopen',
+  { timeout: 60000 },
+  async (t) => {
+    const { call, fixture, settings, profile } = await setup(t, 'anthropic')
+    assert(!Object.hasOwn(profile, 'modelsReadAt'))
+    const manual = await call('connection.select', { ...profileBind(profile), model: 'manual-model' })
+    assert(!Object.hasOwn(manual, 'modelsReadAt'))
+    fixture.setDirectoryReply((url) => ({
+      body: url.searchParams.has('after_id')
+        ? { data: [{ id: 'next-model', lifecycle: 'active' }], has_more: false }
+        : { data: [{ id: 'first-model', lifecycle: 'active' }], has_more: true, last_id: 'first-model' },
+    }))
+    const before = Date.now()
+    const listed = await call('connection.models', {
+      ...profileBind(manual),
+      confirm: true,
+      modelsReadAt: '2000-01-01T00:00:00.000Z',
+    })
+    const after = Date.now()
+    assert.match(listed.modelsReadAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    assert(Date.parse(listed.modelsReadAt) >= before && Date.parse(listed.modelsReadAt) <= after)
+    assert.deepEqual(listed.models, ['first-model', 'next-model'])
+    assert.equal(listed.verifiedAt, null)
+    assert.equal(listed.model, manual.model)
+    // Each CLI call is a fresh process; the exact receipt survives reopening the profile store.
+    assert.deepEqual(
+      (await call('connection.list')).profiles.find((p) => p.id === listed.id),
+      listed,
+    )
+    fixture.setDirectoryReply((url) =>
+      url.searchParams.has('after_id')
+        ? { status: 500, body: {} }
+        : { body: { data: [{ id: 'partial-model' }], has_more: true, last_id: 'partial-model' } },
+    )
+    await call('connection.models', { ...profileBind(listed), confirm: true }, { fail: true })
+    assert.deepEqual(
+      (await call('connection.list')).profiles.find((p) => p.id === listed.id),
+      listed,
+    )
+    fixture.setDirectoryReply(() => ({ body: { data: [], has_more: false } }))
+    await call('connection.models', { ...profileBind(listed), confirm: true }, { fail: true })
+    assert.deepEqual(
+      (await call('connection.list')).profiles.find((p) => p.id === listed.id),
+      listed,
+    )
+    const tested = await call('connection.test', { ...profileBind(listed), confirm: true })
+    assert(tested.verifiedAt)
+    assert.equal(tested.modelsReadAt, listed.modelsReadAt)
+    const renamed = await call('connection.save', {
+      ...settings,
+      ...profileBind(tested),
+      name: 'Fictional rename',
+      model: tested.model,
+      modelsReadAt: '2000-01-01T00:00:00.000Z',
+    })
+    assert.equal(renamed.modelsReadAt, tested.modelsReadAt)
+    const selected = await call('connection.select', { ...profileBind(renamed), model: 'next-model' })
+    assert.equal(selected.modelsReadAt, listed.modelsReadAt)
+    assert.equal(selected.verifiedAt, null)
+    // Complete all-retired directory is not an ordinary empty or failed response.
+    fixture.setDirectoryReply(() => ({
+      body: { data: [{ id: 'next-model', lifecycle: 'retired' }], has_more: false },
+    }))
+    const restart = Date.now()
+    const retired = await call('connection.models', { ...profileBind(selected), confirm: true })
+    assert.deepEqual(retired.models, [])
+    assert.deepEqual(retired.modelLifecycle, { 'next-model': 'retired' })
+    assert.equal(retired.model, selected.model)
+    assert(Date.parse(retired.modelsReadAt) >= restart && Date.parse(retired.modelsReadAt) <= Date.now())
+    assert.deepEqual(
+      (await call('connection.list')).profiles.find((p) => p.id === retired.id),
+      retired,
+    )
+    const moved = await call('connection.save', {
+      ...settings,
+      ...profileBind(retired),
+      baseUrl: fixture.baseUrl.replace('/v1', '/v2'),
+      model: retired.model,
+      modelsReadAt: retired.modelsReadAt,
+    })
+    assert(!Object.hasOwn(moved, 'modelsReadAt'))
+    assert.deepEqual(moved.models, [])
+    assert(!Object.hasOwn(moved, 'modelLifecycle'))
+  },
+)
+
+test(
+  'model directory read time does not publish after another client changes revision',
+  { timeout: 60000 },
+  async (t) => {
+    const { call } = client(t)
+    let held = false,
+      release,
+      entered
+    const pending = new Promise((r) => {
+      entered = r
+    })
+    const server = createServer(async (req, res) => {
+      assert.equal(req.method, 'GET')
+      if (held)
+        await new Promise((r) => {
+          release = r
+          entered()
+        })
+      res
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ data: [{ id: 'fictional-model' }], has_more: false }))
+    })
+    await new Promise((r) => server.listen(0, '127.0.0.1', r))
+    t.after(() => {
+      release?.()
+      return new Promise((r) => server.close(r))
+    })
+    const settings = {
+      kind: 'api',
+      name: 'fictional',
+      preset: 'custom',
+      keyMode: 'none',
+      protocol: 'chat',
+      baseUrl: 'http://127.0.0.1:' + server.address().port + '/v1',
+      model: 'fictional-model',
+    }
+    const profile = await call('connection.save', settings)
+    const previous = await call('connection.models', { ...profileBind(profile), confirm: true })
+    assert(previous.modelsReadAt)
+    held = true
+    const refreshing = call('connection.models', { ...profileBind(previous), confirm: true }, { fail: true })
+    try {
+      await pending
+      const updated = await call('connection.save', {
+        ...settings,
+        ...profileBind(previous),
+        name: 'fictional rename',
+      })
+      assert.equal(updated.modelsReadAt, previous.modelsReadAt)
+      release()
+      await refreshing
+      assert.deepEqual(
+        (await call('connection.list')).profiles.find((p) => p.id === updated.id),
+        updated,
+      )
+    } finally {
+      release?.()
+    }
+  },
+)
