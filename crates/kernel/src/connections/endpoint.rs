@@ -326,12 +326,25 @@ impl<'a> Transport<'a> {
 pub(super) struct ModelDirectory {
     pub(super) models: Vec<String>,
     pub(super) lifecycle: BTreeMap<String, wire::ModelLifecycle>,
+    pub(super) capabilities: BTreeMap<String, wire::ModelCapabilities>,
 }
 
 pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<ModelDirectory, String> {
     let t = Transport::new(p, key)?;
+    list_pages(p, |url, remaining| {
+        t.fetch(t.client.get(url).timeout(remaining))
+    })
+}
+
+pub(super) fn list_pages(
+    p: &Profile,
+    mut fetch: impl FnMut(Url, Duration) -> Result<Value, String>,
+) -> Result<ModelDirectory, String> {
     let mut ids = Vec::new();
     let mut lifecycle = BTreeMap::new();
+    let mut capabilities = BTreeMap::new();
+    let kimi_standard =
+        p.kind == "api" && p.protocol == "chat" && p.base_url == "https://api.moonshot.cn/v1";
     let mut seen = HashSet::new();
     let mut cursors = HashSet::new();
     let mut cursor = None::<String>;
@@ -349,7 +362,7 @@ pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<ModelDirectory, Str
         let remaining = Duration::from_secs(30)
             .checked_sub(started.elapsed())
             .ok_or("读取模型列表超时。可手动填写模型 ID。")?;
-        let page = t.fetch(t.client.get(url).timeout(remaining))?;
+        let page = fetch(url, remaining)?;
         // A conventional unpaginated compatible list is supported initially,
         // but a continuation response must explicitly say when it is complete.
         if cursor.is_some()
@@ -365,6 +378,10 @@ pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<ModelDirectory, Str
         for (id, status) in statuses {
             wire::merge_lifecycle(&mut lifecycle, id, status)
                 .map_err(|_| "模型生命周期信息矛盾，旧目录已保留。")?;
+        }
+        if kimi_standard {
+            wire::merge_kimi_capabilities(&mut capabilities, &page)
+                .map_err(|_| "模型目录能力声明无效或矛盾，旧目录已保留。")?;
         }
         for model in items {
             if seen.insert(model.clone()) {
@@ -388,6 +405,7 @@ pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<ModelDirectory, Str
                 return Ok(ModelDirectory {
                     models: ids,
                     lifecycle,
+                    capabilities,
                 });
             }
         }
