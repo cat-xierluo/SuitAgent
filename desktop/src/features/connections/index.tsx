@@ -136,7 +136,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }
   const executeRef = useRef(execute)
   executeRef.current = execute
-  const [notice, setNotice] = useState('')
+  const [notice, showNotice] = useState<{ message: string; trial?: { execute: Execute; scan?: number } }>()
+  const setNotice = (message: string) => showNotice(message ? { message } : undefined)
+  const showHistoricalTrial = () => showNotice({ message: '', trial: { execute } })
   const [busy, setBusy] = useState(false)
   const [discovering, setDiscovering] = useState(true)
   const [discoveryFailed, setDiscoveryFailed] = useState(false)
@@ -233,6 +235,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
         )
           setError('')
       }
+      return { version, states }
     } catch {
       if (current()) setDiscoveryFailed(true)
     } finally {
@@ -431,6 +434,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
         const isHarness = p.kind === 'harness'
         const trial = ++trialVersion.current
         const started = Date.now()
+        const currentTrial = () => trial === trialVersion.current && executeRef.current === execute
         const uncertain = () => new Error(t('试答结果无法确认，请主动刷新检测并核对试答历史。'))
         if (isHarness) {
           discoveryGate.current.begin()
@@ -441,6 +445,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
         setError('')
         setNotice('')
         void (async () => {
+          let success: Profile | undefined
           try {
             const result = await execute<Profile | ClassifiedFailure>('connection.test', {
               id: p.id,
@@ -448,11 +453,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               confirm: true,
               ...(isHarness ? { classifyTestFailure: true } : {}),
             })
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
             if (!result || typeof result !== 'object' || Array.isArray(result)) throw uncertain()
-            let success: Profile | undefined
             if ('testFailure' in result) {
+              if (isHarness && !currentTrial()) throw uncertain()
               const failure = result.testFailure
               if (
                 !isHarness ||
@@ -475,10 +478,10 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 throw uncertain()
               success = result
             }
+            if (isHarness && !currentTrial()) throw uncertain()
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
+            if (isHarness && !currentTrial()) throw uncertain()
             if (isHarness && success) {
               const observed = loaded?.profiles.find((item) => item.id === p.id)
               if (
@@ -494,34 +497,50 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               )
                 throw uncertain()
             }
+            let afterTrial: Awaited<ReturnType<typeof discover>>
             if (isHarness) {
-              if (loaded) await discover()
+              if (loaded) afterTrial = await discover()
               else {
                 setDiscoveryFailed(true)
                 setDiscovering(false)
               }
             }
-            if (isHarness && (trial !== trialVersion.current || executeRef.current !== execute))
-              throw uncertain()
-            if (success)
-              setNotice(
-                success.servedModel
-                  ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
-                  : t('试答成功。'),
-              )
+            if (isHarness && !currentTrial()) throw uncertain()
+            if (success) {
+              const message = success.servedModel
+                ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
+                : t('试答成功。')
+              if (!isHarness) {
+                setNotice(message)
+              } else {
+                const matches = afterTrial?.states.filter((item) => item?.profileId === p.id)
+                if (
+                  afterTrial &&
+                  discoveryGate.current.current(afterTrial.version) &&
+                  dataRef.current === loaded &&
+                  matches?.length === 1 &&
+                  matches[0].revision === success.revision &&
+                  matches[0].state === 'matched'
+                ) {
+                  showNotice({ message, trial: { execute, scan: afterTrial.version } })
+                } else {
+                  showHistoricalTrial()
+                }
+              }
+            }
           } catch (e) {
             if (executeRef.current !== execute) return
-            const message = errorText(e)
+            const late = isHarness && !currentTrial()
             // Unknown failure stages (including older backends) fail closed.
             if (isHarness) setInvalidated((old) => new Set(old).add(p.id))
-            setError(
-              isHarness && trial !== trialVersion.current
-                ? t('试答结果无法确认，请主动刷新检测并核对试答历史。')
-                : message,
-              isHarness ? 'trial' : 'other',
-              isHarness ? p.id : undefined,
-            )
-            if (isHarness && trial !== trialVersion.current) return
+            if (isHarness && success) showHistoricalTrial()
+            else
+              setError(
+                late ? uncertain().message : errorText(e),
+                isHarness ? 'trial' : 'other',
+                isHarness ? p.id : undefined,
+              )
+            if (late) return
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
             if (isHarness) {
@@ -566,6 +585,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }
   const localStatus = (p: Profile) =>
     invalidated.has(p.id) ? 'recheckRequired' : runtimeStatus(p, discovering, discoveryFailed, runtime)
+  const trialNotice = notice?.trial
+  const historicalNotice =
+    trialNotice && (trialNotice.scan === undefined || !discoveryGate.current.current(trialNotice.scan))
   return (
     <div className="cn-root">
       <div className="cn-page">
@@ -589,9 +611,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             {error}
           </div>
         )}
-        {notice && (
-          <div className="cn-success" role="status">
-            {notice}
+        {notice && (!trialNotice || trialNotice.execute === execute) && (
+          <div className={historicalNotice ? 'cn-note' : 'cn-success'} role="status">
+            {historicalNotice ? t('历史试答已返回，当前程序状态仍需核对，请刷新检测。') : notice.message}
           </div>
         )}
         <section className="cn-section" inert={routeDirty}>
