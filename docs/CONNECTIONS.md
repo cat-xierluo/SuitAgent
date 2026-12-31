@@ -76,6 +76,19 @@ OpenAI Chat Completions 和 Responses 兼容入口支持传统单页列表，以
 
 同一 Gemini 标准目录中，明确不含 generateContent 的型号不会因重复记录省略方法字段而重新进入可选列表；只有缺失声明的型号仍为未知。若最终没有可选型号，保留旧目录并提示检查权限或手填。
 
+## 普通 Anthropic API 型号声明（CLI / SDK）
+
+精确 `https://api.anthropic.com/v1`、Anthropic 协议的[官方 Models API](https://platform.claude.com/docs/en/api/models/list) 可在现有同次 `modelCapabilities` 中声明：
+- `inputTokenLimit`：`max_input_tokens` 所示输入上下文上限。
+- `maxOutputTokensParameter`：`max_tokens` 参数上限，不保证实际输出长度。
+- `supportsImageInput`、`supportsPdfInput`、`supportsThinking`、`supportsStructuredOutputs`：仅对应厂商明确的 `capabilities.*.supported` 真/假；其他能力不推断。
+
+字段缺失、null 或零值不提供正上限证据；显式无效或重复矛盾的可选型号声明拒绝整次更新。仅规范 `type=model` 的标准列表可选 ID 附声明。已明确退役型号依原生命周期规则处理，全退役仍是完整历史目录；不根据退役日期、型号名或套餐推断。声明、完整目录时间及修订一并保存，换身份或密钥一并清空，旧资料兼容。
+
+标准目录翻页使用原始 data 最后一项的 last_id，包括退役型号；已有游标或后续页必须明确 has_more 状态。不一致或未明确结束则保留旧目录及读取时间；单页旧式目录和兼容网关既有行为不变。
+
+不改现有 API 请求版本、追加调用或扩展套餐/实际执行权限，不证明当前联通、账号资格、价格或本应用支持对应输入/输出。
+
 ## API 地址与套餐提示（CLI / SDK）
 
 `connection.inspect` 仍仅在本地识别地址，不联网、不保存连接。已核对的精确规范化地址和协议可返回可选 `providerGuidance`：

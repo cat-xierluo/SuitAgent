@@ -348,6 +348,9 @@ pub(super) fn list_pages(
     let gemini_standard = p.kind == "api"
         && p.protocol == "gemini"
         && p.base_url == "https://generativelanguage.googleapis.com/v1beta";
+    let anthropic_standard = p.kind == "api"
+        && p.protocol == "anthropic"
+        && p.base_url == "https://api.anthropic.com/v1";
     let mut seen = HashSet::new();
     let mut cursors = HashSet::new();
     let mut cursor = None::<String>;
@@ -376,6 +379,32 @@ pub(super) fn list_pages(
         }
         let (items, more) = wire::decode_models(&p.protocol, &page)
             .map_err(|_| "无法确认完整模型目录。旧目录已保留，请核对协议或手动填写模型 ID。")?;
+        if anthropic_standard {
+            // The official cursor denotes the last raw record, not the last
+            // selectable model. Keep legacy unpaginated responses compatible.
+            // https://platform.claude.com/docs/en/api/models/list#returns
+            if page.get("has_more").is_none()
+                && (cursor.is_some()
+                    || page
+                        .get("last_id")
+                        .is_some_and(|value| !value.is_null() && value.as_str() != Some("")))
+            {
+                return Err("模型目录未明确结束，旧目录已保留。可手动填写模型 ID。".into());
+            }
+            if let Some(next) = more.as_deref() {
+                let last = page
+                    .get("data")
+                    .and_then(Value::as_array)
+                    .and_then(|rows| rows.last())
+                    .and_then(|row| row.get("id"))
+                    .and_then(Value::as_str);
+                if last != Some(next) {
+                    return Err(
+                        "无法确认完整模型目录。旧目录已保留，请核对协议或手动填写模型 ID。".into(),
+                    );
+                }
+            }
+        }
         let statuses = wire::directory_lifecycle(&p.protocol, &page)
             .map_err(|_| "模型生命周期信息矛盾，旧目录已保留。")?;
         for (id, status) in statuses {
@@ -388,6 +417,10 @@ pub(super) fn list_pages(
         }
         if gemini_standard {
             wire::merge_gemini_capabilities(&mut capabilities, &page)
+                .map_err(|_| "模型目录能力声明无效或矛盾，旧目录已保留。")?;
+        }
+        if anthropic_standard {
+            wire::merge_anthropic_capabilities(&mut capabilities, &page)
                 .map_err(|_| "模型目录能力声明无效或矛盾，旧目录已保留。")?;
         }
         for model in items {
@@ -421,10 +454,13 @@ pub(super) fn list_pages(
                         return Err("没有读到可用模型。请检查权限或手填模型 ID。".into());
                     }
                 }
-                // Gemini may also declare methods for nonselectable models.
+                // Retired Anthropic models and nonselectable Gemini method
+                // declarations are not evidence for a selectable model.
                 // Keep only evidence that belongs to the completed directory.
                 capabilities.retain(|id, declaration| {
-                    seen.contains(id) && declaration.generation_declaration_selectable()
+                    seen.contains(id)
+                        && lifecycle.get(id) != Some(&wire::ModelLifecycle::Retired)
+                        && declaration.generation_declaration_selectable()
                 });
                 return Ok(ModelDirectory {
                     models: ids,

@@ -1028,3 +1028,374 @@ fn gemini_catalog_evidence_follows_credential_scope_and_revision() {
     assert!(moved.get("modelCapabilities").is_none());
     assert!(moved.get("modelsReadAt").is_none());
 }
+
+#[test]
+fn anthropic_catalog_declared_capabilities_survive_readback() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let saved = call("connection.save", json!({
+        "kind":"api","name":"虚构标准目录","baseUrl":"https://api.anthropic.com/v1",
+        "protocol":"anthropic","preset":"anthropic","keyMode":"session","key":"fictional-test-key","model":"manual"
+    })).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let mut pages = 0;
+    let directory = endpoint::list_pages(&profile, |url, _| {
+        pages += 1;
+        match pages {
+            1 => {
+                assert_eq!(url.as_str(), "https://api.anthropic.com/v1/models");
+                Ok(json!({"data":[
+                    {"type":"model","id":"active-model","lifecycle":"active","max_input_tokens":64000,
+                     "capabilities":{"image_input":{"supported":false},"pdf_input":{"supported":true},
+                        "thinking":{"supported":false,"types":{"disabled":{"supported":true}}}}},
+                    {"type":"model","id":"retired-model","lifecycle":"retired","max_tokens":1024},
+                    {"type":"model","id":"deprecated-model","lifecycle":"deprecated","retires_at":"2020-01-01T00:00:00Z",
+                     "max_input_tokens":0,"max_tokens":0}
+                ],"has_more":true,"last_id":"deprecated-model"}))
+            }
+            2 => {
+                assert_eq!(url.as_str(), "https://api.anthropic.com/v1/models?after_id=deprecated-model");
+                Ok(json!({"data":[
+                    {"type":"model","id":"active-model","lifecycle":"active","max_tokens":2048,
+                     "capabilities":{"structured_outputs":{"supported":false}}},
+                    {"type":"model","id":"deprecated-model","lifecycle":"deprecated","max_tokens":1024,
+                     "capabilities":null},
+                    {"type":"model","id":"unknown-model"}
+                ],"has_more":false}))
+            }
+            _ => panic!("unexpected page"),
+        }
+    }).unwrap();
+    assert_eq!(pages, 2);
+    profile.apply_directory(directory);
+    save_row(&c, &mut profile).unwrap();
+    let read = call("connection.list", json!({})).unwrap();
+    let current = &read["profiles"][0];
+    assert_eq!(
+        current["models"],
+        json!(["active-model", "deprecated-model", "unknown-model"])
+    );
+    assert_eq!(current["model"], "manual");
+    assert!(current["modelsReadAt"].is_string());
+    assert_eq!(
+        current["modelLifecycle"],
+        json!({"active-model":"active","retired-model":"retired",
+        "deprecated-model":"deprecated","unknown-model":"unknown"})
+    );
+    assert_eq!(
+        current["modelCapabilities"],
+        json!({
+            "active-model":{"inputTokenLimit":64000,"maxOutputTokensParameter":2048,"supportsImageInput":false,
+                "supportsPdfInput":true,"supportsThinking":false,"supportsStructuredOutputs":false},
+            "deprecated-model":{"maxOutputTokensParameter":1024}
+        })
+    );
+}
+
+#[test]
+fn anthropic_catalog_scope_conflicts_and_retirement_are_conservative() {
+    let mut profile = Profile {
+        kind: "api".into(),
+        protocol: "anthropic".into(),
+        base_url: "https://api.anthropic.com/v1".into(),
+        ..Default::default()
+    };
+    let first = json!({"data":[{"type":"model","id":"fictional-model","lifecycle":"active",
+        "max_input_tokens":64000,"capabilities":{"image_input":{"supported":false}}}],
+        "has_more":true,"last_id":"fictional-model"});
+    for changed in [
+        json!({"type":"model","id":"fictional-model","max_input_tokens":32000}),
+        json!({"type":"model","id":"fictional-model","capabilities":{"image_input":{"supported":true}}}),
+        json!({"type":"model","id":"fictional-model","lifecycle":"retired"}),
+    ] {
+        let mut seen = false;
+        assert!(endpoint::list_pages(&profile, |_, _| {
+            if seen {
+                Ok(json!({"data":[changed.clone()],"has_more":false}))
+            } else {
+                seen = true;
+                Ok(first.clone())
+            }
+        })
+        .is_err());
+    }
+    for malformed in [
+        json!({"max_input_tokens":-1}),
+        json!({"max_input_tokens":9_007_199_254_740_992_u64}),
+        json!({"max_tokens":1.25}),
+        json!({"max_tokens":"2048"}),
+        json!({"capabilities":false}),
+        json!({"capabilities":{"thinking":true}}),
+        json!({"capabilities":{"structured_outputs":{"supported":"false"}}}),
+    ] {
+        let mut row = json!({"type":"model","id":"fictional-model","lifecycle":"active"});
+        row.as_object_mut()
+            .unwrap()
+            .extend(malformed.as_object().unwrap().clone());
+        assert!(endpoint::list_pages(&profile, |_, _| Ok(json!({"data":[row.clone()]}))).is_err());
+    }
+    let valid = json!({"data":[
+        {"type":"model","id":"fictional-model","lifecycle":"deprecated","retires_at":"2020-01-01T00:00:00Z",
+            "max_input_tokens":123,"capabilities":{"thinking":{"supported":false,"types":{"disabled":{"supported":true}}},
+            "pdf_input":{"supported":null},"unknown_future":{"supported":true}}},
+        {"type":"model","id":"legacy-zero","max_tokens":0,"capabilities":null},
+        {"id":"legacy-no-type","max_input_tokens":999},
+        {"type":"other","id":"wrong-type","max_input_tokens":999},
+        {"type":"model","name":"legacy-name-only","max_input_tokens":999},
+        {"type":"model","id":"now-retired","max_tokens":2048},
+        {"type":"model","id":"now-retired","lifecycle":"retired","capabilities":{"image_input":{"supported":"bad"}}}
+    ]});
+    let result = endpoint::list_pages(&profile, |_, _| Ok(valid.clone())).unwrap();
+    assert_eq!(
+        result.models,
+        vec![
+            "fictional-model",
+            "legacy-zero",
+            "legacy-no-type",
+            "wrong-type",
+            "legacy-name-only"
+        ]
+    );
+    assert_eq!(
+        result.lifecycle["fictional-model"],
+        wire::ModelLifecycle::Deprecated
+    );
+    assert_eq!(
+        result.lifecycle["now-retired"],
+        wire::ModelLifecycle::Retired
+    );
+    assert_eq!(
+        serde_json::to_value(result.capabilities).unwrap(),
+        json!({
+            "fictional-model":{"inputTokenLimit":123,"supportsThinking":false}
+        })
+    );
+    let all_retired = endpoint::list_pages(&profile, |_, _| {
+        Ok(json!({"data":[
+            {"type":"model","id":"historical","lifecycle":"retired","max_input_tokens":64000,
+                "capabilities":{"image_input":{"supported":true}}}
+        ]}))
+    })
+    .unwrap();
+    assert!(all_retired.models.is_empty());
+    assert!(all_retired.capabilities.is_empty());
+    assert_eq!(
+        all_retired.lifecycle["historical"],
+        wire::ModelLifecycle::Retired
+    );
+    let compatible_shape =
+        json!({"models":[{"type":"model","id":"fictional-model","max_tokens":123}]});
+    assert!(
+        endpoint::list_pages(&profile, |_, _| Ok(compatible_shape.clone()))
+            .unwrap()
+            .capabilities
+            .is_empty()
+    );
+    for (base, protocol) in [
+        ("https://api.anthropic.com/v2", "anthropic"),
+        ("https://api.anthropic.com:8443/v1", "anthropic"),
+        ("https://example.invalid/anthropic/v1", "anthropic"),
+        ("http://127.0.0.1:18081/v1", "anthropic"),
+        ("https://api.anthropic.com/v1", "chat"),
+    ] {
+        profile.base_url = base.into();
+        profile.protocol = protocol.into();
+        profile.preset = "anthropic".into();
+        assert!(endpoint::list_pages(&profile, |_, _| Ok(valid.clone()))
+            .unwrap()
+            .capabilities
+            .is_empty());
+    }
+}
+
+#[test]
+fn anthropic_catalog_evidence_follows_credential_scope_and_revision() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let config = json!({"kind":"api","name":"虚构目录","baseUrl":"https://api.anthropic.com/v1",
+        "protocol":"anthropic","preset":"anthropic","keyMode":"session","key":"fictional-key","model":"manual",
+        "modelCapabilities":{"manual":{"supportsThinking":true}}});
+    let saved = call("connection.save", config.clone()).unwrap();
+    assert!(saved.get("modelCapabilities").is_none());
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let acquire = |p: &Profile| {
+        endpoint::list_pages(p, |_, _| {
+            Ok(json!({"data":[
+                {"type":"model","id":"fictional-model","lifecycle":"active","max_tokens":2048,
+                    "capabilities":{"thinking":{"supported":false}}}
+            ]}))
+        })
+        .unwrap()
+    };
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    let old = profile.public(&ws.root);
+    let mut delayed = profile.clone();
+    let mut edit = config.clone();
+    edit.as_object_mut().unwrap().remove("key");
+    edit["id"] = old["id"].clone();
+    edit["revision"] = old["revision"].clone();
+    edit["name"] = json!("普通编辑");
+    let renamed = call("connection.save", edit.clone()).unwrap();
+    assert_eq!(renamed["modelCapabilities"], old["modelCapabilities"]);
+    assert_eq!(renamed["modelsReadAt"], old["modelsReadAt"]);
+    delayed.apply_directory(acquire(&delayed));
+    assert!(save_row(&c, &mut delayed).is_err());
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    let mut current_profile = current(&c, &renamed, false).unwrap();
+    assert!(
+        endpoint::list_pages(&current_profile, |_, _| Ok(json!({"data":[
+            {"type":"model","id":"fictional-model","max_tokens":2048},
+            {"type":"model","id":"fictional-model","max_tokens":4096}
+        ]})))
+        .is_err()
+    );
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    let all_retired = endpoint::list_pages(&current_profile, |_, _| {
+        Ok(json!({"data":[
+            {"type":"model","id":"fictional-model","lifecycle":"retired","max_tokens":2048}
+        ]}))
+    })
+    .unwrap();
+    current_profile.apply_directory(all_retired);
+    save_row(&c, &mut current_profile).unwrap();
+    let retired = current_profile.public(&ws.root);
+    assert!(retired.get("modelCapabilities").is_none());
+    assert_eq!(retired["modelLifecycle"]["fictional-model"], "retired");
+    assert_eq!(retired["models"], json!([]));
+    assert_eq!(retired["model"], "manual");
+    assert!(retired["modelsReadAt"].is_string());
+    current_profile.apply_directory(acquire(&current_profile));
+    save_row(&c, &mut current_profile).unwrap();
+    edit["revision"] = json!(current_profile.revision);
+    edit["key"] = json!("fictional-rotated");
+    let rotated = call("connection.save", edit.clone()).unwrap();
+    assert!(rotated.get("modelCapabilities").is_none());
+    assert!(rotated.get("modelsReadAt").is_none());
+    let mut profile = current(&c, &rotated, false).unwrap();
+    profile.apply_directory(acquire(&profile));
+    save_row(&c, &mut profile).unwrap();
+    edit["revision"] = json!(profile.revision);
+    edit["baseUrl"] = json!("https://example.invalid/v1");
+    edit["key"] = json!("fictional-new-scope");
+    let moved = call("connection.save", edit).unwrap();
+    assert!(moved.get("modelCapabilities").is_none());
+    assert!(moved.get("modelLifecycle").is_none());
+    assert!(moved.get("modelsReadAt").is_none());
+}
+
+#[test]
+fn anthropic_standard_catalog_requires_complete_pagination() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let saved = call(
+        "connection.save",
+        json!({
+            "kind":"api","name":"虚构目录","baseUrl":"https://api.anthropic.com/v1",
+            "protocol":"anthropic","preset":"anthropic","keyMode":"session",
+            "key":"fictional-key","model":"manual"
+        }),
+    )
+    .unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    profile.apply_directory(
+        endpoint::list_pages(&profile, |_, _| {
+            Ok(json!({
+                "data":[{"id":"previous","type":"model","lifecycle":"active","max_tokens":2048}],
+                "has_more":false
+            }))
+        })
+        .unwrap(),
+    );
+    save_row(&c, &mut profile).unwrap();
+    let previous = call("connection.list", json!({})).unwrap()["profiles"][0].clone();
+
+    for (initial, next, requests) in [
+        (
+            json!({"data":[{"id":"first","type":"model"}],"last_id":"first"}),
+            json!(null),
+            1,
+        ),
+        (
+            json!({"data":[{"id":"first","type":"model"}],"has_more":true,"last_id":"other"}),
+            json!({"data":[{"id":"last","type":"model"}],"has_more":false}),
+            1,
+        ),
+        (
+            json!({"data":[{"id":"first","type":"model"}],"has_more":true,"last_id":"first"}),
+            json!({"data":[{"id":"last","type":"model"}]}),
+            2,
+        ),
+    ] {
+        let mut count = 0;
+        let result = endpoint::list_pages(&profile, |_, _| {
+            count += 1;
+            Ok(if count == 1 {
+                initial.clone()
+            } else {
+                next.clone()
+            })
+        });
+        assert!(result.is_err());
+        assert_eq!(count, requests);
+        assert_eq!(
+            call("connection.list", json!({})).unwrap()["profiles"][0],
+            previous
+        );
+    }
+}
+
+#[test]
+fn anthropic_standard_cursor_uses_raw_final_record() {
+    let mut profile = Profile {
+        kind: "api".into(),
+        protocol: "anthropic".into(),
+        base_url: "https://api.anthropic.com/v1".into(),
+        ..Default::default()
+    };
+    let mut calls = 0;
+    let result = endpoint::list_pages(&profile, |url, _| {
+        calls += 1;
+        if calls == 1 {
+            Ok(json!({"data":[
+                {"id":"current","type":"model","max_tokens":4096},
+                {"id":"historical","type":"model","lifecycle":"retired"}
+            ],"has_more":true,"last_id":"historical"}))
+        } else {
+            assert_eq!(
+                url.as_str(),
+                "https://api.anthropic.com/v1/models?after_id=historical"
+            );
+            Ok(json!({"data":[{"id":"next","type":"model"}],"has_more":false}))
+        }
+    })
+    .unwrap();
+    assert_eq!(calls, 2);
+    assert_eq!(result.models, vec!["current", "next"]);
+    assert_eq!(
+        result.lifecycle["historical"],
+        wire::ModelLifecycle::Retired
+    );
+    // Compatible gateway pagination behavior is not a statement about the official API.
+    profile.base_url = "https://example.invalid/v1".into();
+    let mut calls = 0;
+    let result = endpoint::list_pages(&profile, |_, _| {
+        calls += 1;
+        Ok(if calls == 1 {
+            json!({"data":[{"id":"first"}],"has_more":true,"last_id":"opaque"})
+        } else {
+            json!({"data":[{"id":"second"}]})
+        })
+    })
+    .unwrap();
+    assert_eq!(result.models, vec!["first", "second"]);
+}
