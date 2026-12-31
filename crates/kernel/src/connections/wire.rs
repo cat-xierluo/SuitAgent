@@ -1,6 +1,7 @@
 //! Stateless, non-streaming wire formats. Transport and pagination requests belong to the caller.
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 pub(super) fn model_ok(s: &str) -> bool {
     !s.is_empty()
@@ -113,6 +114,87 @@ fn openai_next(body: &Value, item_count: usize) -> Result<Option<String>, String
     }
 }
 
+fn directory_model_id<'a>(protocol: &str, item: &'a Value) -> Option<&'a str> {
+    if let Some(methods) = item.get("supportedGenerationMethods") {
+        let methods = methods.as_array()?;
+        if !methods
+            .iter()
+            .any(|v| v.as_str() == Some("generateContent"))
+        {
+            return None;
+        }
+    }
+    let id = item
+        .get("id")
+        .or_else(|| item.get("name"))
+        .and_then(Value::as_str)?;
+    let id = if protocol == "gemini" {
+        id.strip_prefix("models/").unwrap_or(id)
+    } else {
+        id
+    };
+    (model_ok(id) && (protocol != "gemini" || !id.contains(['/', ':']))).then_some(id)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum ModelLifecycle {
+    Active,
+    Deprecated,
+    Retired,
+    Unknown,
+}
+
+// A lifecycle is provider-supplied evidence, not inferred from a model ID or
+// a date. Anthropic documents retired separately from still-callable deprecated
+// models (default official list omits retired); compatible servers may omit the
+// metadata or supply additional values that must remain unknown.
+// https://platform.claude.com/docs/en/api/models/list
+pub(super) fn merge_lifecycle(
+    directory: &mut BTreeMap<String, ModelLifecycle>,
+    id: String,
+    lifecycle: ModelLifecycle,
+) -> Result<(), String> {
+    if let Some(previous) = directory.get(&id).copied() {
+        if previous == lifecycle || lifecycle == ModelLifecycle::Unknown {
+            return Ok(());
+        }
+        if previous != ModelLifecycle::Unknown {
+            return Err("Conflicting model lifecycle".into());
+        }
+    }
+    directory.insert(id, lifecycle);
+    Ok(())
+}
+
+pub(super) fn directory_lifecycle(
+    protocol: &str,
+    body: &Value,
+) -> Result<BTreeMap<String, ModelLifecycle>, String> {
+    let mut lifecycle = BTreeMap::new();
+    if protocol != "anthropic" {
+        return Ok(lifecycle);
+    }
+    let items = body
+        .get("data")
+        .or_else(|| body.get("models"))
+        .and_then(Value::as_array)
+        .ok_or("Invalid model list")?;
+    for item in items {
+        let Some(id) = directory_model_id(protocol, item) else {
+            continue;
+        };
+        let status = match item.get("lifecycle").and_then(Value::as_str) {
+            Some("active") => ModelLifecycle::Active,
+            Some("deprecated") => ModelLifecycle::Deprecated,
+            Some("retired") => ModelLifecycle::Retired,
+            _ => ModelLifecycle::Unknown,
+        };
+        merge_lifecycle(&mut lifecycle, id.to_owned(), status)?;
+    }
+    Ok(lifecycle)
+}
+
 pub(super) fn decode_models(
     protocol: &str,
     body: &Value,
@@ -129,31 +211,8 @@ pub(super) fn decode_models(
     let mut seen = HashSet::new();
     let mut models = Vec::new();
     for item in items {
-        if let Some(methods) = item.get("supportedGenerationMethods") {
-            let Some(methods) = methods.as_array() else {
-                continue;
-            };
-            if !methods
-                .iter()
-                .any(|v| v.as_str() == Some("generateContent"))
-            {
-                continue;
-            }
-        }
-        let id = item
-            .get("id")
-            .or_else(|| item.get("name"))
-            .and_then(Value::as_str);
-        if let Some(id) = id {
-            let id = if protocol == "gemini" {
-                id.strip_prefix("models/").unwrap_or(id)
-            } else {
-                id
-            };
-            if model_ok(id)
-                && (protocol != "gemini" || !id.contains(['/', ':']))
-                && seen.insert(id.to_owned())
-            {
+        if let Some(id) = directory_model_id(protocol, item) {
+            if seen.insert(id.to_owned()) {
                 models.push(id.to_owned());
             }
         }
