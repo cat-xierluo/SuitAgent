@@ -616,6 +616,255 @@ for (const protocol of ['anthropic', 'gemini']) {
   })
 }
 
+test('Anthropic 模型目录生命周期按显式状态区分历史退役与其他型号', async (t) => {
+  const { call, fixture, profile } = await setup(t, 'anthropic')
+  fixture.setDirectoryReply((url) => ({
+    body: url.searchParams.has('after_id')
+      ? { data: [{ id: 'future-marker', lifecycle: 'new-vendor-state' }], has_more: false }
+      : {
+          data: [
+            { id: 'retired-first', lifecycle: 'retired' },
+            { id: 'available', lifecycle: 'active' },
+            { id: 'deprecated', lifecycle: 'deprecated', retires_at: '2000-01-01T00:00:00Z' },
+            { id: 'old-field-absent' },
+          ],
+          has_more: true,
+          last_id: 'old-field-absent',
+        },
+  }))
+  const updated = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(updated.models, ['available', 'deprecated', 'old-field-absent', 'future-marker'])
+  assert.equal(updated.model, 'available')
+  assert.deepEqual(updated.modelLifecycle, {
+    'retired-first': 'retired',
+    available: 'active',
+    deprecated: 'deprecated',
+    'old-field-absent': 'unknown',
+    'future-marker': 'unknown',
+  })
+  assert.equal(fixture.requests.length, 2)
+  assert.deepEqual(
+    [...new URL(fixture.requests[1].url, 'http://127.0.0.1').searchParams],
+    [['after_id', 'old-field-absent']],
+  )
+  await call('connection.select', { ...profileBind(updated), model: 'retired-first' }, { fail: true })
+  const current = await call('connection.list')
+  assert.deepEqual(
+    current.profiles.find((p) => p.id === updated.id),
+    updated,
+  )
+  assert.equal(fixture.requests.length, 2)
+  // A refresh error cannot clear the previous complete catalog or its lifecycle evidence.
+  fixture.setDirectoryReply(() => ({ status: 500, body: { error: 'fictional failure' } }))
+  await call('connection.models', { ...profileBind(updated), confirm: true }, { fail: true })
+  assert.deepEqual(
+    (await call('connection.list')).profiles.find((p) => p.id === updated.id),
+    updated,
+  )
+  // The same ID explicitly describes conflicting known lifecycle states in one complete read.
+  fixture.setDirectoryReply((url) => ({
+    body: url.searchParams.has('after_id')
+      ? { data: [{ id: 'contested', lifecycle: 'active' }], has_more: false }
+      : { data: [{ id: 'contested', lifecycle: 'retired' }], has_more: true, last_id: 'contested' },
+  }))
+  await call('connection.models', { ...profileBind(updated), confirm: true }, { fail: true })
+  assert.deepEqual(
+    (await call('connection.list')).profiles.find((p) => p.id === updated.id),
+    updated,
+  )
+})
+
+test('Anthropic 模型目录生命周期全退役不抹去手填默认和旧试答', async (t) => {
+  const { call, fixture, profile } = await setup(t, 'anthropic')
+  // Old manually supplied/default model and historical trial are independent of the fresh directory.
+  let previous = await call('connection.select', { ...profileBind(profile), model: 'historical-model' })
+  previous = await call('connection.test', { ...profileBind(previous), confirm: true })
+  fixture.setDirectoryReply(() => ({
+    body: {
+      data: [
+        { id: 'historical-model', lifecycle: 'retired' },
+        { id: 'other-retired', lifecycle: 'retired' },
+      ],
+      has_more: false,
+    },
+  }))
+  const updated = await call('connection.models', { ...profileBind(previous), confirm: true })
+  assert.deepEqual(updated.models, [])
+  assert.deepEqual(updated.modelLifecycle, { 'historical-model': 'retired', 'other-retired': 'retired' })
+  assert.equal(updated.model, previous.model)
+  assert.equal(updated.status, previous.status)
+  assert.equal(updated.verifiedAt, previous.verifiedAt)
+  assert.equal(updated.servedModel, previous.servedModel)
+  assert.equal(updated.revision, previous.revision + 1)
+  assert.deepEqual(
+    await call('connection.select', { ...profileBind(updated), model: updated.model }),
+    updated,
+  )
+  await call('connection.select', { ...profileBind(updated), model: 'other-retired' }, { fail: true })
+  assert.deepEqual(
+    (await call('connection.list')).profiles.find((p) => p.id === updated.id),
+    updated,
+  )
+  assert.equal(fixture.requests.length, 2)
+})
+
+test('Anthropic 模型目录生命周期全退役且无默认时不自动选择，普通空仍失败', async (t) => {
+  const { call, fixture, profile } = await setup(t, 'anthropic')
+  fixture.setDirectoryReply(() => ({
+    body: { data: [{ id: 'retired-only', lifecycle: 'retired' }], has_more: false },
+  }))
+  const updated = await call('connection.models', { ...profileBind(profile), confirm: true })
+  assert.deepEqual(updated.models, [])
+  assert.equal(updated.model, '')
+  assert.equal(updated.status, 'listed')
+  assert.deepEqual(updated.modelLifecycle, { 'retired-only': 'retired' })
+  fixture.setDirectoryReply(() => ({ body: { data: [], has_more: false } }))
+  await call('connection.models', { ...profileBind(updated), confirm: true }, { fail: true })
+  assert.deepEqual(
+    (await call('connection.list')).profiles.find((p) => p.id === updated.id),
+    updated,
+  )
+  // The user may intentionally specify a model that was not in the returned directory.
+  const manual = await call('connection.select', { ...profileBind(updated), model: 'outside-list' })
+  assert.equal(manual.model, 'outside-list')
+  assert.deepEqual(manual.modelLifecycle, updated.modelLifecycle)
+  // An endpoint/credential boundary change cannot reuse old catalog evidence.
+  const moved = await call('connection.save', {
+    ...profileBind(manual),
+    kind: 'api',
+    name: manual.name,
+    preset: 'custom',
+    protocol: 'anthropic',
+    baseUrl: fixture.baseUrl.replace('/v1', '/v2'),
+    keyMode: 'none',
+    model: 'outside-list',
+  })
+  assert.equal(moved.model, 'outside-list')
+  assert.deepEqual(moved.models, [])
+  assert.equal(Object.hasOwn(moved, 'modelLifecycle'), false)
+  assert.equal(fixture.requests.length, 2)
+})
+
+test('同一连接保存不能新选目录明确已退役型号，失败保留完整资料', async (t) => {
+  const { call, fixture, settings, profile } = await setup(t, 'anthropic')
+  fixture.setDirectoryReply(() => ({
+    body: {
+      data: [
+        { id: 'available-model', lifecycle: 'active' },
+        { id: 'retired-model', lifecycle: 'retired' },
+        { id: 'old-model', lifecycle: 'deprecated' },
+        { id: 'unclassified-model' },
+      ],
+      has_more: false,
+    },
+  }))
+  let updated = await call('connection.models', { ...profileBind(profile), confirm: true })
+  updated = await call('connection.test', { ...profileBind(updated), confirm: true })
+  for (const equivalent of [
+    settings,
+    { ...settings, protocol: 'auto', baseUrl: fixture.baseUrl + '/messages' },
+  ]) {
+    await call(
+      'connection.save',
+      {
+        ...equivalent,
+        ...profileBind(updated),
+        name: '未保存的名称',
+        model: 'retired-model',
+      },
+      { fail: true },
+    )
+    assert.deepEqual(
+      (await call('connection.list')).profiles.find((p) => p.id === updated.id),
+      updated,
+    )
+    assert.equal(fixture.requests.length, 2)
+  }
+  for (const model of ['old-model', 'unclassified-model', 'outside-list']) {
+    updated = await call('connection.save', { ...settings, ...profileBind(updated), model })
+    assert.equal(updated.model, model)
+    assert.equal(updated.modelLifecycle['retired-model'], 'retired')
+    assert.equal(updated.verifiedAt, null)
+    assert.equal(updated.servedModel, null)
+    assert.equal(fixture.requests.length, 2)
+  }
+})
+
+test('同配置保存原已退役默认保留历史，连接范围变化不沿用旧目录证据', async (t) => {
+  const { call, fixture, settings, profile } = await setup(t, 'anthropic')
+  let previous = await call('connection.select', { ...profileBind(profile), model: 'historical-model' })
+  previous = await call('connection.test', { ...profileBind(previous), confirm: true })
+  fixture.setDirectoryReply(() => ({
+    body: {
+      data: [
+        { id: 'historical-model', lifecycle: 'retired' },
+        { id: 'other-retired', lifecycle: 'retired' },
+      ],
+      has_more: false,
+    },
+  }))
+  let updated = await call('connection.models', { ...profileBind(previous), confirm: true })
+  const renamed = await call('connection.save', {
+    ...settings,
+    ...profileBind(updated),
+    name: '仅改名称',
+    model: updated.model,
+  })
+  assert.equal(renamed.model, updated.model)
+  assert.equal(renamed.verifiedAt, updated.verifiedAt)
+  assert.equal(renamed.servedModel, updated.servedModel)
+  assert.equal(renamed.status, updated.status)
+  assert.deepEqual(renamed.modelLifecycle, updated.modelLifecycle)
+  // Protocol, canonical base, and preset are part of the current catalog identity.
+  for (const changed of [
+    { ...settings, baseUrl: fixture.baseUrl + '/other' },
+    { ...settings, protocol: 'chat' },
+    { ...settings, preset: 'anthropic' },
+  ]) {
+    const source = await call('connection.save', {
+      ...settings,
+      name: '新合成连接',
+      model: 'historical-model',
+    })
+    updated = await call('connection.models', { ...profileBind(source), confirm: true })
+    const moved = await call('connection.save', {
+      ...changed,
+      ...profileBind(updated),
+      model: 'other-retired',
+    })
+    assert.equal(moved.model, 'other-retired')
+    assert.deepEqual(moved.models, [])
+    assert.equal(Object.hasOwn(moved, 'modelLifecycle'), false)
+    assert.equal(moved.verifiedAt, null)
+  }
+  assert.equal(fixture.requests.length, 5)
+})
+
+for (const protocol of ['chat', 'responses', 'gemini']) {
+  test(`${protocol}: 模型目录生命周期不臆测其他协议字段语义`, async (t) => {
+    const { call, fixture, profile } = await setup(t, protocol)
+    fixture.setDirectoryReply(() => ({
+      body:
+        protocol === 'gemini'
+          ? {
+              models: [
+                {
+                  name: 'models/another-model',
+                  supportedGenerationMethods: ['generateContent'],
+                  lifecycle: 'retired',
+                },
+              ],
+            }
+          : { data: [{ id: 'another-model', lifecycle: 'retired' }] },
+    }))
+    const updated = await call('connection.models', { ...profileBind(profile), confirm: true })
+    assert.deepEqual(updated.models, ['another-model'])
+    assert.equal(updated.model, 'another-model')
+    assert.equal(Object.hasOwn(updated, 'modelLifecycle'), false)
+    assert.equal(fixture.requests.length, 1)
+  })
+}
+
 test('跳转与上游失败不自动重试，错误不暴露上游响应', async (t) => {
   const { call, fixture, profile } = await setup(t, 'chat')
   fixture.setMode('redirect')

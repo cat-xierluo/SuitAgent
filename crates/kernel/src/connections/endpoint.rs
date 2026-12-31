@@ -10,7 +10,7 @@ use reqwest::{
 };
 use serde_json::{json, Value};
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
     io::Read,
     time::{Duration, Instant},
 };
@@ -209,7 +209,11 @@ pub(super) fn inspect(p: &Value) -> Reply {
     if base.len() > 480 || !origin.is_ascii() {
         return Err(invalid.into());
     }
-    Ok(json!({"baseUrl":base,"protocol":protocol,"host":host,"local":local}))
+    let mut inspected = json!({"baseUrl":base,"protocol":protocol,"host":host,"local":local});
+    if let Some(guidance) = super::provider_guidance::lookup(&base, protocol) {
+        inspected["providerGuidance"] = guidance;
+    }
+    Ok(inspected)
 }
 
 pub(super) fn check(profile: &Profile) -> Result<(), String> {
@@ -319,9 +323,15 @@ impl<'a> Transport<'a> {
         Ok(value)
     }
 }
-pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<Vec<String>, String> {
+pub(super) struct ModelDirectory {
+    pub(super) models: Vec<String>,
+    pub(super) lifecycle: BTreeMap<String, wire::ModelLifecycle>,
+}
+
+pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<ModelDirectory, String> {
     let t = Transport::new(p, key)?;
     let mut ids = Vec::new();
+    let mut lifecycle = BTreeMap::new();
     let mut seen = HashSet::new();
     let mut cursors = HashSet::new();
     let mut cursor = None::<String>;
@@ -350,6 +360,12 @@ pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<Vec<String>, String
         }
         let (items, more) = wire::decode_models(&p.protocol, &page)
             .map_err(|_| "无法确认完整模型目录。旧目录已保留，请核对协议或手动填写模型 ID。")?;
+        let statuses = wire::directory_lifecycle(&p.protocol, &page)
+            .map_err(|_| "模型生命周期信息矛盾，旧目录已保留。")?;
+        for (id, status) in statuses {
+            wire::merge_lifecycle(&mut lifecycle, id, status)
+                .map_err(|_| "模型生命周期信息矛盾，旧目录已保留。")?;
+        }
         for model in items {
             if seen.insert(model.clone()) {
                 ids.push(model);
@@ -364,9 +380,15 @@ pub(super) fn list(p: &Profile, key: Option<&str>) -> Result<Vec<String>, String
             None => {
                 if ids.is_empty() {
                     return Err("没有读到可用模型。请检查权限或手填模型 ID。".into());
-                } else {
-                    return Ok(ids);
                 }
+                // All-retired is a complete but empty selectable directory, not
+                // a transport failure. Preserve the explicitly supplied IDs as
+                // evidence without presenting them as new selectable models.
+                ids.retain(|id| lifecycle.get(id) != Some(&wire::ModelLifecycle::Retired));
+                return Ok(ModelDirectory {
+                    models: ids,
+                    lifecycle,
+                });
             }
         }
     }

@@ -178,6 +178,65 @@ fn serve_once(body: Value) -> (String, std::thread::JoinHandle<String>) {
 }
 
 #[test]
+fn retired_model_selection_is_bound_to_the_unchanged_session_credential() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let (url, server) = serve_once(json!({
+        "data": [
+            {"id": "active-model", "lifecycle": "active"},
+            {"id": "retired-model", "lifecycle": "retired"}
+        ],
+        "has_more": false
+    }));
+    let key = format!("fictional-{}", unique());
+    let p = call(
+        "connection.save",
+        json!({
+            "kind": "api", "name": "虚构目录", "baseUrl": url,
+            "protocol": "anthropic", "keyMode": "session", "key": key, "model": "active-model"
+        }),
+    )
+    .unwrap();
+    let directory = call(
+        "connection.models",
+        json!({
+            "id": p["id"], "revision": p["revision"], "confirm": true
+        }),
+    )
+    .unwrap();
+    let request = server.join().unwrap();
+    assert!(request.starts_with("GET /v1/models HTTP/"));
+    assert_eq!(directory["modelLifecycle"]["retired-model"], "retired");
+
+    let mut edit = json!({
+        "id": directory["id"], "revision": directory["revision"], "kind": "api",
+        "name": "虚构目录", "baseUrl": url, "protocol": "anthropic",
+        "keyMode": "session", "model": "retired-model"
+    });
+    assert!(call("connection.save", edit.clone()).is_err());
+    let saved = call("connection.list", json!({})).unwrap();
+    assert_eq!(saved["profiles"][0], directory);
+    assert!(!saved.to_string().contains(&key));
+    let c = db(&ws.root).unwrap();
+    let original = current(&c, &directory, false).unwrap();
+    assert!(vault::session_has(&original.slot(&ws.root)));
+    edit["key"] = json!(format!("fictional-{}", unique()));
+    let changed = call("connection.save", edit).unwrap();
+    assert_eq!(changed["model"], "retired-model");
+    assert_eq!(changed["models"], json!([]));
+    assert!(changed.get("modelLifecycle").is_none());
+    assert_eq!(changed["status"], "saved");
+    assert!(!vault::session_has(&original.slot(&ws.root)));
+    call(
+        "connection.remove",
+        json!({
+            "id": changed["id"], "revision": changed["revision"], "confirm": true
+        }),
+    )
+    .unwrap();
+}
+
+#[test]
 fn four_session_credentials_only_travel_in_the_right_headers() {
     let (_tmp, ws) = workspace();
     let call = |op, p| ws.call(&Identity::Owner, op, p);

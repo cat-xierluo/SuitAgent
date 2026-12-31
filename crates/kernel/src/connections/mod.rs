@@ -3,6 +3,7 @@
 mod approvals;
 mod endpoint;
 mod harness;
+mod provider_guidance;
 mod routing;
 #[cfg(test)]
 mod tests;
@@ -14,7 +15,7 @@ use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{path::Path, time::Duration};
+use std::{collections::BTreeMap, path::Path, time::Duration};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -35,6 +36,8 @@ struct Profile {
     nonce: String,
     model: String,
     models: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    model_lifecycle: BTreeMap<String, wire::ModelLifecycle>,
     status: String,
     verified_at: Option<String>,
     served_model: Option<String>,
@@ -120,11 +123,15 @@ impl Profile {
         } else {
             &self.status
         };
-        json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
+        let mut public = json!({"id":self.id,"revision":self.revision,"kind":self.kind,"name":self.name,
         "preset":self.preset,"protocol":self.protocol,"baseUrl":self.base_url,"keyMode":self.key_mode,
         "hasKey":has_key,"keyState":key_state,"model":self.model,"models":self.models,"status":status,
         "verifiedAt":self.verified_at,"servedModel":self.served_model,
-        "harnessId":self.harness_id,"path":self.path,"detail":self.detail})
+        "harnessId":self.harness_id,"path":self.path,"detail":self.detail});
+        if !self.model_lifecycle.is_empty() {
+            public["modelLifecycle"] = json!(self.model_lifecycle);
+        }
+        public
     }
     fn check_harness_identity(&self) -> Result<(), String> {
         let pin = harness::pin(&self.harness_id)?;
@@ -148,10 +155,18 @@ impl Profile {
         }
         Ok(())
     }
+    fn check_selection(&self, model: &str) -> Result<(), String> {
+        if self.model != model
+            && self.model_lifecycle.get(model) == Some(&wire::ModelLifecycle::Retired)
+        {
+            return Err("上次完整目录明确标记此型号已退役。请刷新目录或选择其他型号。".into());
+        }
+        Ok(())
+    }
     fn clear_test(&mut self) {
         self.verified_at = None;
         self.served_model = None;
-        self.status = if self.models.is_empty() {
+        self.status = if self.models.is_empty() && self.model_lifecycle.is_empty() {
             "saved"
         } else {
             "listed"
@@ -411,6 +426,7 @@ fn save(root: &Path, mut p: Value) -> Reply {
     let rotate = !same_origin || new_key.is_some();
     if rotate {
         v.models.clear();
+        v.model_lifecycle.clear();
         if v.key_mode == "none" {
             v.nonce.clear()
         } else if new_key.is_some() {
@@ -418,8 +434,14 @@ fn save(root: &Path, mut p: Value) -> Reply {
         } else {
             return Err("新建连接或更换地址、凭据方式后必须重新填写密钥。".into());
         }
-    } else if v.key_mode == "session" && !vault::session_has(&v.slot(root)) {
-        return Err("会话密钥已失效，请重新填写。".into());
+    } else {
+        // Directory evidence belongs to the unchanged endpoint and credential.
+        if let Some(old) = &original {
+            old.check_selection(&v.model)?;
+        }
+        if v.key_mode == "session" && !vault::session_has(&v.slot(root)) {
+            return Err("会话密钥已失效，请重新填写。".into());
+        }
     }
     if rotate || original.as_ref().is_none_or(|x| x.model != v.model) {
         v.clear_test()
@@ -473,6 +495,7 @@ pub(super) fn dispatch(
             if !model.is_empty() || !v.harness() {
                 check_model(model, &v.protocol)?
             }
+            v.check_selection(model)?;
             if v.model != model {
                 v.model = model.into();
                 if v.key_mode == "session" && vault::session_has(&v.slot(root)) {
@@ -518,9 +541,13 @@ pub(super) fn dispatch(
             let mut updated = v.clone();
             if op == "connection.models" {
                 let secret = v.credential(root)?;
-                updated.models = endpoint::list(&v, secret.as_ref().map(|k| k.as_str()))?;
+                let directory = endpoint::list(&v, secret.as_ref().map(|k| k.as_str()))?;
+                updated.models = directory.models;
+                updated.model_lifecycle = directory.lifecycle;
                 if updated.model.is_empty() {
-                    updated.model = updated.models[0].clone();
+                    if let Some(first) = updated.models.first() {
+                        updated.model = first.clone();
+                    }
                 }
                 if updated.status != "verified" {
                     updated.clear_test()
