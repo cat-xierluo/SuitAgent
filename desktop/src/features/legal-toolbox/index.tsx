@@ -14,6 +14,7 @@ import {
 } from './calculator.ts'
 import { legalTools, type LegalToolId } from './quickToolPreferences'
 import { LprReference } from './LprReference'
+import { LostIncome } from './LostIncome'
 import { LibertyCompensation } from './LibertyCompensation'
 import './toolbox.css'
 
@@ -616,8 +617,10 @@ export function LegalTool({ tool }: { tool: LegalToolId }) {
     <DelayedPerformance />
   ) : tool === 'lpr' ? (
     <LprReference />
-  ) : (
+  ) : tool === 'liberty-compensation' ? (
     <LibertyCompensation />
+  ) : (
+    <LostIncome />
   )
 }
 

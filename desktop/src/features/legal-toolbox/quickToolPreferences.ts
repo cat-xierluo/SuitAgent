@@ -7,6 +7,7 @@ export const legalTools = [
   { id: 'delay', label: '迟延履行加倍部分债务利息估算' },
   { id: 'lpr', label: 'LPR 历史查询' },
   { id: 'liberty-compensation', label: '国家赔偿人身自由估算' },
+  { id: 'lost-income', label: '民事人身损害误工费估算' },
 ] as const
 export type LegalToolId = (typeof legalTools)[number]['id']
 const defaultPins: LegalToolId[] = ['period', 'fee', 'interest', 'delay']
