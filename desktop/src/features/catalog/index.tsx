@@ -1,4 +1,5 @@
 import { t, locale } from '../../i18n'
+import Intake from './Intake'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpRight,
@@ -371,6 +372,7 @@ export default function Catalog({ matters, active, onOpen, onPeek, onNew, execut
           {pending ? t('正在查找') : t('重新扫描')}
         </button>
       </header>
+      <Intake matters={matters} active={active} />
       <div className="ct-controls">
         <form
           onSubmit={(e) => {
