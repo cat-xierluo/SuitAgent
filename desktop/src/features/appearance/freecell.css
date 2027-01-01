@@ -1,0 +1,137 @@
+.fc-game {
+  padding: 16px 20px;
+  min-height: 0;
+  overflow: auto;
+}
+.fc-scroll {
+  overflow: auto;
+}
+.fc-board {
+  min-width: 320px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1.2px) 0 0/7px
+      7px,
+    var(--paper);
+}
+.fc-top {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.fc-group {
+  flex: 1;
+  min-width: 0;
+}
+.fc-group h3 {
+  margin: 0 0 6px;
+  font: 600 11px var(--dm-mono);
+  color: var(--ink);
+}
+.fc-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.fc-tableau {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 12rem;
+}
+.fc-column {
+  min-width: 0;
+}
+.fc-board .fc-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  justify-content: space-between;
+  background: var(--paper);
+  color: var(--muted);
+  border: 1px dashed var(--muted);
+  border-radius: 2px;
+  font: 700 clamp(11px, 2.2vw, 15px) var(--dm-mono);
+  text-align: left;
+}
+.fc-board .fc-card.filled {
+  background: #fffefa;
+  color: #172d4b;
+  border: 1px solid #79879b;
+  box-shadow: 1px 1px 0 #79879b;
+}
+.fc-board .fc-card.red {
+  color: #a0213b;
+}
+.fc-board .fc-suit {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+.fc-board .fc-card.buried {
+  min-height: 26px;
+  margin-bottom: 2px;
+}
+.fc-board .fc-card[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.fc-board .fc-card.target {
+  border: 2px solid var(--accent);
+}
+.fc-board .fc-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fc-board .fc-card:disabled {
+  cursor: default;
+}
+.sb-chooser {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+}
+.sb-chooser .sa-btn {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px;
+}
+.sb-chooser-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  border: 1px solid var(--accent);
+  flex-shrink: 0;
+  font: 700 22px var(--dm-mono);
+  color: var(--accent);
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--accent) 18%, transparent) 1px,
+      transparent 1.2px
+    )
+    0 0/6px 6px;
+}
+.sb-chooser small {
+  display: block;
+  color: var(--muted);
+  white-space: normal;
+}
+@media (max-width: 490px) {
+  .fc-game {
+    padding: 12px;
+  }
+  .fc-board {
+    padding: 7px;
+  }
+  .fc-top {
+    gap: 6px;
+  }
+}
