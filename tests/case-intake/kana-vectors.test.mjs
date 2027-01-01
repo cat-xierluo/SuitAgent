@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url'
 import { webcrypto } from 'node:crypto'
 
 const { CASE_INTAKE_CLI: bin, CASE_INTAKE_LINKEDOM: dom, CASE_INTAKE_BUNDLE: bundle } = process.env
-if (!bin || !dom || !bundle) throw Error('CASE_INTAKE_CLI, CASE_INTAKE_LINKEDOM and CASE_INTAKE_BUNDLE required')
+if (!bin || !dom || !bundle)
+  throw Error('CASE_INTAKE_CLI, CASE_INTAKE_LINKEDOM and CASE_INTAKE_BUNDLE required')
 const vectors = JSON.parse(readFileSync(new URL('./kana-vectors.json', import.meta.url), 'utf8'))
 const rootDir = mkdtempSync(join(tmpdir(), 'case-intake-kana-vectors-'))
 const home = join(rootDir, 'home'),

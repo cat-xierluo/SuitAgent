@@ -56,7 +56,12 @@ if (!process.env.CASE_INTAKE_PHASE) {
       fixture,
       JSON.stringify({ dir, home, db, a, b, source, storage: join(dir, 'storage.json') }),
     )
-    const env = { ...process.env, CASE_INTAKE_PHASE: 'begin', CASE_INTAKE_KIND: kind, CASE_INTAKE_FIXTURE: fixture }
+    const env = {
+      ...process.env,
+      CASE_INTAKE_PHASE: 'begin',
+      CASE_INTAKE_KIND: kind,
+      CASE_INTAKE_FIXTURE: fixture,
+    }
     const child = spawn(process.execPath, [process.argv[1]], { env, stdio: ['ignore', 'pipe', 'pipe'] })
     const closed = once(child, 'close')
     let output = '',

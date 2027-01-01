@@ -197,7 +197,8 @@ mod filename_tests {
         assert_eq!(filename_key("FILE.txt"), filename_key("file.txt"));
         assert_eq!(filename_key("é.txt"), None);
         let vectors: Vec<(String, String, bool)> =
-            serde_json::from_str(include_str!("../../../tests/case-intake/kana-vectors.json")).unwrap();
+            serde_json::from_str(include_str!("../../../tests/case-intake/kana-vectors.json"))
+                .unwrap();
         for (a, b, equal) in vectors {
             for (left, right) in [(&a, &b), (&b, &a)] {
                 let l = filename_key(&format!("{left}資料.txt")).unwrap();

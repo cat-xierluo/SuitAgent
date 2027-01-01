@@ -85,7 +85,9 @@ Object.defineProperty(window, 'localStorage', {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { Catalog, WorkspaceScope, setLanguage } = await import(pathToFileURL(process.env.CASE_INTAKE_BUNDLE).href)
+const { Catalog, WorkspaceScope, setLanguage } = await import(
+  pathToFileURL(process.env.CASE_INTAKE_BUNDLE).href
+)
 let i = 0,
   active = true,
   picked = null,

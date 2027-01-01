@@ -185,4 +185,18 @@ assert.match(call(0, 'file.import', { ...arg, requestId: otherId }, true), /未�
 assert.equal(call(0, 'receipt.get', { requestId: otherId, intakeMatterId: b.id }).state, 'unknown')
 assert(!existsSync(target))
 console.log('PASS 写前真实终止；重开待核，同号和新号同目标均不重发')
+const archived = call(0, 'matter.update', {
+  id: a.id,
+  revision: a.revision,
+  requestId: 'archive-a',
+  status: 'archived',
+})
+assert.equal(archived.status, 'archived')
+const beforeArchiveReplay = readFileSync(join(a.path, '00 收件', '材料.txt'))
+assert.match(call(0, 'file.import', p, true), /归档/)
+assert.deepEqual(readFileSync(join(a.path, '00 收件', '材料.txt')), beforeArchiveReplay)
+const archivedReceipt = call(0, 'receipt.get', { requestId: req, intakeMatterId: a.id })
+assert.equal(archivedReceipt.state, 'completed')
+assert.deepEqual(archivedReceipt.result, first)
+console.log('PASS 归档后原号拒绝导入、文件不变，原回执仍可查询')
 console.log('fixture', root)
