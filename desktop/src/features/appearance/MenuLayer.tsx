@@ -7,10 +7,19 @@ import { Check, ChevronRight } from '../../icons'
 // Only the single-select popup is replaced. Text editing, touch and high contrast stay native.
 const excluded =
   'select[multiple],select[size],.sa-editor-engine select,.sa-editor-viewport select,[data-native] select'
+function effectivelyDisabled(control: HTMLSelectElement) {
+  if (control.disabled) return true
+  for (let parent = control.parentElement; parent; parent = parent.parentElement) {
+    if (parent.localName !== 'fieldset' || !parent.hasAttribute('disabled')) continue
+    const legend = Array.from(parent.children).find((child) => child.localName === 'legend')
+    if (!legend?.contains(control)) return true
+  }
+  return false
+}
 function eligible(node: EventTarget | null) {
   return (
     node instanceof HTMLSelectElement &&
-    !node.disabled &&
+    !effectivelyDisabled(node) &&
     node.options.length > 0 &&
     !node.matches(excluded) &&
     !matchMedia('(forced-colors: active), (pointer: coarse)').matches &&
@@ -25,16 +34,26 @@ function label(control: HTMLSelectElement) {
     tr('选择一项')
   )
 }
-function List({ source, close }: { source: HTMLSelectElement; close: (restore?: boolean) => void }) {
+function List({ source, close }: { source: HTMLSelectElement; close: (restore?: boolean) => boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const changes = useRef<MutationObserver | null>(null)
   const items = Array.from(source.options)
+  const snapshot = useRef(
+    items.map((option) => ({
+      option,
+      value: option.value,
+      label: option.label,
+      group: option.parentElement,
+      groupLabel: option.parentElement instanceof HTMLOptGroupElement ? option.parentElement.label : '',
+    })),
+  ).current
   const enabled = (i: number) =>
     !!items[i] &&
     !items[i].disabled &&
     !items[i].hidden &&
     !(
       items[i].parentElement instanceof HTMLOptGroupElement &&
-      items[i].parentElement?.hasAttribute('disabled')
+      (items[i].parentElement.hasAttribute('disabled') || items[i].parentElement.hidden)
     )
   const indexes = items.map((_, i) => i).filter(enabled)
   const [cursor, point] = useState(() =>
@@ -43,12 +62,26 @@ function List({ source, close }: { source: HTMLSelectElement; close: (restore?: 
   const prefix = useRef({ time: 0, text: '' })
   const selected = source.selectedIndex
   function choose(i: number) {
-    if (!source.isConnected || source.disabled || !enabled(i) || source.options[i] !== items[i]) {
+    const original = snapshot[i]
+    const option = source.options[i]
+    if (
+      !source.isConnected ||
+      effectivelyDisabled(source) ||
+      !!changes.current?.takeRecords().length ||
+      !enabled(i) ||
+      !original ||
+      option !== original.option ||
+      option.value !== original.value ||
+      option.label !== original.label ||
+      option.parentElement !== original.group ||
+      (option.parentElement instanceof HTMLOptGroupElement &&
+        option.parentElement.label !== original.groupLabel)
+    ) {
       close()
       return
     }
-    close(true)
-    if (selected === i) return
+    if (!close(true)) return
+    if (source.selectedIndex === i) return
     source.selectedIndex = i
     source.dispatchEvent(new Event('input', { bubbles: true }))
     source.dispatchEvent(new Event('change', { bubbles: true }))
@@ -81,7 +114,7 @@ function List({ source, close }: { source: HTMLSelectElement; close: (restore?: 
     const scroll = (e: Event) => {
       if (e.target !== menu && !(e.target instanceof Node && menu.contains(e.target))) close()
     }
-    if (!source.isConnected || !menu.isConnected || source.disabled) {
+    if (!source.isConnected || !menu.isConnected || effectivelyDisabled(source)) {
       close()
       return
     }
@@ -97,14 +130,21 @@ function List({ source, close }: { source: HTMLSelectElement; close: (restore?: 
     const blur = () => close()
     window.addEventListener('blur', blur)
     const observe = new MutationObserver(blur)
+    changes.current = observe
     observe.observe(source, {
       attributes: true,
-      attributeFilter: ['disabled', 'hidden'],
+      attributeFilter: ['disabled', 'hidden', 'value', 'label'],
       subtree: true,
       childList: true,
       characterData: true,
     })
+    const removalObserver = new MutationObserver(() => {
+      if (!source.isConnected) close()
+    })
+    removalObserver.observe(document, { childList: true, subtree: true })
     return () => {
+      removalObserver.disconnect()
+      changes.current = null
       observe.disconnect()
       sizeObserver.disconnect()
       document.removeEventListener('pointerdown', outside, true)
@@ -184,7 +224,7 @@ function List({ source, close }: { source: HTMLSelectElement; close: (restore?: 
         const group = option.parentElement,
           heading =
             group instanceof HTMLOptGroupElement && items[i - 1]?.parentElement !== group ? group.label : ''
-        if (option.hidden) return null
+        if (option.hidden || (group instanceof HTMLOptGroupElement && group.hidden)) return null
         return (
           <div key={i} role="presentation">
             {heading && <div className="dm-menu-group">{heading}</div>}
@@ -211,13 +251,16 @@ function List({ source, close }: { source: HTMLSelectElement; close: (restore?: 
   )
 }
 export function MenuLayer() {
-  const [source, open] = useState<HTMLSelectElement>()
-  const control = useRef<HTMLSelectElement | undefined>(undefined)
-  function close(restore = false) {
-    const el = control.current
+  const [session, open] = useState<{ source: HTMLSelectElement; id: number }>()
+  const control = useRef<{ source: HTMLSelectElement; id: number } | undefined>(undefined)
+  const nextId = useRef(0)
+  function close(id: number, restore = false) {
+    if (control.current?.id !== id) return false
+    const el = control.current.source
     control.current = undefined
     open(undefined)
     if (restore && el?.isConnected) el.focus({ preventScroll: true })
+    return true
   }
   useEffect(() => {
     function show(e: MouseEvent | KeyboardEvent) {
@@ -233,8 +276,9 @@ export function MenuLayer() {
       e.preventDefault()
       e.stopPropagation()
       el.focus({ preventScroll: true })
-      control.current = el
-      open(el)
+      const next = { source: el, id: ++nextId.current }
+      control.current = next
+      open(next)
     }
     document.addEventListener('mousedown', show, true)
     document.addEventListener('keydown', show, true)
@@ -243,7 +287,10 @@ export function MenuLayer() {
       document.removeEventListener('keydown', show, true)
     }
   }, [])
-  return source
-    ? createPortal(<List source={source} close={close} />, source.closest('dialog[open]') || document.body)
+  return session
+    ? createPortal(
+        <List key={session.id} source={session.source} close={(restore) => close(session.id, restore)} />,
+        session.source.closest('dialog[open]') || document.body,
+      )
     : null
 }
