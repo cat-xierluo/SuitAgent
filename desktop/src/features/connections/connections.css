@@ -122,7 +122,7 @@
   border: 1px dashed var(--line);
   border-radius: 12px;
   font-size: 13px;
-  background: #ffffff8c;
+  background: var(--paper);
 }
 .cn-row {
   align-items: center;
@@ -160,8 +160,8 @@
   border-radius: 5px;
   font-size: 11px;
   font-weight: 500;
-  color: #708078;
-  background: #f1f3ef;
+  color: var(--muted);
+  background: var(--dm-sub);
 }
 .cn-verified {
   color: #236b58;
@@ -209,7 +209,7 @@
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   padding: 9px 10px;
   font: inherit;
@@ -219,7 +219,7 @@
 .cn-root input:focus,
 .cn-root select:focus {
   border-color: var(--dm-focus);
-  box-shadow: 0 0 0 3px #7cb7a724;
+  box-shadow: var(--dm-focus-ring);
 }
 .cn-model input {
   width: min(260px, 60%);
@@ -242,7 +242,6 @@ dialog.cn-sheet.cn-dialog {
 }
 .cn-dialog-head h2 {
   margin: 5px 0 0;
-  font-family: 'Songti SC', 'STSong', serif;
   font-size: 21px;
 }
 .cn-dialog-head button {

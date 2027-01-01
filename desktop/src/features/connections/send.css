@@ -54,7 +54,7 @@ dialog.cn-sheet footer button {
   justify-content: center;
   gap: 4px;
   white-space: nowrap;
-  background-color: #fff;
+  background-color: var(--paper);
   color: var(--ink);
   border: 1px solid var(--line);
   cursor: pointer;
@@ -109,7 +109,7 @@ dialog.cn-sheet[open] {
   flex-direction: column;
 }
 dialog.cn-sheet::backdrop {
-  background: rgb(16 37 31 / 36%);
+  background: var(--dm-backdrop, rgb(16 37 31 / 36%));
   backdrop-filter: blur(3px);
 }
 dialog.cn-sheet header,
@@ -118,7 +118,6 @@ dialog.cn-sheet footer {
   border-bottom: 1px solid var(--line);
 }
 dialog.cn-sheet header h2 {
-  font-family: 'Songti SC', 'STSong', serif;
   font-size: 21px;
   line-height: 1.5;
   color: var(--ink);

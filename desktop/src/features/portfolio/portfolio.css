@@ -50,7 +50,7 @@
 }
 .pf-eyebrow span {
   margin: 0 5px;
-  color: #aab6b4;
+  color: var(--dm-edge);
 }
 .pf-header h1 {
   margin: 0;
@@ -83,7 +83,7 @@
   min-height: 34px;
   padding: 6px 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--dm-radius);
   background: var(--paper, #fff);
   color: var(--ink, #192d33);
   font-weight: 550;
@@ -172,7 +172,7 @@
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--dm-radius);
   background: var(--paper, #fff);
   color: var(--muted);
 }
@@ -213,19 +213,19 @@
   margin-left: auto;
   padding: 3px;
   background: var(--line);
-  border-radius: 7px;
+  border-radius: calc(var(--dm-radius) + 3px);
 }
 .pf-view button {
   border: 0;
   background: transparent;
   color: var(--muted, #64757a);
-  border-radius: 4px;
+  border-radius: var(--dm-radius);
   padding: 4px 10px;
   white-space: nowrap;
 }
 .pf-view button[aria-pressed='true'] {
   color: var(--ink, #192d33);
-  background: white;
+  background: var(--paper);
   box-shadow: 0 1px 3px #193d3018;
   font-weight: 600;
 }
@@ -237,8 +237,8 @@
   padding: 12px 14px;
   margin: 0 0 12px;
   border: 1px solid var(--line, #e1e6e5);
-  background: #fff;
-  border-radius: 6px;
+  background: var(--paper);
+  border-radius: var(--dm-panel-radius);
 }
 .pf-filters label {
   display: grid;
@@ -252,7 +252,7 @@
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink, #192d33);
 }
 .pf-text-button {
@@ -518,8 +518,8 @@
   text-align: center;
   padding: 62px 20px 68px;
   border: 1px solid var(--line, #e1e6e5);
-  border-radius: 7px;
-  background: white;
+  border-radius: var(--dm-panel-radius);
+  background: var(--paper);
 }
 .pf-empty strong {
   font-size: 15px;

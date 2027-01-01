@@ -78,5 +78,5 @@
   padding: 12px 14px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: linear-gradient(150deg, var(--hover), #fff);
+  background: linear-gradient(150deg, var(--hover), var(--paper));
 }

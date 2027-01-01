@@ -51,7 +51,7 @@
 .pr-page textarea {
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: white;
+  background: var(--paper);
   padding: 7px 9px;
   min-width: 0;
 }
@@ -151,7 +151,7 @@
   gap: 6px;
 }
 .pr-sample {
-  border-radius: 14px;
+  border-radius: var(--dm-panel-radius);
   border: 1px solid var(--line);
   background: var(--paper);
   overflow: hidden;
@@ -498,7 +498,7 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: white;
+  background: var(--paper);
 }
 .pr-table {
   width: 100%;
@@ -727,7 +727,7 @@
 }
 .pr-page .pr-row-actions button:last-child {
   background: var(--soft);
-  border-color: #195b4e11;
+  border-color: var(--line);
 }
 .pr-page .pr-row-actions button:disabled {
   color: var(--muted);
@@ -870,7 +870,7 @@ dialog.sa-modal.wide:has(.pr-reports) {
   margin-top: 5px;
 }
 .pr-report-changes summary:focus-visible {
-  outline: 2px solid #297e74;
+  outline: 2px solid var(--dm-focus);
 }
 .pr-report-form,
 .pr-report-actions {
@@ -931,7 +931,7 @@ dialog.sa-modal.wide:has(.pr-reports) {
   max-height: clamp(148px, 35vh, 350px);
   margin: 9px 0;
   border-radius: 9px;
-  background: white;
+  background: var(--paper);
   border: 1px solid #dce4e0;
 }
 .pr-report-scroll table {

@@ -81,11 +81,10 @@
   --muted: var(--dm-muted);
   --accent: var(--dm-blue);
   --line: var(--dm-line);
-  --paper: white;
   --hover: var(--dm-sub);
   --soft: var(--dm-tint);
   color: var(--dm-navy);
-  background: linear-gradient(177deg, var(--dm-paper) 0 32px, white 84px);
+  background: linear-gradient(177deg, var(--dm-paper) 0 32px, var(--paper) 84px);
   border: 1px solid var(--dm-edge);
   border-radius: calc(var(--dm-radius) + 5px);
   box-shadow:
@@ -122,7 +121,24 @@
   font-family: var(--dm-mono);
 }
 :root[data-skin] .sa-shell .sa-settings .st-header {
-  background: linear-gradient(104deg, #fff 42%, transparent 98%), var(--dm-grid), var(--dm-paper);
+  background: linear-gradient(104deg, var(--paper) 42%, transparent 98%), var(--dm-grid), var(--dm-paper);
+}
+/* Section headings without their own icon use the same mark as dialog titles. */
+:root[data-skin]
+  .sa-settings
+  :is(.sn-heading, .cn-header, .role-settings-intro, .ch-heading, .oa-settings, .ext-header)
+  h2::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.95em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.08em;
+  background: var(--dm-stripe);
+  color: var(--dm-blue);
+}
+:root[data-skin] .sa-settings :is(.ch-section, .sa-reminders) h3 > .sa-glyph {
+  color: var(--dm-blue);
 }
 :root[data-skin] .sa-shell .st-back {
   background: var(--dm-sub);
@@ -165,12 +181,41 @@
     .st-grants,
     .sa-reminders,
     .sn-options,
-    .cli-guide-code,
-    .cli-guide-search,
-    .cli-guide-browser,
-    .st-symbol,
-    .cli-guide-intro-icon
+    .ch-section,
+    .oa-settings section,
+    .ext-list,
+    .ext-detail,
+    .cn-empty,
+    .cli-guide-browser
   ) {
+  border-radius: var(--dm-panel-radius);
+}
+:root[data-skin] .sa-settings :is(.ext-list, .ext-detail, .cli-guide-browser, .cli-guide-search) {
+  background: var(--paper);
+}
+:root[data-skin]
+  .sa-settings
+  :is(
+    .cn-route-editor,
+    .ch-card,
+    .ch-peer,
+    .ch-review,
+    .ch-token,
+    .ch-original,
+    .oa-options button,
+    .oa-command,
+    .oa-binding,
+    .oa-demo,
+    .ext-plan,
+    .ext-document,
+    .cli-guide-notice
+  ) {
+  border-radius: var(--dm-radius);
+}
+:root[data-skin] .sa-settings :is(.oa-command, .oa-binding, .oa-demo, .cli-guide-code) {
+  background: var(--dm-sub);
+}
+:root[data-skin] .sa-settings :is(.cli-guide-code, .cli-guide-search, .st-symbol, .cli-guide-intro-icon) {
   border-radius: calc(var(--dm-radius) + 3px);
 }
 :root[data-skin] .sa-settings .st-space {
@@ -210,7 +255,7 @@
   background: var(--dm-tint);
 }
 :root[data-skin] .role-settings-actions .role-settings-primary:not(:disabled) {
-  background: var(--dm-blue);
+  background: var(--dm-primary);
   color: white;
 }
 :root[data-skin] .role-settings-actions .role-settings-primary:not(:disabled):hover {

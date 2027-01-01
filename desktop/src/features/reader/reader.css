@@ -44,7 +44,7 @@
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--line);
-  background: #fafbfa;
+  background: var(--bg);
 }
 .sr-side-heading {
   height: 60px;
@@ -120,7 +120,7 @@
   gap: 9px;
   align-items: center;
   padding: 9px 14px !important;
-  border-bottom: 1px solid #edf0ef !important;
+  border-bottom: 1px solid var(--line2) !important;
 }
 .sr-entry svg {
   flex: none;
@@ -244,7 +244,7 @@
   text-align: center;
 }
 .sr-text {
-  background: var(--paper);
+  background: #fff;
   max-width: 850px;
   width: 100%;
   padding: 30px 38px;
@@ -368,7 +368,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #f5f7f5;
+  background: var(--dm-sub);
   border-right: 1px solid var(--line);
 }
 .sr-library-heading {
@@ -538,7 +538,7 @@
 .sr-file-row {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #edf0ef;
+  border-bottom: 1px solid var(--line2);
   padding-left: 10px;
 }
 .sr-file-row.active {

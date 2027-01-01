@@ -48,7 +48,7 @@
   border: 1px solid var(--line);
   box-shadow: var(--dm-card-raised);
   border-radius: var(--dm-panel-radius);
-  background: linear-gradient(175deg, transparent -80%, white 31%), var(--dm-grid), white;
+  background: linear-gradient(175deg, transparent -80%, var(--paper) 31%), var(--dm-grid), var(--paper);
 }
 .dt-card:hover {
   border-color: var(--dm-edge);
@@ -303,7 +303,7 @@
 .dt-presets button {
   padding: 6px 12px;
   border-color: var(--line);
-  background: white;
+  background: var(--paper);
 }
 .dt-presets .dt-undo {
   margin-left: auto;
@@ -346,7 +346,7 @@
 .dt-spec {
   min-width: 0;
   position: relative;
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--dm-edge);
   box-shadow: var(--dm-card-raised);
   border-radius: var(--dm-radius);
