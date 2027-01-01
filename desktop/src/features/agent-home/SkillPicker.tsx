@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import { errorText } from '../../model'
 import type { Execute } from '../../types'
@@ -34,7 +34,8 @@ export default function SkillPicker({
   const generation = useRef(0)
   const current = (seq: number) => generation.current === seq && isCurrentDraftIntent(draftIntent)
 
-  useEffect(() => {
+  // Invalidate before asynchronous continuations can act on an unmounted picker.
+  useLayoutEffect(() => {
     generation.current++
     setOpen(false)
     setPreview(undefined)
@@ -97,7 +98,12 @@ export default function SkillPicker({
     setMessage('')
     try {
       try {
-        await checkPreview(execute, demo, preview)
+        // A late catalog read must not start another read in a new scope.
+        const verify: Execute = (op, params) => {
+          if (!current(seq)) return Promise.reject(new Error('stale skill preview'))
+          return execute(op, params)
+        }
+        await checkPreview(verify, demo, preview)
       } catch (error) {
         if (current(seq)) setPreview(undefined)
         throw error

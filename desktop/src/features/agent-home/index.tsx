@@ -920,6 +920,7 @@ export default function AgentHome(props: Props) {
         </div>
       )}
       <SkillPicker
+        key={data.workspace}
         demo={data.demo}
         execute={execute}
         active={active}

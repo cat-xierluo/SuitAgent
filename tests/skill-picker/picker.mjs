@@ -229,6 +229,12 @@ let working = false
 let isDemo = false
 let active = true
 let intent = 0
+let workspace = 'personal-a'
+const copied = []
+Object.defineProperty(globalThis, 'navigator', {
+  configurable: true,
+  value: { clipboard: { writeText: async (text) => copied.push(text) } },
+})
 const appendToCurrentDraft = (text) => {
   if (working) return false
   currentDraft += (currentDraft ? '\n\n' : '') + text
@@ -239,6 +245,7 @@ const renderDraft = () =>
   act(async () =>
     root.render(
       React.createElement(LocalizedPicker, {
+        key: workspace,
         execute,
         active,
         demo: isDemo,
@@ -250,7 +257,7 @@ const renderDraft = () =>
       }),
     ),
   )
-async function beginInsert() {
+async function beginInsert(action = 'insert') {
   await clear()
   scenario = { ...personal, items: [enabled] }
   fail = false
@@ -260,6 +267,7 @@ async function beginInsert() {
   isDemo = false
   active = true
   intent = 1
+  workspace = 'personal-a'
   await renderDraft()
   await toggle()
   await click('[data-skill-item]')
@@ -268,7 +276,7 @@ async function beginInsert() {
   const held = Promise.withResolvers()
   const pending = { response: held.promise, started: 0, settled: 0 }
   holdNextUse = pending
-  await click('[data-skill-insert]')
+  await click(action === 'copy' ? '[data-skill-copy]' : '[data-skill-insert]')
   assert.equal(pending.started, 1)
   assert.equal(pending.settled, 0)
   assert.equal(writes, before)
@@ -283,7 +291,14 @@ async function beginInsert() {
     },
   }
 }
-for (const replacement of ['complete send', 'reset', 'switch case', 'switch workspace', 'same draft edit']) {
+for (const replacement of [
+  'complete send',
+  'reset',
+  'switch case',
+  'switch workspace',
+  'same-mode identity',
+  'same draft edit',
+]) {
   const pending = await beginInsert()
   switch (replacement) {
     case 'complete send':
@@ -310,6 +325,11 @@ for (const replacement of ['complete send', 'reset', 'switch case', 'switch work
       currentDraft = '其他工作区的草稿'
       await renderDraft()
       break
+    case 'same-mode identity':
+      workspace = 'personal-b'
+      currentDraft = '同模式的新工作区草稿'
+      await renderDraft()
+      break
     case 'same draft edit':
       currentDraft += '（继续编辑）'
       await renderDraft()
@@ -327,6 +347,23 @@ for (const replacement of ['complete send', 'reset', 'switch case', 'switch work
     assert.equal(currentDraft, beforeDraft)
   }
 }
+// A held explicit copy belongs to the previous workspace, even when the
+// workspace mode and draft generation are unchanged.
+const oldCopy = await beginInsert('copy')
+workspace = 'personal-b'
+currentDraft = '新工作区稿件'
+await renderDraft()
+await oldCopy.settle()
+assert.equal(copied.length, 0)
+assert.equal(currentDraft, '新工作区稿件')
+await toggle()
+await click('[data-skill-item]')
+await click('[data-skill-copy]')
+assert.equal(copied.length, 1)
+assert.ok(copied[0].includes(fixtureContent.content))
+await click('[data-skill-insert]')
+assert.equal(writes, oldCopy.before + 1)
+assert.ok(currentDraft.startsWith('新工作区稿件\n\n'))
 await clear()
 await act(async () => root.unmount())
 console.log(
