@@ -5,6 +5,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   FileSpreadsheet,
+  FileText,
   ChevronRight,
   Clock3,
   Folders,
@@ -32,6 +33,10 @@ export const destinations = [
   { key: 'legal-tools', label: '法律工具箱', icon: FileSpreadsheet },
 ] as const
 
+// This local-only entry is deliberately not part of settings.sidebar.update's
+// supported persisted page IDs. It does not get a pin control until the kernel
+// contract and downgrade path are adopted together.
+export const contextDestination = { key: 'context-source', label: '本机上下文材料', icon: FileText } as const
 type Item = (typeof destinations)[number]
 type Change = Pick<Partial<SidebarPreferences>, 'hidden' | 'showRecent'>
 
@@ -199,6 +204,21 @@ export function SideMenu({ active, sidebar, badges, visit, manage, notify }: Men
     <div className="sn-container">
       <nav className="sa-nav" aria-label={t('业务导航')}>
         {primary.map((d) => page(d))}
+        <div className="sn-item" data-page={contextDestination.key}>
+          <button
+            type="button"
+            className={'sn-open' + (active === contextDestination.key ? ' active' : '')}
+            aria-current={active === contextDestination.key ? 'page' : undefined}
+            onClick={() => visit(contextDestination.key)}
+            aria-label={t(contextDestination.label)}
+            title={t(contextDestination.label)}
+          >
+            <span className="dm-nav-mark" aria-hidden="true">
+              <contextDestination.icon size={19} />
+            </span>
+            <span>{t(contextDestination.label)}</span>
+          </button>
+        </div>
         <button
           type="button"
           aria-label={t('更多')}
@@ -319,6 +339,7 @@ export function SidebarSettings({ sidebar }: { sidebar: Controller }) {
           <i aria-hidden="true" />
         </button>
       </div>
+      <p className="sn-hint">{t('本机上下文材料暂为固定入口，不参与侧栏偏好。')}</p>
       <p className="sn-hint">{t('收起入口不影响提醒、权限或助理任务。启动时仍从 Agent 首页开始。')}</p>
     </section>
   )

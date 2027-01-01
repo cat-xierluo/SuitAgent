@@ -5,6 +5,7 @@ import channels from './catalog/channels.json' with { type: 'json' }
 import cli from './catalog/cli.json' with { type: 'json' }
 import common from './catalog/common.json' with { type: 'json' }
 import connections from './catalog/connections.json' with { type: 'json' }
+import contextSource from './catalog/contextSource.json' with { type: 'json' }
 import extensions from './catalog/extensions.json' with { type: 'json' }
 import home from './catalog/home.json' with { type: 'json' }
 import onboarding from './catalog/onboarding.json' with { type: 'json' }
@@ -31,6 +32,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   cli,
   common,
   connections,
+  contextSource,
   home,
   onboarding,
   extensions,

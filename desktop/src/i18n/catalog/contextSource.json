@@ -1,0 +1,62 @@
+{
+  "本机上下文材料": ["Local context documents", "ローカル文脈資料"],
+  "先核对已导出的转写、听记、邮件正文或笔记文本，再自行决定用于哪项工作。": [
+    "Review exported transcripts, meeting notes, email bodies or notes before deciding where to use them.",
+    "エクスポート済みの文字起こし、会議メモ、メール本文、メモを確認してから利用先を決めます。"
+  ],
+  "仅在本页读取手动选择的文件，不接入外部账户，不关联案件，不保存、不自动发送或交办。离开本页或切换工作区即清除预览。": [
+    "Only manually selected files are read on this page. No external account, case association, saving, automatic sending or assignment. Leaving the page or switching workspace clears the preview.",
+    "このページで手動選択したファイルのみを読み取ります。外部アカウント接続、案件関連付け、保存、自動送信・依頼は行いません。ページ移動や作業領域切替でプレビューは消去されます。"
+  ],
+  "选择导出的文本": ["Choose exported text", "エクスポート済みテキストを選択"],
+  "清除本页预览": ["Clear this preview", "プレビューを消去"],
+  "支持 UTF-8 TXT / Markdown，单份最多 512 KiB。Markdown 仅按纯文本显示，换行统一为 LF；原件不变。": [
+    "UTF-8 TXT / Markdown, up to 512 KiB per file. Markdown is displayed as plain text and line endings are normalized to LF; originals are unchanged.",
+    "UTF-8 の TXT / Markdown、1件512 KiB まで。Markdown はプレーンテキスト表示、改行は LF に統一します。原本は変更しません。"
+  ],
+  "正在读取本机文本…": ["Reading local text…", "ローカルテキストを読み取り中…"],
+  "仅支持 UTF-8 的 TXT 或 Markdown 文本文件；不解析邮件容器、附件、音频或其他格式。": [
+    "Only UTF-8 TXT or Markdown text files are supported; email containers, attachments, audio and other formats are not parsed.",
+    "UTF-8 の TXT / Markdown テキストのみ対応。メールコンテナ、添付、音声、その他の形式は解析しません。"
+  ],
+  "请选择非空且不超过 512 KiB 的文本文件。": [
+    "Choose a nonempty text file of at most 512 KiB.",
+    "空でなく512 KiB 以下のテキストファイルを選択してください。"
+  ],
+  "文件不是有效的 UTF-8 文本，请先在原应用另存为 UTF-8。": [
+    "This is not valid UTF-8 text. Save it as UTF-8 in its original application first.",
+    "有効な UTF-8 テキストではありません。元のアプリで UTF-8 として保存し直してください。"
+  ],
+  "文件内容为空或包含不支持的控制字符。": [
+    "The file is blank or contains unsupported control characters.",
+    "ファイルが空白、または非対応の制御文字を含んでいます。"
+  ],
+  "未能完整读取此文本文件，请重新选择。": [
+    "The complete text file could not be read. Select it again.",
+    "テキストファイルを完全に読み取れませんでした。再選択してください。"
+  ],
+  "{n} 字节": ["{n} bytes", "{n} バイト"],
+  "只读文本预览（请选中文段）": [
+    "Read-only text preview (select a passage)",
+    "読み取り専用テキストプレビュー（段落を選択）"
+  ],
+  "已选择 {n} / 2000 个 UTF-16 单位": ["Selected {n} / 2000 UTF-16 units", "{n} / 2000 UTF-16 単位を選択"],
+  "选择全文": ["Select all text", "全文を選択"],
+  "复制选中的文本": ["Copy selected text", "選択テキストをコピー"],
+  "选中文段超过 2000 个 UTF-16 单位，请缩小选择范围。不会自动截断。": [
+    "The selection exceeds 2000 UTF-16 units. Select a shorter passage; nothing will be truncated automatically.",
+    "選択範囲が2000 UTF-16 単位を超えています。短い範囲を選択してください。自動切り捨ては行いません。"
+  ],
+  "本应用仅在点击复制时主动写入系统剪贴板；其他应用可能读取或同步剪贴板。请自行在需要的草稿中粘贴并核对，不会自动填入 Agent。": [
+    "The app writes to your system clipboard only when you click Copy; which other apps may read or sync. Paste and verify in the intended draft yourself; Agent input is never filled automatically.",
+    "アプリがシステムクリップボードに書き込むのは、コピーをクリックした場合のみです。他のアプリが読み取り・同期する場合があります。対象の下書きに自分で貼り付け確認してください。Agent へ自動入力されません。"
+  ],
+  "已复制所选原文，请自行粘贴。当前草稿未修改。": [
+    "Selected text copied. Paste it yourself. The current draft has not changed.",
+    "選択した原文をコピーしました。手動で貼り付けてください。現在の下書きは変更されていません。"
+  ],
+  "本机上下文材料暂为固定入口，不参与侧栏偏好。": [
+    "Local context documents are a fixed entry for now and are not included in sidebar preferences.",
+    "ローカル文脈資料は現在固定の入口で、サイドバー設定の対象外です。"
+  ]
+}

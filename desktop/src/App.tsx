@@ -42,10 +42,11 @@ import AgentDesk from './features/agents'
 import Grants from './features/agents/Grants'
 import type { Connections, Profile } from './features/connections'
 import SettingsView, { type Section } from './features/settings'
-import { destinations, SideMenu, useSidebar } from './features/settings/navigation'
+import { contextDestination, destinations, SideMenu, useSidebar } from './features/settings/navigation'
 import AgentHome from './features/agent-home'
 import Projects from './features/projects'
 import LegalToolbox from './features/legal-toolbox'
+import ContextSource from './features/context-source'
 import { QuickTools } from './features/legal-toolbox/QuickTools'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
@@ -53,7 +54,7 @@ import StarBreak from './features/appearance/StarBreak'
 import { AppearanceButton, AppearanceProvider, DotMark } from './features/appearance'
 import type { Features, Matter, RecordEntry, CalendarEntry, FileRef } from './types'
 
-const mainKeys: string[] = [...destinations.map((d) => d.key), 'settings']
+const mainKeys: string[] = [...destinations.map((d) => d.key), contextDestination.key, 'settings']
 type Notice = { message: string; type?: string }
 export default function App({ initialDemo }: { initialDemo: boolean }) {
   useLanguage()
@@ -730,7 +731,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                 <span>/</span>
                 {active === 'settings'
                   ? t('设置')
-                  : t(destinations.find((n) => n.key === active)?.label ?? '')}
+                  : t([...destinations, contextDestination].find((n) => n.key === active)?.label ?? '')}
               </span>
             ) : (
               tabs.map((tab) => {
@@ -888,6 +889,9 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                 onNew={create}
               />
             )}
+          </div>
+          <div className="sa-view" hidden={active !== contextDestination.key}>
+            {active === contextDestination.key && <ContextSource key={data.workspace} />}
           </div>
           <div className="sa-view" hidden={active !== 'legal-tools'}>
             {active === 'legal-tools' && <LegalToolbox />}
