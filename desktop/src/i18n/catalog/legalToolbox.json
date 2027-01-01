@@ -235,5 +235,66 @@
   "依据：法释〔2014〕8号第1–4、7条；2014年8月1日起施行。": [
     "Source: SPC Judicial Interpretation [2014] No. 8, Articles 1–4 and 7; effective August 1, 2014.",
     "根拠：法釈〔2014〕8号第1～4・7条、2014年8月1日施行。"
-  ]
+  ],
+  "LPR 历史查询": ["LPR history", "LPR 履歴照会"],
+  "中国大陆贷款市场报价利率（LPR）历史参考，仅按公历日取当日或之前最近一次公布值。": [
+    "Mainland China's loan prime rate (LPR) historical reference, using the latest published value dated on or before the selected calendar date.",
+    "中国本土のローンプライムレート（LPR）の履歴参照です。暦日単位で当日またはそれ以前の最新公表値を使用します。"
+  ],
+  "离线数据覆盖：{start} 至 {end}（均含）；核对日：{checked}。": [
+    "Offline coverage: {start} to {end} (both inclusive); verified on {checked}.",
+    "オフラインデータの対象期間：{start} ～ {end}（両日を含む）。確認日：{checked}。"
+  ],
+  "公布当日的实际公布时点须另核；参考分段不代表合同调息或法律适用，不确定实际应付利率，也不计算利息。": [
+    "Verify the actual time of publication separately on publication dates. Reference segments do not establish contract repricing or legal applicability, determine the actual payable rate, or calculate interest.",
+    "公表日の実際の公表時刻は別途確認してください。参照区間は契約金利の改定や法令の適用を示すものではなく、実際に支払うべき金利を確定せず、利息も計算しません。"
+  ],
+  "LPR 查询方式": ["LPR lookup mode", "LPR 照会方式"],
+  "单日参考": ["Single-date reference", "単日参照"],
+  "期间参考分段": ["Period reference segments", "期間の参照区間"],
+  "LPR 期限": ["LPR tenor", "LPR の期間区分"],
+  "1 年期": ["1-year", "1年物"],
+  "5 年期以上": ["5-year and above", "5年以上"],
+  "查询日期": ["Lookup date", "照会日"],
+  "起始日（含）": ["Start (inclusive)", "開始日（含む）"],
+  "截止日（不含）": ["End (exclusive)", "終了日（含まない）"],
+  "分段包含起始日、不包含截止日；若需包含期间最后一日，请填其下一日作为截止日。即便利率不变，也保留每次实际公布的分界。": [
+    "Segments include the start date and exclude the end date. To include a period's final day, enter the following day as the end date. Each actual publication remains a boundary even if the rate is unchanged.",
+    "各区間は開始日を含み、終了日を含みません。期間の最終日を含めるには翌日を終了日として入力してください。金利が変わらなくても実際の公表日ごとに区間を分けます。"
+  ],
+  "查询 LPR 历史参考": ["Look up LPR history", "LPR 履歴を参照"],
+  "请输入有效的公历日期（年-月-日）。": [
+    "Enter a valid calendar date (year-month-day).",
+    "有効な暦日（年-月-日）を入力してください。"
+  ],
+  "请选择支持的 LPR 期限。": ["Select a supported LPR tenor.", "対応する LPR の期間区分を選択してください。"],
+  "截止日（不含）必须晚于起始日（含）。": [
+    "The exclusive end date must be after the inclusive start date.",
+    "終了日（含まない）は開始日（含む）より後の日付にしてください。"
+  ],
+  "查询超出已核对的数据范围，不能提供部分结果或外推利率。": [
+    "The lookup is outside the verified coverage. No partial result or extrapolated rate is provided.",
+    "確認済みのデータ範囲外です。部分的な結果や外挿した金利は表示しません。"
+  ],
+  "历史数据不完整，无法可靠查询。": [
+    "Historical data is incomplete; a reliable lookup is unavailable.",
+    "履歴データが不完全なため、信頼できる照会結果を表示できません。"
+  ],
+  "公布年利率参考": ["Published annual rate reference", "公表年利の参照値"],
+  "实际公布日期：{date}。": ["Actual publication date: {date}.", "実際の公表日：{date}。"],
+  "查询日与公布日相同，实际公布时点须另核。": [
+    "The lookup date is the publication date. Verify the actual time of publication separately.",
+    "照会日と公表日が同じです。実際の公表時刻は別途確認してください。"
+  ],
+  "历史参考分段数": ["Historical reference segment count", "履歴参照区間数"],
+  "LPR 历史参考分段表": ["LPR historical reference segments", "LPR 履歴参照区間表"],
+  "实际公布日期": ["Actual publication date", "実際の公表日"],
+  "官方来源：中国货币网（全国银行间同业拆借中心）": [
+    "Official source: ChinaMoney (National Interbank Funding Center)",
+    "公式出典：中国貨幣網（全国銀行間同業拆借センター）"
+  ],
+  "LPR 历史数据：": ["LPR history:", "LPR 履歴データ："],
+  "LPR 说明及公告：": ["LPR information and announcements:", "LPR の説明・公告："],
+  "首条公布记录：": ["First publication in the snapshot:", "収録した最初の公表記録："],
+  "末条公布记录：": ["Last publication in the snapshot:", "収録した最後の公表記録："]
 }

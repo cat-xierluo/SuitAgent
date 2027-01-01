@@ -196,4 +196,171 @@ if (!url || !modulePath) {
     assert.equal(await p.evaluate(() => document.documentElement.dataset.fixtureBusinessCall), undefined)
     assert.deepEqual(unexpected, [])
   })
+  test('真实浏览器：LPR 历史查询双入口共用工具，日期边界、分段、三语和固定偏好正确', async (t) => {
+    const browser = await chromium.launch({
+      headless: true,
+      executablePath: process.env.QUICK_TOOLS_CHROMIUM || undefined,
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    })
+    t.after(() => browser.close())
+    const p = await browser.newPage({ viewport: { width: 1120, height: 850 } }),
+      unexpected = []
+    await p.route('**/*', async (r) => {
+      const q = r.request()
+      if (!q.url().startsWith(new URL(url).origin + '/') || ['fetch', 'xhr'].includes(q.resourceType())) {
+        unexpected.push(q.url())
+        await r.abort()
+        return
+      }
+      await r.continue()
+    })
+    await p.goto(url)
+    const full = p.locator('.lt-workbench'),
+      panel = p.locator('.qt-panel'),
+      launch = () => p.getByRole('button', { name: '快捷工具', exact: true }),
+      button = (scope, name) => scope.getByRole('button', { name, exact: true }),
+      label = (scope, name) => scope.getByLabel(name, { exact: true }),
+      result = (scope) => scope.locator('.lt-result'),
+      error = (scope) => scope.getByRole('alert'),
+      count = (scope) => result(scope).locator('.lt-total strong'),
+      query = (scope) => button(scope, '查询 LPR 历史参考').click()
+    await button(full, 'LPR 历史查询').click()
+    await full.getByRole('heading', { name: 'LPR 历史查询', exact: true }).waitFor()
+    assert.ok((await full.textContent()).includes('2019-08-20 至 2026-12-31（均含）；核对日：2027-01-02'))
+    assert.ok((await full.textContent()).includes('不确定实际应付利率，也不计算利息'))
+    assert.deepEqual(await full.locator('.lt-source code').allTextContents(), [
+      'https://www.chinamoney.com.cn/r/cms/chinese/chinamoney/html/currency/lpr-shibor-history-download.html',
+      'https://www.chinamoney.com.cn/chinese/bklpr/',
+      'https://www.chinamoney.com.cn/chinese/bklprmkn2/20190820/1365569.html',
+      'https://www.chinamoney.com.cn/chinese/rdgz/20261221/3469364.html',
+    ])
+    assert.equal(await full.locator('.lt-source a').count(), 0)
+    await query(full)
+    assert.match(await error(full).textContent(), /有效的公历日期/)
+    await label(full, '查询日期').fill('2024-02-19')
+    assert.equal(await error(full).count(), 0)
+    await label(full, 'LPR 期限').selectOption('5Y+')
+    await query(full)
+    assert.equal(await count(full).textContent(), '4.20%')
+    await label(full, '查询日期').fill('2024-02-20')
+    assert.equal(await result(full).count(), 0)
+    await query(full)
+    assert.equal(await count(full).textContent(), '3.95%')
+    assert.match(await result(full).textContent(), /实际公布日期：2024-02-20/)
+    assert.match(await result(full).textContent(), /查询日与公布日相同，实际公布时点须另核/)
+    await label(full, 'LPR 期限').selectOption('1Y')
+    assert.equal(await result(full).count(), 0)
+    await query(full)
+    assert.equal(await count(full).textContent(), '3.45%')
+    await label(full, 'LPR 查询方式').selectOption('period')
+    assert.equal(await result(full).count(), 0)
+    await label(full, '起始日（含）').fill('2026-11-19')
+    await label(full, '截止日（不含）').fill('2026-12-23')
+    await label(full, 'LPR 期限').selectOption('5Y+')
+    await query(full)
+    assert.equal(await count(full).textContent(), '3')
+    const rows = (scope) =>
+      scope
+        .locator('tbody tr')
+        .evaluateAll((items) => items.map((row) => Array.from(row.cells, (cell) => cell.textContent)))
+    assert.deepEqual(await rows(full), [
+      ['2026-11-19', '2026-11-20', '2026-10-20', '3.50%'],
+      ['2026-11-20', '2026-12-21', '2026-11-20', '3.50%'],
+      ['2026-12-21', '2026-12-23', '2026-12-21', '3.50%'],
+    ])
+    await label(full, '截止日（不含）').fill('2027-01-02')
+    assert.equal(await result(full).count(), 0)
+    await query(full)
+    assert.match(await error(full).textContent(), /超出已核对的数据范围/)
+    assert.equal(await full.locator('tbody tr').count(), 0)
+    await label(full, '截止日（不含）').fill('2026-11-19')
+    assert.equal(await error(full).count(), 0)
+    await query(full)
+    assert.match(await error(full).textContent(), /必须晚于/)
+    await label(full, '起始日（含）').fill('2026-12-31')
+    await label(full, '截止日（不含）').fill('2027-01-01')
+    await query(full)
+    assert.deepEqual(await rows(full), [['2026-12-31', '2027-01-01', '2026-12-21', '3.50%']])
+    // Old pins remain unchanged until the new tool is deliberately pinned.
+    await launch().click()
+    assert.equal(await panel.locator('.qt-section').first().locator('.qt-tool').count(), 4)
+    assert.equal(await button(panel, 'LPR 历史查询').count(), 0)
+    await button(panel, '管理固定').click()
+    await button(panel, 'LPR 历史查询').click()
+    assert.equal(await label(panel, '查询日期').inputValue(), '')
+    assert.equal(await result(panel).count(), 0)
+    await button(panel, '固定工具 LPR 历史查询').click()
+    await label(panel, '查询日期').fill('2027-01-01')
+    await query(panel)
+    assert.match(await error(panel).textContent(), /超出已核对的数据范围/)
+    assert.equal(await result(panel).count(), 0)
+    await label(panel, '查询日期').fill('2019-08-19')
+    await query(panel)
+    assert.match(await error(panel).textContent(), /超出已核对的数据范围/)
+    await label(panel, '查询日期').fill('2019-08-20')
+    await query(panel)
+    assert.equal(await count(panel).textContent(), '4.25%')
+    // Right-shelf and full-page results remain separate.
+    assert.deepEqual(await rows(full), [['2026-12-31', '2027-01-01', '2026-12-21', '3.50%']])
+    const pinKey = 'suitagent.legal-tools.pins.v1.personal',
+      oldPins = ['period', 'fee', 'interest', 'delay']
+    assert.deepEqual(JSON.parse(await p.evaluate((key) => localStorage.getItem(key), pinKey)), [
+      ...oldPins,
+      'lpr',
+    ])
+    await button(panel, '收起快捷工具').click()
+    await launch().click()
+    await button(panel, 'LPR 历史查询').click()
+    assert.equal(await label(panel, '查询日期').inputValue(), '')
+    assert.equal(await result(panel).count(), 0)
+    await p.getByRole('button', { name: 'Switch mode' }).click()
+    await launch().click()
+    assert.equal(await panel.locator('.qt-section').first().locator('.qt-tool').count(), 4)
+    assert.equal(await button(panel, 'LPR 历史查询').count(), 0)
+    await p.getByRole('button', { name: 'Switch mode' }).click()
+    await launch().click()
+    await button(panel, 'LPR 历史查询').click()
+    await p.getByRole('button', { name: 'English', exact: true }).click()
+    await panel.getByRole('heading', { name: 'LPR history', exact: true }).waitFor()
+    await full.getByRole('heading', { name: 'LPR history', exact: true }).waitFor()
+    assert.match(await panel.textContent(), /Offline coverage: 2019-08-20 to 2026-12-31/)
+    await label(panel, 'LPR lookup mode').selectOption('period')
+    await label(panel, 'Start (inclusive)').fill('2024-02-19')
+    await label(panel, 'End (exclusive)').fill('2024-02-21')
+    await label(panel, 'LPR tenor').selectOption('5Y+')
+    await button(panel, 'Look up LPR history').click()
+    assert.deepEqual(await rows(panel), [
+      ['2024-02-19', '2024-02-20', '2024-01-22', '4.20%'],
+      ['2024-02-20', '2024-02-21', '2024-02-20', '3.95%'],
+    ])
+    await p.getByRole('button', { name: 'Japanese', exact: true }).click()
+    await panel.getByRole('heading', { name: 'LPR 履歴照会', exact: true }).waitFor()
+    await full.getByRole('heading', { name: 'LPR 履歴照会', exact: true }).waitFor()
+    assert.match(await panel.textContent(), /両日を含む/)
+    assert.match(await panel.textContent(), /利息も計算しません/)
+    assert.equal(await panel.getByRole('table', { name: 'LPR 履歴参照区間表', exact: true }).count(), 1)
+    await p.setViewportSize({ width: 480, height: 720 })
+    const box = await panel.boundingBox()
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 480)
+    assert.equal(await panel.locator('.qt-scroll').evaluate((n) => n.scrollWidth <= n.clientWidth), true)
+    assert.equal(await panel.locator('.lt-table-wrap').evaluate((n) => getComputedStyle(n).overflowX), 'auto')
+    if (process.env.QUICK_TOOLS_SCREENSHOTS)
+      await p.screenshot({ path: join(process.env.QUICK_TOOLS_SCREENSHOTS, 'lpr-narrow.png') })
+    await button(panel, 'クイックツールを閉じる').click()
+    await p.reload()
+    await launch().click()
+    await button(panel, 'LPR 历史查询').click()
+    assert.equal(await label(panel, '查询日期').inputValue(), '')
+    assert.equal(await result(panel).count(), 0)
+    assert.equal(await p.getByRole('textbox', { name: 'Fixture composer' }).inputValue(), 'Synthetic text')
+    assert.deepEqual(JSON.parse(await p.evaluate((key) => localStorage.getItem(key), pinKey)), [
+      ...oldPins,
+      'lpr',
+    ])
+    assert.deepEqual(await p.evaluate(() => Object.fromEntries(Object.entries(localStorage))), {
+      'suitagent.language.v1': 'zh-CN',
+      [pinKey]: JSON.stringify([...oldPins, 'lpr']),
+    })
+    assert.deepEqual(unexpected, [])
+  })
 }
