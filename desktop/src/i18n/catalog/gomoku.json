@@ -1,0 +1,26 @@
+{
+  "五子棋": ["Gomoku", "五目並べ"],
+  "十五路棋盘，黑白双人对弈。": ["15 × 15 board, two local players.", "15路盤、黒白の二人対局。"],
+  "本机双人轮流落子，黑棋先行，连续五颗或更多即胜。": [
+    "Two local players alternate. Black starts; five or more contiguous stones win.",
+    "二人で交互に着手します。黒が先手、連続5石以上で勝利です。"
+  ],
+  "十五路棋盘": ["15 × 15 board", "15路盤"],
+  "黑棋": ["Black", "黒"],
+  "白棋": ["White", "白"],
+  "空交点": ["Empty intersection", "空点"],
+  "最后一手": ["Last move", "直前の着手"],
+  "获胜连线": ["Winning line", "勝ちの連"],
+  "第 {row} 行，{column} 列：{state}": [
+    "Row {row}, column {column}: {state}",
+    "{row}行、{column}列：{state}"
+  ],
+  "{stone}获胜！": ["{stone} wins!", "{stone}の勝ち！"],
+  "棋盘已满，平局。": ["Board full. Draw.", "盤面が埋まりました。引き分けです。"],
+  "轮到{stone}落子": ["{stone} to move", "{stone}の手番"],
+  "已落子 {n} / 225": ["Moves: {n} / 225", "手数 {n} / 225"],
+  "自由规则，不设禁手。点击空交点落子；键盘方向键移动，回车或空格落子，Home / End 到行首或行末。": [
+    "Free-style rules, no forbidden moves. Click an empty intersection to play. Use arrow keys to move, Enter or Space to play, Home / End for the start or end of a row.",
+    "自由ルールで禁じ手はありません。空点をクリックして着手します。矢印キーで移動、Enter または Space で着手、Home / End で行の先頭・末尾へ移動します。"
+  ]
+}
