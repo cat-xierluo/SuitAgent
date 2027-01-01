@@ -359,6 +359,11 @@ const words = {
     'This receipt records the result at that time. Check the current file separately.',
     '今回の記録は当時の結果です。現在のファイル状態は別途確認してください。',
   ],
+  receiptRejected: [
+    '已记录收件拒绝。请人工核对原案收件目录，可能留有未完成文件。请勿重发。',
+    'Intake rejection recorded. Manually check the original case’s intake folder for possible incomplete files. Do not resend.',
+    '受領の拒否が記録されています。未完了のファイルが残っている可能性があるため、元の案件の受領フォルダーを手動で確認してください。再送しないでください。',
+  ],
   receiptCreated: ['回执记载当时创建', 'Receipt records creation', '記録上は作成'],
   receiptKept: ['回执记载当时未复制', 'Receipt records no copy', '記録上はコピーなし'],
   waiting: [
@@ -393,6 +398,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
   const [busy, setBusy] = useState(false)
   const [storageState, setStorageState] = useState({ key: '', ok: false })
   const [history, setHistory] = useState<{ rows: HistoryEntry[]; truncated: boolean }>()
+  const [knownRejection, setKnownRejection] = useState<{ marker: Pending; reason: string }>()
   const [, redrawPending] = useState(0)
   const busyRef = useRef<object | null>(null)
   const generation = useRef(0)
@@ -401,6 +407,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
   const selected = matters.find((m) => m.id === id)
   const key = scope && id ? JSON.stringify([scope.key, id]) : ''
   const pending = key ? uncertain.get(key) : undefined
+  const rejection = knownRejection?.marker === pending ? knownRejection : undefined
   let pendingChoices: Pending[] = []
   try {
     if (key) pendingChoices = readAllPending(key)
@@ -713,6 +720,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         isCurrent,
       )
       if (!isCurrent()) return
+      setKnownRejection(undefined)
       if (reply.intakeProtocol !== 1 || reply.state === 'unknown') {
         setMessage(tr('receiptPending'))
         return
@@ -723,19 +731,21 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         return
       }
       const r = reply.result
+      if (r.rejected.length) {
+        setKnownRejection({ marker, reason: r.rejected[0].reason })
+        setMessage('')
+        return
+      }
       setMessage(
         tr('receiptDone') +
           ' ' +
-          (r.saved.length
-            ? r.saved
-                .map((x) => x.path + ' · ' + (x.created ? tr('receiptCreated') : tr('receiptKept')))
-                .join('；')
-            : '') +
-          ' ' +
-          r.rejected.map((x) => x.name + ' · ' + x.reason).join('；'),
+          r.saved.map((x) => x.path + ' · ' + tr(x.created ? 'receiptCreated' : 'receiptKept')).join('；'),
       )
     } catch {
-      if (isCurrent()) setMessage(tr('receiptPending'))
+      if (isCurrent()) {
+        setKnownRejection(undefined)
+        setMessage(tr('receiptPending'))
+      }
     } finally {
       endBusy(busyToken)
     }
@@ -816,14 +826,20 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         isCurrent,
       )
       if (!isCurrent()) return
-      const knownComplete =
-        matchesReceipt(receipt, marker, JSON.parse(s.key)[0]) && receipt.result?.saved.length === 1
+      const workspace = JSON.parse(s.key)[0]
+      const result = matchesReceipt(receipt, marker, workspace) ? receipt.result : undefined
+      const knownComplete = result?.saved.length === 1
       if (knownComplete) finishPending(operationKey, marker)
       else {
         const reviewed = { ...marker, reviewed: true }
         updatePending(operationKey, reviewed)
-        if (uncertain.get(operationKey) === marker)
-          uncertain.set(operationKey, readPending(operationKey) ?? reviewed)
+        if (uncertain.get(operationKey) === marker) {
+          const next = readPending(operationKey) ?? reviewed
+          uncertain.set(operationKey, next)
+          if (result?.rejected.length && matchesReceipt(receipt, next, workspace)) {
+            setKnownRejection({ marker: next, reason: result.rejected[0].reason })
+          }
+        }
         notifyPending()
       }
       invalidate()
@@ -908,10 +924,16 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
             </div>
           )}
           <p>
-            {tr('uncertain')} {pending.name} · {pending.source}
+            {tr(rejection ? 'receiptRejected' : 'uncertain')} {pending.name} · {pending.source}
           </p>
-          <p>{tr('pendingGuidance')}</p>
-          {pending.reviewed && <p>{tr('reviewedUnknown')}</p>}
+          {rejection ? (
+            <p>{rejection.reason}</p>
+          ) : (
+            <>
+              <p>{tr('pendingGuidance')}</p>
+              {pending.reviewed && <p>{tr('reviewedUnknown')}</p>}
+            </>
+          )}
           <button
             className="sa-btn"
             disabled={!valid || !scope?.isCurrent() || busy}
@@ -919,7 +941,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
           >
             {tr('checkReceipt')}
           </button>{' '}
-          {!pending.settled && <p>{tr('waiting')}</p>}
+          {!rejection && !pending.settled && <p>{tr('waiting')}</p>}
           <button
             className="sa-btn"
             disabled={!valid || !scope?.isCurrent() || busy}

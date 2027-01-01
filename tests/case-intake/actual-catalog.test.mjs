@@ -651,5 +651,108 @@ assert(button('确认收到本案') && text().includes(pagedRoot.name))
 await click('取消预览')
 assert.equal(count(), importCount + 1)
 pass('同工作区切案后丢弃迟到页，新案必须重新预览')
+
+const rejectedCase = mk(0, '拒绝回执测试', 'rejected-reply')
+const rejectedSource = source('rejected-reply', '待收.txt', '虚构来源')
+const rejectedTarget = path(rejectedCase, '待收.txt')
+await render([rejectedCase, pagedRoot])
+await select(rejectedCase.id)
+await preview(rejectedSource)
+mkdirSync(path(rejectedCase, ''), { recursive: true })
+writeFileSync(rejectedTarget, '虚构已有文件')
+const beforeRejection = count()
+const beforeRejectionCreated = created
+fault = { lost: true }
+await click('确认收到本案')
+assert.equal(count(), beforeRejection + 1)
+assert.equal(created, beforeRejectionCreated)
+assert(text().includes('结果待核'))
+
+const receiptList = () => cli(0, 'receipt.get', { requestId: 'intake-list', intakeMatterId: rejectedCase.id })
+const recorded = receiptList()
+assert.equal(recorded.records.length, 1)
+const [rejection] = recorded.records
+assert.equal(rejection.state, 'completed')
+assert.deepEqual(rejection.result.saved, [])
+assert.equal(rejection.result.rejected[0].name, '待收.txt')
+const markerRecords = () => [...store].filter(([key]) => key.startsWith('suitagent.intake.pending.v1:'))
+const beforeLookupMarkers = markerRecords()
+const beforeLookup = calls.length
+await click('查询本次回执')
+assert(calls.slice(beforeLookup).includes('receipt.get'))
+assert.deepEqual(markerRecords(), beforeLookupMarkers)
+const assertRecorded = (hint, unknown, pendingGuidance) => {
+  assert(!text().includes(unknown), 'a verified rejection still appears unconfirmed')
+  assert(!text().includes(pendingGuidance))
+  assert(text().includes(hint))
+  assert(text().includes(rejection.result.rejected[0].reason))
+}
+const rejectionLocales = [
+  [
+    'zh-CN',
+    '已记录收件拒绝。请人工核对原案收件目录，可能留有未完成文件。请勿重发。',
+    '结果待核',
+    '本机保留了本次确认信息',
+  ],
+  [
+    'en-US',
+    'Intake rejection recorded. Manually check the original case’s intake folder for possible incomplete files. Do not resend.',
+    'Result unconfirmed',
+    'This confirmation is stored locally',
+  ],
+  [
+    'ja-JP',
+    '受領の拒否が記録されています。未完了のファイルが残っている可能性があるため、元の案件の受領フォルダーを手動で確認してください。再送しないでください。',
+    '結果は未確認',
+    '今回の確認情報はこの端末に保存されています',
+  ],
+]
+const checkRejectionLocales = async () => {
+  for (const [lang, hint, unknown, pendingGuidance] of rejectionLocales) {
+    await step(() => setLanguage(lang))
+    await render([rejectedCase, pagedRoot])
+    assertRecorded(hint, unknown, pendingGuidance)
+  }
+  await step(() => setLanguage('zh-CN'))
+  await render([rejectedCase, pagedRoot])
+}
+await checkRejectionLocales()
+await step(() => root.render(null))
+await render([rejectedCase, pagedRoot])
+await select(rejectedCase.id)
+assert(text().includes('结果待核'))
+await click('已核对原案')
+assert(!text().includes('原请求仍未明'))
+await checkRejectionLocales()
+
+// Review can advance to another marker in the same case. Its outcome is still unknown.
+const [rejectedMarkerKey, rejectedMarkerRaw] = beforeLookupMarkers.find(([key]) =>
+  key.endsWith(':' + rejection.requestId),
+)
+const unknownRequest = 'intake-fictional-missing-receipt'
+store.set(
+  rejectedMarkerKey.slice(0, -rejection.requestId.length) + unknownRequest,
+  JSON.stringify({ ...JSON.parse(rejectedMarkerRaw), requestId: unknownRequest }),
+)
+await render([rejectedCase, pagedRoot])
+await click('已核对原案')
+assert(text().includes('结果待核') && !text().includes('已记录收件拒绝'))
+await click('查询本次回执')
+assert(text().includes('本次结果仍未明'))
+
+assert.equal(count(), beforeRejection + 1)
+assert.equal(created, beforeRejectionCreated)
+const lookupCalls = calls.slice(beforeLookup)
+assert(
+  lookupCalls.every((op) => ['scope.probe', 'receipt.get', 'matter.get', 'connection.discover'].includes(op)),
+  JSON.stringify(lookupCalls),
+)
+assert.deepEqual(receiptList(), recorded)
+assert.equal(readFileSync(rejectedSource, 'utf8'), '虚构来源')
+assert.equal(readFileSync(rejectedTarget, 'utf8'), '虚构已有文件')
+await select(pagedRoot.id)
+assert(!text().includes('已记录收件拒绝'))
+pass('丢失应答的拒绝回执三语一致，查核零额外导入，切案无串报')
+
 await step(() => root.unmount())
 console.log('PASS all; fixture', run)
