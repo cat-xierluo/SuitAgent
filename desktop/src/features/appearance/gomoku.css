@@ -1,0 +1,176 @@
+.gm-game {
+  overflow: auto;
+  min-height: 0;
+  padding: 16px clamp(12px, 3vw, 24px) 20px;
+}
+.gm-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.gm-turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gm-turn .gm-stone {
+  width: 18px;
+  height: 18px;
+}
+.gm-moves,
+.gm-axis {
+  color: var(--muted);
+  font: 600 11px var(--dm-mono, monospace);
+}
+.gm-scroll {
+  overflow: auto;
+  padding: 3px;
+}
+.gm-board {
+  width: min(100%, 448px);
+  /* Preserve a useful pointer target in tight windows; only the board scrolls. */
+  min-width: 392px;
+  margin-inline: auto;
+  padding: 6px;
+  border: 1px solid var(--dm-edge, var(--line));
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--accent) 11%, transparent) 1px, transparent 1px) 0 0/7px
+      7px,
+    var(--paper);
+  box-shadow: 3px 3px 0 var(--dm-sub, var(--line));
+  --gm-grid: color-mix(in srgb, var(--muted) 78%, var(--paper));
+}
+.gm-row {
+  display: grid;
+  grid-template-columns: 18px repeat(15, minmax(0, 1fr));
+  align-items: center;
+}
+.gm-axis {
+  text-align: center;
+  align-self: center;
+}
+.gm-row.gm-axis {
+  padding-bottom: 4px;
+}
+.gm-board .gm-cell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.gm-cell::before,
+.gm-cell::after {
+  position: absolute;
+  content: '';
+  pointer-events: none;
+  background: var(--gm-grid);
+  z-index: 0;
+}
+.gm-cell::before {
+  inset: calc(50% - 0.5px) 0 auto;
+  height: 1px;
+}
+.gm-cell::after {
+  inset: 0 auto 0 calc(50% - 0.5px);
+  width: 1px;
+}
+.gm-cell[data-top]::after {
+  top: 50%;
+}
+.gm-cell[data-bottom]::after {
+  bottom: 50%;
+}
+.gm-cell[data-left]::before {
+  left: 50%;
+}
+.gm-cell[data-right]::before {
+  right: 50%;
+}
+.gm-board .gm-cell[aria-disabled='false']:hover {
+  background: var(--soft);
+}
+.gm-board .gm-cell[aria-disabled='true'] {
+  cursor: default;
+}
+.gm-stone {
+  display: block;
+  width: 78%;
+  height: 78%;
+  z-index: 1;
+  pointer-events: none;
+}
+.gm-stone.black .gm-rim {
+  fill: #fbf6db;
+}
+.gm-stone.black .gm-core {
+  fill: #182a40;
+}
+.gm-stone.black .gm-glint {
+  fill: #a0b5bd;
+}
+.gm-stone.white .gm-rim {
+  fill: #182a40;
+}
+.gm-stone.white .gm-core {
+  fill: #fffbea;
+}
+.gm-stone.white .gm-glint {
+  fill: #b9a87d;
+}
+.gm-last {
+  width: 4px;
+  height: 4px;
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  z-index: 2;
+  background: var(--accent);
+  outline: 1px solid var(--paper);
+  pointer-events: none;
+}
+.gm-board .gm-cell[data-win] {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.gm-board .gm-cell:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--dm-focus, var(--accent));
+  outline-offset: -1px;
+}
+.gm-help {
+  color: var(--muted);
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (forced-colors: active) {
+  .gm-cell::before,
+  .gm-cell::after,
+  .gm-last,
+  .gm-stone {
+    forced-color-adjust: none;
+  }
+  .gm-cell::before,
+  .gm-cell::after {
+    background: CanvasText;
+  }
+  .gm-last {
+    background: Highlight;
+    outline: 1px solid Canvas;
+  }
+  .gm-board .gm-cell[data-win] {
+    border: 2px dashed Highlight;
+  }
+  .gm-board .gm-cell:focus-visible {
+    outline-color: Highlight;
+  }
+}

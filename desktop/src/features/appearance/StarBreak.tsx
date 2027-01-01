@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { ArrowRight, Pause, Play, RotateCcw, Undo2 } from '../../icons'
 import { Modal } from '../../shared'
 import FreeCell from './FreeCell'
+import Gomoku from './Gomoku'
 import { advance, charts, choices } from './stars'
 import './stars.css'
 
@@ -19,7 +20,7 @@ function Cat() {
 }
 export default function StarBreak({ children }: { children: ReactNode }) {
   const [open, show] = useState(false)
-  const [game, chooseGame] = useState<'chooser' | 'stars' | 'freecell'>('chooser')
+  const [game, chooseGame] = useState<'chooser' | 'stars' | 'freecell' | 'gomoku'>('chooser')
   const [index, level] = useState(0)
   const [path, move] = useState([0])
   const [paused, pause] = useState(false)
@@ -68,6 +69,15 @@ export default function StarBreak({ children }: { children: ReactNode }) {
                 <small>{tr('52 张牌，四个空格，四组收牌。')}</small>
               </span>
             </button>
+            <button type="button" className="sa-btn" onClick={() => chooseGame('gomoku')}>
+              <span className="sb-chooser-icon" aria-hidden="true">
+                ◼◻
+              </span>
+              <span>
+                {tr('五子棋')}
+                <small>{tr('十五路棋盘，黑白双人对弈。')}</small>
+              </span>
+            </button>
             <button type="button" className="sa-btn" onClick={() => chooseGame('stars')}>
               <span className="sb-chooser-icon" aria-hidden="true">
                 ✦
@@ -81,6 +91,7 @@ export default function StarBreak({ children }: { children: ReactNode }) {
         </Modal>
       )}
       <FreeCell open={open && game === 'freecell'} back={() => chooseGame('chooser')} close={close} />
+      <Gomoku open={open && game === 'gomoku'} back={() => chooseGame('chooser')} close={close} />
       {open && game === 'stars' && (
         <Modal
           title={tr('小猫摘星')}

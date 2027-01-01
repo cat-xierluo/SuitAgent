@@ -7,6 +7,7 @@ import common from './catalog/common.json' with { type: 'json' }
 import connections from './catalog/connections.json' with { type: 'json' }
 import extensions from './catalog/extensions.json' with { type: 'json' }
 import home from './catalog/home.json' with { type: 'json' }
+import gomoku from './catalog/gomoku.json' with { type: 'json' }
 import onboarding from './catalog/onboarding.json' with { type: 'json' }
 import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
 import library from './catalog/library.json' with { type: 'json' }
@@ -33,6 +34,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   common,
   connections,
   home,
+  gomoku,
   onboarding,
   extensions,
   interfaceText,
