@@ -1,4 +1,4 @@
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, FileCheck2, LockKeyhole, Settings2 } from '../../icons'
 import type { Execute, Matter } from '../../types'
@@ -6,6 +6,7 @@ import { errorText } from '../../model'
 import type { Task } from '../agents'
 import { selectable, usable, type ConnectionOptions, type Routes } from './types'
 import { ModelPicker } from './ModelPicker'
+import { previewDeadline, remainingPreview, type PreviewDeadline } from './previewDeadline'
 import './send.css'
 
 type Props = ConnectionOptions & {
@@ -96,7 +97,8 @@ export function RunConnection({
   const [routeError, setRouteError] = useState(false)
   const [recommended, setRecommended] = useState(false)
   const touched = useRef(!!initialId)
-  const [pair, present] = useState<{ bound: Bound; preview: Preview }>()
+  const [pair, present] = useState<{ bound: Bound; preview: Preview; deadline: PreviewDeadline }>()
+  const [, refreshDeadline] = useState(0)
   const [issue, fail] = useState('')
   const [pending, setPending] = useState<'preview' | 'send' | ''>('')
   const action = useRef(false)
@@ -133,6 +135,25 @@ export function RunConnection({
     (profile?.kind !== 'api' || !model || [profile.model, ...profile.models].includes(model))
   const unavailable = disabled || !!pending
   const preview = pair?.preview
+  const expired = !!pair && remainingPreview(pair.deadline) <= 0
+  useEffect(() => {
+    if (!pair) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const update = () => {
+      clearTimeout(timer)
+      refreshDeadline((n) => n + 1)
+      const delay = remainingPreview(pair.deadline)
+      if (delay > 0) timer = setTimeout(update, delay + 1)
+    }
+    update()
+    window.addEventListener('focus', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [pair])
   useEffect(() => {
     if (initialId && choice === initialId && selectedRevision === undefined && profile)
       setSelectedRevision(profile.revision)
@@ -224,8 +245,14 @@ export function RunConnection({
         dismiss(data.approvalId)
         return
       }
+      const deadline = previewDeadline(data.expiresAt)
+      if (!deadline || remainingPreview(deadline) <= 0) {
+        dismiss(data.approvalId)
+        fail(t('本次预览已过期或期限无法核对，请重新预览。'))
+        return
+      }
       ticket.current = data.approvalId
-      present({ bound, preview: data })
+      present({ bound, preview: data, deadline })
     } catch (e) {
       fail(errorText(e))
       await Promise.allSettled([onRecheck(), reloadProfiles()])
@@ -236,12 +263,23 @@ export function RunConnection({
   }
   const send = async () => {
     if (!pair || unavailable || action.current || ticket.current !== pair.preview.approvalId) return
-    const { bound, preview } = pair
+    if (remainingPreview(pair.deadline) <= 0) {
+      refreshDeadline((n) => n + 1)
+      return
+    }
+    const { bound, preview, deadline } = pair
     ticket.current = ''
     action.current = true
     setPending('send')
     requestState(true)
     try {
+      // No send has been issued yet. Recheck immediately at the local dispatch boundary.
+      if (remainingPreview(deadline) <= 0) {
+        dismiss(preview.approvalId)
+        present(undefined)
+        fail(t('本次预览已过期或期限无法核对，请重新预览。'))
+        return
+      }
       const result = await execute<Task>('connection.generate', {
         ...bound,
         approvalId: preview.approvalId,
@@ -435,11 +473,24 @@ export function RunConnection({
             )}
           </div>
           <footer>
-            <small>{pending === 'send' ? t('已提交，请等待答复…') : t('仅本次有效 · 交回后由你复核')}</small>
+            <small role="status">
+              {pending === 'send'
+                ? t('已提交，请等待答复…')
+                : expired
+                  ? t('本次预览已过期或期限无法核对，请重新预览。')
+                  : t('本机内核预览期限至 {time}，界面可能提前停止确认；交回后由你复核。', {
+                      time: new Date(pair.deadline.wall).toLocaleTimeString(locale()),
+                    })}
+            </small>
             <button type="button" disabled={!!pending} onClick={cancel}>
               {t('取消')}
             </button>
-            <button type="button" disabled={!!pending || disabled} className="cn-action" onClick={send}>
+            <button
+              type="button"
+              disabled={!!pending || disabled || expired}
+              className="cn-action"
+              onClick={send}
+            >
               {pending === 'send' ? t('等待答复…') : preview.uncertain ? t('确认再次发送') : t('确认发送')}
             </button>
           </footer>
