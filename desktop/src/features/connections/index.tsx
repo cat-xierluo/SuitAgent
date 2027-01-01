@@ -1,6 +1,6 @@
 import { Plus as AddItem, X } from '../../icons'
 import { t } from '../../i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
 import { Sheet } from './RunConnection'
@@ -27,6 +27,7 @@ type Props = {
   onDirty: (value: boolean) => void
   execute: Execute
   demo: boolean
+  workspace: string
   onChange: () => void
   onChoose: (profile: Profile) => void
 }
@@ -93,7 +94,15 @@ const loopback = (value: string) => {
   }
 }
 
-export default function ConnectionsPage({ active, onDirty, execute, demo, onChange, onChoose }: Props) {
+export default function ConnectionsPage({
+  active,
+  onDirty,
+  execute,
+  demo,
+  workspace,
+  onChange,
+  onChoose,
+}: Props) {
   const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
   const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
@@ -117,6 +126,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }
   const [detected, setDetected] = useState<Detected[]>([])
   const [form, setForm] = useState<Form | null>(null)
+  const formRef = useRef(form)
+  formRef.current = form
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
   // Each opening and active execution scope has an independent advisory receipt.
@@ -133,6 +144,34 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   )
     inspectionScopeRef.current = { execute, active, demo }
   const inspectionScope = inspectionScopeRef.current
+  // Only the provider-choice confirmation is scoped here. The existing form
+  // lifecycle and other operations retain their original contracts.
+  const presetScopeRef = useRef({ inspectionScope, workspace })
+  if (
+    presetScopeRef.current.inspectionScope !== inspectionScope ||
+    presetScopeRef.current.workspace !== workspace
+  )
+    presetScopeRef.current = { inspectionScope, workspace }
+  const presetScope = presetScopeRef.current
+  type PresetQuestion = {
+    form: Form
+    data: Connections | null
+    scope: typeof presetScope
+    generation: number
+    patch: Partial<Form>
+  }
+  const [presetQuestion, setPresetQuestion] = useState<PresetQuestion>()
+  const presetQuestionRef = useRef<PresetQuestion | undefined>(undefined)
+  const clearPresetQuestion = () => {
+    presetQuestionRef.current = undefined
+    setPresetQuestion(undefined)
+  }
+  useLayoutEffect(() => {
+    clearPresetQuestion()
+    return () => {
+      presetQuestionRef.current = undefined
+    }
+  }, [presetScope])
   const generation = formGeneration.current
   const [inspectionState, setInspectionState] = useState<{
     value: Inspection | null
@@ -284,6 +323,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     setError('')
   }
   const clearDrafts = () => {
+    clearPresetQuestion()
     formGeneration.current++
     formInspectionOrigin.current = null
     setDirty(false)
@@ -510,8 +550,28 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     }
   }
   const presetChange = (id: string) => {
+    if (!form || id === form.preset || busy || !active || !formInInspectionWorkspace) return
     const { preset, name, baseUrl, protocol, keyMode } = fromPreset(id)
-    change({ preset, name, baseUrl, protocol, keyMode, key: '', model: '' })
+    const patch = { preset, name, baseUrl, protocol, keyMode, key: '', model: '' }
+    if (!dirty) {
+      change(patch)
+      return
+    }
+    const next = { form, data, scope: presetScope, generation: formGeneration.current, patch }
+    presetQuestionRef.current = next
+    setPresetQuestion(next)
+  }
+  const resolvePresetQuestion = (pending: PresetQuestion, accepted: boolean) => {
+    if (presetQuestionRef.current !== pending) return
+    clearPresetQuestion()
+    if (
+      accepted &&
+      presetScopeRef.current === pending.scope &&
+      formGeneration.current === pending.generation &&
+      formRef.current === pending.form &&
+      dataRef.current === pending.data
+    )
+      change(pending.patch)
   }
   return (
     <div className="cn-root">
@@ -907,6 +967,26 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 </button>
               </div>
             </div>
+          </Sheet>
+        )}
+        {presetQuestion && presetQuestion.scope === presetScope && (
+          <Sheet
+            className="cn-notice"
+            label={t('确认切换服务商')}
+            onCancel={() => resolvePresetQuestion(presetQuestion, false)}
+            busy={false}
+          >
+            <header>
+              <h2>{t('确认切换服务商')}</h2>
+            </header>
+            <p>{t('切换将覆盖未保存的名称、地址、协议、密钥和模型。取消可保留当前输入。')}</p>
+            <footer>
+              <small>{t('模型与 Agent')}</small>
+              <button onClick={() => resolvePresetQuestion(presetQuestion, false)}>{t('取消')}</button>
+              <button className="cn-action" onClick={() => resolvePresetQuestion(presetQuestion, true)}>
+                {t('确认切换服务商')}
+              </button>
+            </footer>
           </Sheet>
         )}
         {question && (
