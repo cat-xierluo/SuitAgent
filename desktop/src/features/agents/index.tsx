@@ -9,6 +9,7 @@ import { useWorkspaceScope } from '../connections/WorkspaceScope'
 import type { ConnectionOptions } from '../connections/types'
 import './agents.css'
 import { SourceVersion, TaskOutput } from './TaskOutput'
+import { taskIdentity } from './taskIdentity'
 
 export type Role = {
   roleId: 'manager' | 'research' | 'writer'
@@ -237,6 +238,12 @@ export default function AgentDesk({
     history?.taskId === task?.taskId && history?.revision === task?.revision ? history?.events : null
   const runs = events ? history?.runs : undefined
   const selectedMatter = task && matters.find((m) => m.id === task.id)
+  const identityLabel = (item: Task) => {
+    const identity = taskIdentity(item, tasks, matters)
+    return identity
+      ? tr('案件标识 {case} · 任务标识 {task}', { case: identity.matterMark, task: identity.taskMark })
+      : tr('无法可靠区分，请回原案核对。')
+  }
   const validMatter = !!matter && !matter.error && matter.status !== 'archived' && matter.writable
   const updateDraft = (patch: Partial<Draft>) =>
     setDrafts((old) => ({ ...old, [id]: { ...(old[id] ?? empty(matter)), ...patch } }))
@@ -968,6 +975,7 @@ export default function AgentDesk({
                       tr('程序待核')}
                   </span>
                   <span className="ag-task-prompt">{t.prompt}</span>
+                  <small data-task-identity>{identityLabel(t)}</small>
                   <small>
                     <time dateTime={t.updatedAt} title={t.updatedAt}>
                       {localTime(t.updatedAt)}
@@ -989,6 +997,7 @@ export default function AgentDesk({
                         {selectedMatter?.name ?? tr('案件不可用')} ·{' '}
                         {selectedMatter?.branches.find((b) => b.id === task.branchId)?.name ?? tr('程序待核')}
                       </p>
+                      <p data-task-identity>{identityLabel(task)}</p>
                     </div>
                     <button onClick={() => onOpen(task.id, task.branchId)}>{tr('原案')}</button>
                   </div>
