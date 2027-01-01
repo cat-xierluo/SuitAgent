@@ -122,4 +122,78 @@ if (!url || !modulePath) {
     assert.deepEqual(business, [])
     assert.deepEqual(outside, [])
   })
+  test('真实浏览器：打开快捷工具后日历模态仍在最上层，操作与焦点不被遮挡', async (t) => {
+    const browser = await chromium.launch({
+      headless: true,
+      executablePath: process.env.QUICK_TOOLS_CHROMIUM || undefined,
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    })
+    t.after(() => browser.close())
+    const p = await browser.newPage({ viewport: { width: 1000, height: 800 } }),
+      unexpected = []
+    await p.route('**/*', async (r) => {
+      const q = r.request()
+      if (!q.url().startsWith(new URL(url).origin + '/') || ['fetch', 'xhr'].includes(q.resourceType())) {
+        unexpected.push(q.url())
+        await r.abort()
+        return
+      }
+      await r.continue()
+    })
+    const calendarUrl = new URL(url)
+    calendarUrl.searchParams.set('calendar', '1')
+    await p.goto(calendarUrl.href)
+    await p.getByRole('button', { name: '快捷工具', exact: true }).click()
+    const panel = p.locator('.qt-panel'),
+      dialog = p.locator('.sa-cal-dialog'),
+      overlay = p.locator('.sa-cal-overlay')
+    await panel.waitFor()
+    // A visible day cell on the left can open the existing calendar editor
+    // while the right-side non-modal tool shelf is still open.
+    await p.locator('.sa-cal-day-head button').first().click()
+    await dialog.waitFor()
+    const title = dialog.getByRole('textbox', { name: '日程名称', exact: true }),
+      close = dialog.getByRole('button', { name: '关闭', exact: true }),
+      save = dialog.getByRole('button', { name: '保存日程', exact: true }),
+      drawerClose = panel.getByRole('button', { name: '收起快捷工具', exact: true })
+    assert.equal(await dialog.getAttribute('aria-modal'), 'true')
+    await title.waitFor()
+    assert.equal(await title.evaluate((n) => document.activeElement === n), true)
+    assert.ok(
+      Number(await overlay.evaluate((n) => getComputedStyle(n).zIndex)) >
+        Number(await panel.evaluate((n) => getComputedStyle(n).zIndex)),
+    )
+    // Actual hit-testing rather than only comparing CSS values. At the
+    // application minimum window width, the two surfaces physically intersect.
+    const actualHit = (locator) =>
+      locator.evaluate((n) => {
+        const r = n.getBoundingClientRect(),
+          hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return { own: n.contains(hit), overlay: !!hit?.closest('.sa-cal-overlay') }
+      })
+    assert.deepEqual(await actualHit(close), { own: true, overlay: true })
+    assert.deepEqual(await actualHit(save), { own: true, overlay: true })
+    assert.deepEqual(await actualHit(drawerClose), { own: false, overlay: true })
+    await p.keyboard.press('Shift+Tab')
+    assert.equal(await close.evaluate((n) => document.activeElement === n), true)
+    await p.keyboard.press('Shift+Tab')
+    assert.equal(await save.evaluate((n) => document.activeElement === n), true)
+    await p.keyboard.press('Tab')
+    assert.equal(await close.evaluate((n) => document.activeElement === n), true)
+    // Never submit a calendar write. Close the existing editor with a real
+    // pointer action, then confirm that the tool shelf can resume and close.
+    await close.click()
+    assert.equal(await dialog.count(), 0)
+    assert.equal(await panel.isVisible(), true)
+    await drawerClose.click()
+    assert.equal(await panel.count(), 0)
+    assert.equal(
+      await p
+        .getByRole('button', { name: '快捷工具', exact: true })
+        .evaluate((n) => document.activeElement === n),
+      true,
+    )
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.fixtureBusinessCall), undefined)
+    assert.deepEqual(unexpected, [])
+  })
 }

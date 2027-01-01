@@ -1,9 +1,39 @@
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
 import { setLanguage, useLanguage } from '../../src/i18n'
+import Calendar from '../../src/features/calendar'
 import LegalToolbox from '../../src/features/legal-toolbox'
 import { QuickTools } from '../../src/features/legal-toolbox/QuickTools'
 import '../../src/style.css'
+
+function CalendarFixture() {
+  return (
+    <div className="sa-shell">
+      <aside className="sa-side">Synthetic workspace</aside>
+      <div className="sa-content">
+        <div className="sa-topbar" style={{ justifyContent: 'end' }}>
+          <QuickTools demo={false} />
+        </div>
+        <main className="sa-main">
+          <div className="sa-view sa-calendar-wrap">
+            <Calendar
+              matters={[]}
+              events={[]}
+              initialDate="2026-12-29"
+              execute={async () => {
+                document.documentElement.dataset.fixtureBusinessCall = 'true'
+                throw Error('Fixture must not call business operations')
+              }}
+              refresh={async () => {}}
+              notify={() => {}}
+              onOpen={() => {}}
+            />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
 
 function Fixture() {
   useLanguage()
@@ -24,4 +54,6 @@ function Fixture() {
   )
 }
 setLanguage('zh-CN')
-createRoot(document.getElementById('root')!).render(<Fixture />)
+createRoot(document.getElementById('root')!).render(
+  new URLSearchParams(location.search).has('calendar') ? <CalendarFixture /> : <Fixture />,
+)
