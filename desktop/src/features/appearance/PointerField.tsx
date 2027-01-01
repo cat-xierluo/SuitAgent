@@ -6,7 +6,7 @@ type Layer = { el: HTMLCanvasElement; ctx: CanvasRenderingContext2D; point: Poin
 const size = 224,
   half = size / 2
 const blocked =
-  'input[type=password], [data-private],.sa-editor-engine,.sa-editor-viewport,.sr-pdf-page,.sr-text,.sr-text-layer,.sa-editor-diff,.ag-quote,[contenteditable=true],.sb-night'
+  'input, textarea, select, [contenteditable]:not([contenteditable=false]), [data-private],.sa-editor-engine,.sa-editor-viewport,.sr-pdf-page,.sr-text,.sr-text-layer,.sa-editor-diff,.ag-quote,.sb-night'
 function layer(kind: string): Layer | null {
   const el = document.createElement('canvas'),
     ctx = el.getContext('2d')
