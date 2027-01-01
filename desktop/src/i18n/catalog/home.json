@@ -1,4 +1,32 @@
 {
+  "如果仅收件成功而无匹配的可读材料，管理岗仍会尝试登记不附材料正文的任务。": [
+    "If receipt succeeds but no matching readable file is available, the manager role still tries to register a task without material text.",
+    "受付に成功しても照合済みの読取可能な資料がない場合、管理役は資料本文を添えないタスクの登録を試みます。"
+  ],
+  "已添加 {n} 份材料：建档后尝试核对并收至「00 收件」，原件留在原处。成功收件且匹配的可读材料才尝试逐份交办；仅收件不提取正文。全部未收件则不交办，收件不等于整理结果。": [
+    "{n} files added: after creating the case, SuitAgent will try to verify and receive them into “00 收件”; originals stay in place. Only received, matching readable files are eligible for individual assignment. Text is not extracted from intake-only files. If none are received, no task is assigned. Receipt is not an organized result.",
+    "{n} 件の資料を追加済みです。案件作成後に照合し、「00 收件」への受け入れを試みます。原本は元の場所に残ります。受け入れと照合が済んだ読取可能な資料のみ個別の依頼を試みます。受付のみの資料は本文を抽出しません。受付が全件失敗した場合は依頼しません。受付は整理結果ではありません。"
+  ],
+  "未选择材料：将尝试按交办内容登记任务。": [
+    "No files selected: SuitAgent will try to register a task from the instruction.",
+    "資料は未選択です。依頼内容に基づくタスクの登録を試みます。"
+  ],
+  "已登记且待执行的任务将尝试运行内置工具；结果以实际回执为准，仍须本人复核。": [
+    "SuitAgent will try to run registered, queued tasks with built-in tools. Check the actual result and review it yourself.",
+    "登録済みで実行待ちのタスクは内蔵ツールでの実行を試みます。実際の結果を確認し、本人がレビューしてください。"
+  ],
+  "登记成功的任务进入队列，不自动执行。": [
+    "Successfully registered tasks are queued, not run automatically.",
+    "登録に成功したタスクはキューに入り、自動実行されません。"
+  ],
+  "登记成功后，请到任务页选择本机模型并预览确认，不自动执行。": [
+    "Once registered, choose and preview the local model on the task page before confirming; no automatic execution.",
+    "登録に成功したら、タスク画面でローカルモデルを選び、プレビューを確認してください。自動実行されません。"
+  ],
+  "登记成功后，外接发送仍须逐项预览并确认，不自动发送。": [
+    "Once registered, external sending still requires a separate preview and confirmation for each item; no automatic sending.",
+    "登録に成功しても、外部送信には各項目のプレビューと確認が必要です。自動送信されません。"
+  ],
   "休息一下 · 游戏选择": ["Take a break · Games", "ひと休み · ゲーム"],
   "休息一下": ["Take a break", "ひと休み"],
   "选一个小游戏，随时返回工作台。": [

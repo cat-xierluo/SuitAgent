@@ -1,6 +1,6 @@
 import { roleLabel } from '../../i18n/roles'
 import { t as tr, locale } from '../../i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { DotMark, HomeArt } from '../appearance'
 import Desktop from './Desktop'
 import SkillPicker from './SkillPicker'
@@ -127,6 +127,7 @@ export default function AgentHome(props: Props) {
   const [id, setId] = useState('')
   const [branch, setBranch] = useState('')
   const [draft, setDraft] = useState(newInfo)
+  const creationHintId = useId()
   const [newCase, creating] = useState(false)
   const [query, search] = useState('')
   const [chooser, show] = useState(false)
@@ -757,28 +758,32 @@ export default function AgentHome(props: Props) {
               </div>
             ))}
           </div>
-          <div className="ah-footnote">
-            {havePdf && (
-              <label>
-                {tr('PDF 读取第')}{' '}
-                <input
-                  type="number"
-                  min="1"
-                  aria-label={tr('PDF 读取页码')}
-                  disabled={disabled}
-                  value={page || ''}
-                  onChange={(e) => setPage(Number(e.target.value))}
-                />{' '}
-                {tr('页')}
-              </label>
-            )}
-            <span>
-              {selected
-                ? tr('发送后复制到所选案卷的「00 收件」，原件留在原处。')
-                : tr('材料尚未入卷。请选择去向。')}
-              {sources.length > 1 ? tr('可读材料逐份交办。') : ''}
-            </span>
-          </div>
+          {(havePdf || !newCase) && (
+            <div className="ah-footnote">
+              {havePdf && (
+                <label>
+                  {tr('PDF 读取第')}{' '}
+                  <input
+                    type="number"
+                    min="1"
+                    aria-label={tr('PDF 读取页码')}
+                    disabled={disabled}
+                    value={page || ''}
+                    onChange={(e) => setPage(Number(e.target.value))}
+                  />{' '}
+                  {tr('页')}
+                </label>
+              )}
+              {!newCase && (
+                <span>
+                  {selected
+                    ? tr('发送后复制到所选案卷的「00 收件」，原件留在原处。')
+                    : tr('材料尚未入卷。请选择去向。')}
+                  {sources.length > 1 ? tr('可读材料逐份交办。') : ''}
+                </span>
+              )}
+            </div>
+          )}
         </>
       )}
       {newCase && (
@@ -924,6 +929,28 @@ export default function AgentHome(props: Props) {
           return true
         }}
       />
+      {newCase && (
+        <div className="ah-footnote" id={creationHintId} role="status">
+          <span>
+            {sources.length
+              ? tr(
+                  '已添加 {n} 份材料：建档后尝试核对并收至「00 收件」，原件留在原处。成功收件且匹配的可读材料才尝试逐份交办；仅收件不提取正文。全部未收件则不交办，收件不等于整理结果。',
+                  { n: sources.length },
+                )
+              : tr('未选择材料：将尝试按交办内容登记任务。')}{' '}
+            {sources.length > 0 && chooseJob === 'manager' && (
+              <>{tr('如果仅收件成功而无匹配的可读材料，管理岗仍会尝试登记不附材料正文的任务。')} </>
+            )}
+            {mode === 'run'
+              ? tr('已登记且待执行的任务将尝试运行内置工具；结果以实际回执为准，仍须本人复核。')
+              : mode === 'queue'
+                ? tr('登记成功的任务进入队列，不自动执行。')
+                : mode === 'model'
+                  ? tr('登记成功后，请到任务页选择本机模型并预览确认，不自动执行。')
+                  : tr('登记成功后，外接发送仍须逐项预览并确认，不自动发送。')}
+          </span>
+        </div>
+      )}
       <div className="ah-toolbar">
         <button
           className="ah-attach"
@@ -1017,14 +1044,15 @@ export default function AgentHome(props: Props) {
           className="ah-send"
           disabled={disabled || (!prompt.trim() && !sources.length)}
           onClick={() => void send()}
-          aria-label={tr('发送交办')}
+          aria-label={newCase ? tr('建档并交办') : tr('发送交办')}
+          aria-describedby={newCase ? creationHintId : undefined}
           title={
             newCase ? tr('建档并交办') : mode === 'queue' ? tr('加入待执行任务') : tr('发送交办（回车）')
           }
         >
           {newCase ? (
             <>
-              <span>{tr('建档')}</span>
+              <span>{tr('建档并交办')}</span>
               <ArrowRight size={17} />
             </>
           ) : working ? (
