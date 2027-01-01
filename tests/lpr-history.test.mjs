@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { lprSource, publishedLprHistory } from '../desktop/src/features/legal-toolbox/lpr-history.ts'
 import {
   isCompleteLprHistory,
+  latestPublishedLpr,
   publishedLprAt,
   publishedLprPeriods,
 } from '../desktop/src/features/legal-toolbox/lpr.ts'
@@ -23,6 +24,27 @@ test('official post-reform monthly snapshot: 89 records, exact rates, immutable 
   assert.ok(Object.isFrozen(publishedLprHistory))
   assert.ok(publishedLprHistory.every(Object.isFrozen))
   assert.match(lprSource.history, /^https:\/\/www\.chinamoney\.com\.cn\//)
+})
+
+test('latest publication presents both exact snapshot tenors, not a current date lookup', () => {
+  assert.deepEqual(latestPublishedLpr(), {
+    kind: 'available',
+    publishedOn: '2026-12-21',
+    oneYearPercent: '3.00',
+    fiveYearsPlusPercent: '3.50',
+  })
+  assert.deepEqual(publishedLprAt('2027-01-02', '1Y'), unavailable('out-of-coverage'))
+  assert.deepEqual(publishedLprPeriods('2026-12-31', '2027-01-02', '5Y+'), unavailable('out-of-coverage'))
+  // Derive the card from the validated final row, not from hard-coded UI rates.
+  const updated = publishedLprHistory.map((row, i) =>
+    i === publishedLprHistory.length - 1 ? [row[0], '3.10', '3.60'] : row,
+  )
+  assert.deepEqual(latestPublishedLpr(updated), {
+    kind: 'available',
+    publishedOn: '2026-12-21',
+    oneYearPercent: '3.10',
+    fiveYearsPlusPercent: '3.60',
+  })
 })
 
 test('date-only reference uses actual publication dates, including shifts, and exact tenor rates', () => {
@@ -80,6 +102,7 @@ test('any absent, sparse, duplicate, reordered, out-of-month or malformed row in
   delete sparse[12]
   for (const damaged of [...candidates, sparse]) {
     assert.equal(isCompleteLprHistory(damaged), false)
+    assert.deepEqual(latestPublishedLpr(damaged), unavailable('history-incomplete'))
     assert.deepEqual(publishedLprAt('2026-12-31', '1Y', damaged), unavailable('history-incomplete'))
     assert.deepEqual(
       publishedLprPeriods('2019-08-20', '2019-08-21', '5Y+', damaged),

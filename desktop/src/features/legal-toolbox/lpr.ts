@@ -52,6 +52,18 @@ export function isCompleteLprHistory(rows: readonly LprRecord[]): boolean {
   )
 }
 
+// The last publication is a snapshot reference, not an assertion about today's rate.
+// Do not show even this reference if the complete dated history fails validation.
+export function latestPublishedLpr(
+  rows: readonly LprRecord[] = publishedLprHistory,
+):
+  | { kind: 'available'; publishedOn: string; oneYearPercent: string; fiveYearsPlusPercent: string }
+  | LprUnavailable {
+  if (!isCompleteLprHistory(rows)) return unavailable('history-incomplete')
+  const [publishedOn, oneYearPercent, fiveYearsPlusPercent] = rows[rows.length - 1]
+  return { kind: 'available', publishedOn, oneYearPercent, fiveYearsPlusPercent }
+}
+
 function quote(row: LprRecord, tenor: LprTenor): LprQuote {
   return { tenor, publishedOn: row[0], ratePercent: row[tenor === '1Y' ? 1 : 2] }
 }
