@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
     fmt::Write as _,
-    fs::OpenOptions,
-    io::{Cursor, Write},
+    fs,
+    io::{Cursor, ErrorKind, Write},
     path::PathBuf,
 };
 use zip::{write::SimpleFileOptions, ZipWriter};
@@ -272,18 +272,38 @@ pub(super) fn save_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<(), Str
     {
         return Err("请选择有效的 .xlsx 文件绝对路径。".into());
     }
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
+    // Maintain the existing user-selected absolute path contract. Resolve
+    // the existing destination directory once and stage on that filesystem.
+    let parent = path.parent().ok_or("请选择有效的工作簿目录。")?;
+    let parent = fs::canonicalize(parent).map_err(|e| format!("无法访问工作簿目录。{e}"))?;
+    if !parent.is_dir() {
+        return Err("请选择有效的工作簿目录。".into());
     }
-    let mut out = options
-        .open(path)
-        .map_err(|e| format!("无法新建工作簿，请确认目录可写且文件名未被占用。{e}"))?;
-    out.write_all(bytes)
-        .and_then(|_| out.sync_all())
-        .map_err(|e| format!("未能完整保存，目标文件请勿使用。{e}"))?;
+    let target = parent.join(path.file_name().ok_or("缺少工作簿文件名。")?);
+    // A final existing entry of any type, including a dangling symlink,
+    // must not be opened. Publication repeats the no-clobber guarantee.
+    match fs::symlink_metadata(&target) {
+        Ok(_) => return Err("目标工作簿文件名已被占用，未覆盖。".into()),
+        Err(e) if e.kind() == ErrorKind::NotFound => (),
+        Err(e) => return Err(format!("无法核对目标工作簿。{e}")),
+    }
+    let mut staged = tempfile::Builder::new()
+        .prefix(".suitagent-export-")
+        .suffix(".tmp")
+        .tempfile_in(&parent)
+        .map_err(|e| format!("无法在目标目录准备工作簿。{e}"))?;
+    staged
+        .write_all(bytes)
+        .and_then(|_| staged.as_file().sync_all())
+        .map_err(|e| format!("未能完整准备工作簿，未生成最终文件。{e}"))?;
+    // The temporary file is cleaned up on ordinary failure by its owner.
+    // No fallback writes the incomplete stream into the final filename.
+    staged.persist_noclobber(&target).map_err(|e| {
+        format!(
+            "无法安全新建工作簿，请核对文件名及目标文件系统；未覆盖已有文件。{}",
+            e.error
+        )
+    })?;
+
     Ok(())
 }
