@@ -4,6 +4,7 @@
 //! unsupported flags fail without retries. SuitAgent must require both explicit
 //! path enablement and per-send confirmation before calling `run`.
 
+mod result;
 pub(super) mod update;
 pub(super) mod version;
 
@@ -741,6 +742,30 @@ fn launch_limited(
     }
 }
 
+/// An explicitly selected output protocol. No generic CLI flags are accepted.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum OutputProtocol {
+    Text,
+    CodexJsonl,
+}
+
+impl OutputProtocol {
+    pub(super) fn requested(p: &Value, codex: bool) -> Result<Self, String> {
+        match p.get("outputProtocol") {
+            None => Ok(Self::Text),
+            Some(value) if codex && value.as_str() == Some("codex-jsonl") => Ok(Self::CodexJsonl),
+            _ => Err("仅已启用的 Codex 支持显式 codex-jsonl 输出协议。".into()),
+        }
+    }
+
+    pub(super) fn explicit(self) -> Option<&'static str> {
+        match self {
+            Self::Text => None,
+            Self::CodexJsonl => Some("codex-jsonl"),
+        }
+    }
+}
+
 pub(super) enum RunFailure {
     Identity(String),
     Execution(String),
@@ -752,8 +777,9 @@ pub(super) fn run(
     system: &str,
     prompt: &str,
     model: Option<&str>,
+    output: OutputProtocol,
 ) -> Result<String, String> {
-    run_classified(id, expected, system, prompt, model).map_err(|e| match e {
+    run_classified(id, expected, system, prompt, model, output).map_err(|e| match e {
         RunFailure::Identity(message) | RunFailure::Execution(message) => message,
     })
 }
@@ -764,13 +790,39 @@ pub(super) fn run_classified(
     system: &str,
     prompt: &str,
     model: Option<&str>,
+    output: OutputProtocol,
 ) -> Result<String, RunFailure> {
-    let args = arguments(id, model).map_err(RunFailure::Execution)?;
+    let mut args = arguments(id, model).map_err(RunFailure::Execution)?;
+    if output == OutputProtocol::CodexJsonl {
+        if id != "codex" {
+            return Err(RunFailure::Execution("此程序不支持所选输出协议。".into()));
+        }
+        // Preserve all existing fixed execution and isolation flags and the stdin
+        // placeholder; insert only the documented machine-readable output flag.
+        args.insert(1, "--json".into());
+    }
     let c = find_candidates(&search_dirs())
         .into_iter()
         .find(|c| c.id == id)
         .ok_or_else(|| RunFailure::Identity("未发现该工具".to_owned()))?;
-    run_candidate_classified(&c, expected, args, describe(id, system, prompt), TIMEOUT)
+    let stdout =
+        run_candidate_classified(&c, expected, args, describe(id, system, prompt), TIMEOUT)?;
+    match output {
+        OutputProtocol::Text => Ok(stdout),
+        OutputProtocol::CodexJsonl => {
+            let reply = result::codex_jsonl(&stdout).map_err(RunFailure::Execution)?;
+            // A different discovered path or changed file cannot satisfy the
+            // selected identity after the structured run. Do not retry it.
+            let digest =
+                pin_expected(id, &c.path.to_string_lossy()).map_err(RunFailure::Identity)?;
+            if digest.as_deref() != Some(expected) {
+                return Err(RunFailure::Identity(
+                    "工具路径或内容已变化，请重新启用并确认".into(),
+                ));
+            }
+            Ok(reply)
+        }
+    }
 }
 
 fn run_candidate_classified(

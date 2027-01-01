@@ -330,9 +330,9 @@
     "送信を確認し、結果をレビュー待ちにする"
   ],
   "交回的任务对象。": ["The returned task object.", "返却されたタスクオブジェクト。"],
-  "原样传回预览凭据，confirm=true。上次结果不明时先核对服务记录，确需再次发送才传 acknowledgeUncertain=true。失败不自动重试。预览指定了 modelOverride 时，确认也须原样提供。": [
-    "Return the preview credential unchanged and set confirm=true. If the previous result is uncertain, check service records first; pass acknowledgeUncertain=true only if resending is necessary. Failures are not retried automatically. If the preview specified modelOverride, confirmation must provide it unchanged.",
-    "プレビューの認証情報をそのまま返し、confirm=true を指定します。前回の結果が不明な場合は先にサービス記録を確認し、再送が必要な場合のみ acknowledgeUncertain=true を指定します。失敗時に自動再試行はしません。プレビューで modelOverride を指定した場合、確認時もそのまま指定する必要があります。"
+  "原样传回预览凭据，confirm=true。上次结果不明时先核对服务记录，确需再次发送才传 acknowledgeUncertain=true。失败不自动重试。预览指定了 modelOverride 时，确认也须原样提供。预览选择 outputProtocol 时确认须原样传回；缺省仍用文本，不自动重试或回退。": [
+    "Return the preview credential unchanged and set confirm=true. If the previous result is uncertain, check service records first; pass acknowledgeUncertain=true only if resending is necessary. Failures are not retried automatically. If the preview specified modelOverride, confirmation must provide it unchanged. If the preview selected outputProtocol, return it unchanged in the confirmation. Text remains the default; no automatic retries or fallback.",
+    "プレビューの認証情報をそのまま返し、confirm=true を指定します。前回の結果が不明な場合は先にサービス記録を確認し、再送が必要な場合のみ acknowledgeUncertain=true を指定します。失敗時に自動再試行はしません。プレビューで modelOverride を指定した場合、確認時もそのまま指定する必要があります。 プレビューで outputProtocol を選択した場合、確認時もそのまま返す必要があります。省略時はテキストのままです。自動再試行やフォールバックは行いません。"
   ],
   "本地规范化服务地址并识别协议": [
     "Normalize a service address locally and identify its protocol",
@@ -378,9 +378,9 @@
     "destination, body or stdin, approvalId, sourceStamp, expiresAt and uncertain.",
     "destination、body または stdin、approvalId、sourceStamp、expiresAt、uncertain。"
   ],
-  "只预览待执行或被退回的任务。id 是案卷 ID，revision 是任务修订号。相同任务版本的新预览替代旧预览。modelOverride 限当前 API 服务的默认或已列出型号，仅本次使用。": [
-    "Only previews tasks pending execution or returned. id is the case file ID; revision is the task revision. A new preview for the same task version replaces the old one. modelOverride is limited to the current API service's default or listed models and applies only this time.",
-    "実行待ちまたは差戻し済みのタスクのみプレビューします。id は案件ファイル ID、revision はタスクのリビジョンです。同じタスクバージョンの新しいプレビューは古いものを置き換えます。modelOverride は現在の API サービスの既定モデルまたは一覧にあるモデルに限られ、今回のみ適用されます。"
+  "只预览待执行或被退回的任务。id 是案卷 ID，revision 是任务修订号。相同任务版本的新预览替代旧预览。modelOverride 限当前 API 服务的默认或已列出型号，仅本次使用。显式 outputProtocol=codex-jsonl 仅适用于已启用的 Codex，默认保持文本；返回所选协议并绑定本次预览。": [
+    "Only previews tasks pending execution or returned. id is the case file ID; revision is the task revision. A new preview for the same task version replaces the old one. modelOverride is limited to the current API service's default or listed models and applies only this time. Explicit outputProtocol=codex-jsonl is available only for an enabled Codex; text remains the default. The selected protocol is returned and bound to this preview.",
+    "実行待ちまたは差戻し済みのタスクのみプレビューします。id は案件ファイル ID、revision はタスクのリビジョンです。同じタスクバージョンの新しいプレビューは古いものを置き換えます。modelOverride は現在の API サービスの既定モデルまたは一覧にあるモデルに限られ、今回のみ適用されます。 outputProtocol=codex-jsonl の明示指定は有効化済みの Codex に限られ、既定ではテキストのままです。選択したプロトコルを返し、このプレビューに結び付けます。"
   ],
   "移除接入并清理凭据": ["Remove a connection and clear its credentials", "接続を削除して認証情報を消去"],
   "removed=true。": ["removed=true.", "removed=true。"],
@@ -432,9 +432,9 @@
     "Updated connection details, test time and the model returned by the service, if any.",
     "更新後の接続情報、試行時刻、サービスから返されたモデル名（ある場合）。"
   ],
-  "需要 confirm=true。可能启动本机程序、联网及产生费用。": [
-    "Requires confirm=true. May start a local program, connect to a network and incur charges.",
-    "confirm=true が必要です。ローカルプログラムの起動、ネットワーク接続、料金の発生があり得ます。"
+  "需要 confirm=true。可能启动本机程序、联网及产生费用。已启用的 Codex 可显式选择 outputProtocol=codex-jsonl；缺省仍用文本。": [
+    "Requires confirm=true. May start a local program, connect to a network and incur charges. An enabled Codex can explicitly select outputProtocol=codex-jsonl; text remains the default.",
+    "confirm=true が必要です。ローカルプログラムの起動、ネットワーク接続、料金の発生があり得ます。 有効化済みの Codex では outputProtocol=codex-jsonl を明示的に選択できます。省略時はテキストのままです。"
   ],
   "绑定模拟收案系统": ["Bind a simulated case intake system", "模擬受任システムをバインド"],
   "更新后的绑定。确认仍须核对新目标，查回执始终走原系统。": [
