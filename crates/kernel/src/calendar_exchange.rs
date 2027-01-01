@@ -86,7 +86,7 @@ pub(crate) fn parse(input: &str) -> Result<Vec<Change>, String> {
     let mut props = HashMap::new();
     let mut events = Vec::new();
     let mut version = false;
-    let mut method_cancel = false;
+    let mut method_cancel = None;
     for line in lines {
         match (state, line.as_str()) {
             (0, "BEGIN:VCALENDAR") => {
@@ -198,10 +198,12 @@ pub(crate) fn parse(input: &str) -> Result<Vec<Change>, String> {
                 "VERSION" if value == "2.0" && !version => version = true,
                 "PRODID" | "CALSCALE" | "METHOD" | "X-WR-CALNAME" => {
                     if key == "METHOD" {
-                        if !matches!(value, "PUBLISH" | "REQUEST" | "CANCEL") {
+                        if method_cancel.is_some()
+                            || !matches!(value, "PUBLISH" | "REQUEST" | "CANCEL")
+                        {
                             return Err(fail());
                         }
-                        method_cancel = value == "CANCEL";
+                        method_cancel = Some(value == "CANCEL");
                     }
                 }
                 _ if name == "URL" || name == "ATTACH" => {}
@@ -248,7 +250,7 @@ pub(crate) fn parse(input: &str) -> Result<Vec<Change>, String> {
     if state != 3 || !version || events.is_empty() {
         return Err(fail());
     }
-    if method_cancel && events.iter().any(|event| !event.cancelled) {
+    if method_cancel == Some(true) && events.iter().any(|event| !event.cancelled) {
         return Err(fail());
     }
     Ok(events)
@@ -416,21 +418,69 @@ fn check_zone(c: &Connection, uid: &str, baseline: &Value) -> Result<(), String>
     }
     Ok(())
 }
+fn same_calendar_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
+    if !a.is_file() || !b.is_file() || a.len() != b.len() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        a.dev() == b.dev()
+            && a.ino() == b.ino()
+            && (a.mtime(), a.mtime_nsec()) == (b.mtime(), b.mtime_nsec())
+            && (a.ctime(), a.ctime_nsec()) == (b.ctime(), b.ctime_nsec())
+    }
+    #[cfg(not(unix))]
+    {
+        a.modified()
+            .ok()
+            .zip(b.modified().ok())
+            .is_some_and(|(a, b)| a == b)
+    }
+}
 fn read_input(p: &Value) -> Result<String, String> {
     let path = Path::new(field(p, "path")?);
-    if !path.is_absolute() || path.is_symlink() {
+    if !path.is_absolute() {
         return Err("请选择本机日历文件".into());
     }
-    let file = fs::File::open(path).map_err(error)?;
-    if !file.metadata().map_err(error)?.is_file() {
+    // Opening a FIFO before checking its type can block indefinitely while the
+    // workspace writer gate is held. Reject special files before opening and
+    // use a nonblocking, non-following open on Unix if the entry changes.
+    let before = fs::symlink_metadata(path).map_err(error)?;
+    if !before.is_file() {
         return Err("请选择普通日历文件".into());
     }
+    const LIMIT: u64 = 2_000_000;
+    if before.len() > LIMIT {
+        return Err("日历文件过大".into());
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let mut file = options.open(path).map_err(error)?;
+    let opened = file.metadata().map_err(error)?;
+    if !same_calendar_file(&before, &opened) {
+        return Err("日历文件在打开时已变化或不是普通文件，请重新选择".into());
+    }
     let mut bytes = Vec::new();
-    file.take(2_000_001)
+    (&mut file)
+        .take(LIMIT + 1)
         .read_to_end(&mut bytes)
         .map_err(error)?;
-    if bytes.len() > 2_000_000 {
+    if bytes.len() as u64 > LIMIT {
         return Err("日历文件过大".into());
+    }
+    let after = file.metadata().map_err(error)?;
+    let current = fs::symlink_metadata(path).map_err(error)?;
+    if !same_calendar_file(&opened, &after)
+        || !same_calendar_file(&after, &current)
+        || bytes.len() as u64 != after.len()
+    {
+        return Err("日历文件在读取时已变化，请重新选择".into());
     }
     String::from_utf8(bytes).map_err(|_| "日历文件不是 UTF-8".into())
 }
