@@ -9,6 +9,7 @@ pub(super) fn lookup(base: &str, protocol: &str) -> Option<Value> {
     const GEMINI: &str = "https://aistudio.google.com/api-reference/models/list-models";
     const KIMI: &str = "https://platform.kimi.com/docs/api/list-models";
     const KIMI_CODE: &str = "https://www.kimi.com/code/docs/en/";
+    const DEEPSEEK_LIST: &str = "https://api-docs.deepseek.com/api/list-models/";
     const DASHSCOPE: &str = "https://help.aliyun.com/zh/model-studio/base-url";
     const DASHSCOPE_LIST: &str = "https://help.aliyun.com/zh/model-studio/list-models";
     const TOKEN_PLAN: &str = "https://help.aliyun.com/zh/model-studio/token-plan-faq";
@@ -37,6 +38,12 @@ pub(super) fn lookup(base: &str, protocol: &str) -> Option<Value> {
             ("gemini","sameEndpoint","standardApiEndpoint","standardApi",GEMINI,None,"官方 Models API 支持分页；列表并不等于调用权限。"),
         ("https://api.moonshot.cn/v1", "chat") =>
             ("kimi","sameEndpoint","standardApiEndpoint","standardApi",KIMI,Some("https://platform.kimi.com/docs/pricing/chat"),"开放平台与 Kimi Code 会员不等同。"),
+        ("https://api.deepseek.com", "chat") =>
+            ("deepseek","sameEndpoint","standardApiEndpoint","standardApi",DEEPSEEK_LIST,Some("https://api-docs.deepseek.com/"),"官方 Chat Completions 与模型目录使用根路径；目录本身不证明账号权限、可用模型或计费。"),
+        ("https://api.deepseek.com", "responses") =>
+            ("deepseek","sameEndpoint","standardApiEndpoint","standardApi",DEEPSEEK_LIST,Some("https://api-docs.deepseek.com/guides/responses_api/"),"官方 Responses 与模型目录使用根路径；目录本身不证明模型支持 Responses、账号权限或计费。"),
+        ("https://api.deepseek.com/anthropic/v1", "anthropic") =>
+            ("deepseek","separateDocumentedCatalog","standardApiEndpoint","standardApi",DEEPSEEK_LIST,Some("https://api-docs.deepseek.com/zh-cn/api/create-message/"),"官方 Messages 接口位于 /anthropic/v1，目录文档给出根路径 /models；未确认此 Messages 地址的模型目录，不自动改地址或转送密钥。"),
         ("https://api.deepseek.com/v1", "chat") =>
             ("deepseek","separateDocumentedCatalog","standardApiEndpoint","standardApi","https://api-docs.deepseek.com/api/list-models/",None,"官方目录文档给出根路径 /models；未确认当前 /v1/models 等价，不自动改地址或转送密钥。"),
         ("https://dashscope.aliyuncs.com/compatible-mode/v1", "chat") =>
@@ -83,7 +90,7 @@ pub(super) fn lookup(base: &str, protocol: &str) -> Option<Value> {
         "billingScopeHint": scope,
         "allowedRuntimeGuidance": runtime,
         "sourceUrl": source,
-        "checkedAt": if provider == "minimax" { "2027-01-01" } else { "2026-12-30" },
+        "checkedAt": if provider == "minimax" || (provider == "deepseek" && base != "https://api.deepseek.com/v1") { "2027-01-01" } else { "2026-12-30" },
         "entitlementStatus": "unknown",
         "authenticationStatus": "notChecked",
         "billingStatus": "unknown",

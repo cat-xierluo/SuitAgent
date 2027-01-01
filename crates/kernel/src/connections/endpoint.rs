@@ -176,11 +176,14 @@ pub(super) fn inspect(p: &Value) -> Reply {
         .map(|v| v.as_str().ok_or("协议格式无效"))
         .transpose()?
         .unwrap_or("auto");
+    let deepseek_default =
+        host == "api.deepseek.com" && u.scheme() == "https" && u.port().is_none();
     let protocol = match requested {
         "auto" => inferred.unwrap_or(match host.as_str() {
             "api.anthropic.com" => "anthropic",
             "generativelanguage.googleapis.com" => "gemini",
             "api.openai.com" => "responses",
+            "api.deepseek.com" if deepseek_default && path == "/anthropic/v1" => "anthropic",
             "api.minimax.cn" | "api.minimax.io" | "api-us.minimax.io"
                 if path == "/anthropic/v1" && u.port().is_none() =>
             {
@@ -199,7 +202,11 @@ pub(super) fn inspect(p: &Value) -> Reply {
         }
     }
     let path = if path.is_empty() {
-        if protocol == "gemini" {
+        // DeepSeek documents root-path Chat Completions and Responses. An
+        // explicitly supplied /v1 stays distinct (including credential slots).
+        if deepseek_default && matches!(protocol, "chat" | "responses") {
+            String::new()
+        } else if protocol == "gemini" {
             "/v1beta".to_owned()
         } else {
             "/v1".to_owned()
