@@ -15,6 +15,7 @@ import {
 import { legalTools, type LegalToolId } from './quickToolPreferences'
 import { LprReference } from './LprReference'
 import { LostIncome } from './LostIncome'
+import { EmploymentCompensation } from './EmploymentCompensation'
 import { LibertyCompensation } from './LibertyCompensation'
 import './toolbox.css'
 
@@ -619,8 +620,10 @@ export function LegalTool({ tool }: { tool: LegalToolId }) {
     <LprReference />
   ) : tool === 'liberty-compensation' ? (
     <LibertyCompensation />
-  ) : (
+  ) : tool === 'lost-income' ? (
     <LostIncome />
+  ) : (
+    <EmploymentCompensation />
   )
 }
 
