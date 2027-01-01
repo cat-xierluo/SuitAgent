@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { t as tr } from '../../i18n'
 import { Modal } from '../../shared'
 import { Pause, Play, RotateCcw, Undo2 } from '../../icons'
@@ -7,15 +7,19 @@ import {
   exposed,
   isRed,
   legal,
+  moveFreeCellCursor,
+  positionSlot,
   samePosition,
   suits,
   transfer,
   type Card,
+  type FreeCellKey,
   type Position,
   type Suit,
 } from './freecell'
 import './freecell.css'
 
+const boardKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'] as const
 const marks = { S: '♠', H: '♥', C: '♣', D: '♦' }
 const rank = (n: number) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][n - 1]
 const cardText = (card: Card) => rank(card.rank) + marks[card.suit]
@@ -57,11 +61,15 @@ export default function FreeCell({
   const [history, setHistory] = useState(() => [deal(seed)])
   const [selected, select] = useState<Position | null>(null)
   const [paused, pause] = useState(false)
+  const [cursor, setCursor] = useState(8)
+  const boardRef = useRef<HTMLDivElement>(null)
+  const helpId = useId()
   const board = history[history.length - 1]
   const placed = board.foundations.reduce((a, b) => a + b, 0)
   const won = placed === 52
   function choose(pos: Position) {
     if (paused || won) return
+    setCursor(positionSlot(pos))
     if (selected && legal(board, selected, pos)) {
       const next = transfer(board, selected, pos)
       setHistory((old) => [...old, next])
@@ -73,11 +81,30 @@ export default function FreeCell({
     const next = newDeal ? Math.floor(Math.random() * 4294967296) : seed
     setSeed(next)
     setHistory([deal(next)])
+    setCursor(8)
     select(null)
     pause(false)
   }
   const selectedCard = selected && exposed(board, selected)
+  function keyDown(event: KeyboardEvent<HTMLButtonElement>, slot: number) {
+    const key = event.key as FreeCellKey
+    if (
+      paused ||
+      won ||
+      !boardKeys.includes(key) ||
+      event.altKey ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing ||
+      ((event.ctrlKey || event.metaKey) && key !== 'Home' && key !== 'End')
+    )
+      return
+    event.preventDefault()
+    const target = moveFreeCellCursor(slot, key, event.ctrlKey || event.metaKey)
+    setCursor(target)
+    boardRef.current?.querySelector<HTMLButtonElement>(`[data-slot="${target}"]`)?.focus()
+  }
   function tile(pos: Position, label: string, card?: Card, key?: string) {
+    const slot = positionSlot(pos)
     const active = samePosition(selected, pos)
     const target = !!selected && legal(board, selected, pos)
     return (
@@ -92,8 +119,13 @@ export default function FreeCell({
         }
         aria-label={label + (card ? ' · ' + cardText(card) : '')}
         aria-pressed={active}
+        data-slot={slot}
+        data-focus={cursor === slot && !paused && !won ? '' : undefined}
+        tabIndex={cursor === slot ? 0 : -1}
         disabled={paused || won}
+        onFocus={() => setCursor(slot)}
         onClick={() => choose(pos)}
+        onKeyDown={(event) => keyDown(event, slot)}
       >
         {card ? (
           <>
@@ -122,7 +154,13 @@ export default function FreeCell({
           <b>{placed} / 52</b>
         </div>
         <div className="fc-scroll">
-          <div className="fc-board">
+          <div
+            className="fc-board"
+            role="group"
+            aria-label={tr('空当接龙牌面')}
+            aria-describedby={helpId}
+            ref={boardRef}
+          >
             <div className="fc-top">
               <section className="fc-group" aria-label={tr('空格')}>
                 <h3>{tr('空格')}</h3>
@@ -177,6 +215,9 @@ export default function FreeCell({
               : selectedCard
                 ? tr('已选择 {card}，点击可放置的位置。', { card: cardText(selectedCard) })
                 : tr('点选列底或空格的牌，再点目标；红黑交替、点数递减，每次移动一张。')}
+        </p>
+        <p className="fc-keyboard-help" id={helpId}>
+          {tr('方向键切换牌位，Home / End 移至本行两端，Enter 或空格键选牌和移动。')}
         </p>
         <div className="sb-actions">
           <button
