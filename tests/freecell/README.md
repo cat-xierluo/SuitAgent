@@ -1,0 +1,5 @@
+# FreeCell acceptance
+
+The standard suite includes `tests/freecell.test.mjs` for deterministic deals, 52 unique cards, single exposed-card moves, four free cells, suit foundations, invalid move rejection and immutable history. Deals use a shuffled deck; no guarantee is made that every deal is solvable. Only single-card moves are supported in this version. The board and undo history live in the current window; closing the game or returning to the chooser retains the deal, quitting the window discards it. No workspace data, storage, timers, backend, or external assets are used.
+
+To run the optional actual browser check, serve the isolated Vite fixture on loopback and set FREECELL_FIXTURE_URL to its /tests/freecell/ URL, FREECELL_PLAYWRIGHT_ENTRY to an available test-only Playwright module and FREECELL_CHROMIUM to a local browser executable. Run `node --test tests/freecell/browser.test.mjs`. The fixture checks the existing logo and star game, active-card interactions, pause and undo, draft input survival, language and narrow layout, and absence of external/business requests. It does not establish native WebView acceptance.

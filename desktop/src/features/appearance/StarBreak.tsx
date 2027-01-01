@@ -2,6 +2,7 @@ import { t as tr } from '../../i18n'
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, Pause, Play, RotateCcw, Undo2 } from '../../icons'
 import { Modal } from '../../shared'
+import FreeCell from './FreeCell'
 import { advance, charts, choices } from './stars'
 import './stars.css'
 
@@ -18,6 +19,7 @@ function Cat() {
 }
 export default function StarBreak({ children }: { children: ReactNode }) {
   const [open, show] = useState(false)
+  const [game, chooseGame] = useState<'chooser' | 'stars' | 'freecell'>('chooser')
   const [index, level] = useState(0)
   const [path, move] = useState([0])
   const [paused, pause] = useState(false)
@@ -29,6 +31,7 @@ export default function StarBreak({ children }: { children: ReactNode }) {
   const close = () => {
     show(false)
     pause(false)
+    chooseGame('chooser')
   }
   function restart(i: number) {
     level(i)
@@ -46,14 +49,39 @@ export default function StarBreak({ children }: { children: ReactNode }) {
       <button
         className="sb-logo"
         type="button"
-        title={tr('休息一下 · 小猫摘星')}
+        title={tr('休息一下 · 游戏选择')}
         aria-haspopup="dialog"
         aria-label={tr('SuitAgent · 休息一下')}
         onClick={() => show(true)}
       >
         {children}
       </button>
-      {open && (
+      {open && game === 'chooser' && (
+        <Modal title={tr('休息一下')} subtitle={tr('选一个小游戏，随时返回工作台。')} close={close}>
+          <div className="sb-chooser">
+            <button type="button" className="sa-btn" data-focus onClick={() => chooseGame('freecell')}>
+              <span className="sb-chooser-icon" aria-hidden="true">
+                A♠
+              </span>
+              <span>
+                {tr('空当接龙')}
+                <small>{tr('52 张牌，四个空格，四组收牌。')}</small>
+              </span>
+            </button>
+            <button type="button" className="sa-btn" onClick={() => chooseGame('stars')}>
+              <span className="sb-chooser-icon" aria-hidden="true">
+                ✦
+              </span>
+              <span>
+                {tr('小猫摘星')}
+                <small>{tr('沿线走过七颗星，每颗只走一次。')}</small>
+              </span>
+            </button>
+          </div>
+        </Modal>
+      )}
+      <FreeCell open={open && game === 'freecell'} back={() => chooseGame('chooser')} close={close} />
+      {open && game === 'stars' && (
         <Modal
           title={tr('小猫摘星')}
           subtitle={tr('第 {n} 张星图 · {title}', { n: index + 1, title: tr(chart.title) })}
@@ -150,6 +178,16 @@ export default function StarBreak({ children }: { children: ReactNode }) {
                   {paused ? tr('继续') : tr('暂停')}
                 </button>
               )}
+              <button
+                type="button"
+                className="sa-btn"
+                onClick={() => {
+                  pause(false)
+                  chooseGame('chooser')
+                }}
+              >
+                {tr('返回游戏选择')}
+              </button>
               {won ? (
                 <button
                   type="button"
