@@ -1,4 +1,25 @@
 {
+  "所选 {n} 份材料将先核对并收至「00 收件」；可读材料逐件登记，其余仅收件。收件不等于整理结果。": [
+    "The {n} selected files will be checked and received into 00 Intake; readable files are assigned individually, and the rest are received only. Receipt is not an organized result.",
+    "選択した {n} 件を確認して「00 受付」に収めます。読取可能な資料は個別に依頼し、それ以外は受付のみです。受付は整理結果ではありません。"
+  ],
+  "未选择材料：将按交办内容登记任务。": [
+    "No files selected: a task will be registered from the instruction.",
+    "資料は未選択です。依頼内容に基づいてタスクを登録します。"
+  ],
+  "直接开工会运行内置工具，结果仍须本人复核。": [
+    "Starting directly runs the built-in tool; you must still review the result.",
+    "直接開始すると内蔵ツールが実行され、結果は本人の確認が必要です。"
+  ],
+  "仅安排任务，不执行。": ["Queue tasks only; do not run them.", "タスクの登録のみで、実行しません。"],
+  "本机模型需在任务页选择并预览确认。": [
+    "Choose and preview the local model on the task page before confirming.",
+    "タスク画面でローカルモデルを選び、プレビューを確認してから実行します。"
+  ],
+  "外接发送需逐项预览并确认。": [
+    "External sending requires a separate preview and confirmation for each item.",
+    "外部送信は各項目をプレビューして確認する必要があります。"
+  ],
   "外观与动效": ["Appearance & motion", "外観と動き"],
   "在这里试一试，完成后保存在本机。": [
     "Preview here, then save on this device.",
