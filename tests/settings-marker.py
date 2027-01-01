@@ -180,15 +180,8 @@ def check(browser, look, timing, language, reduced=False, forced=False, narrow=F
     page.close()
 
 
-def check_skin(browser, look):
-    previous = "jade" if look == "matrix" else "matrix"
-    page, errors = open_page(browser, previous, "still", "zh-CN", populated=True)
+def token_checks(page, look):
     find = page.locator
-
-    def choose():
-        find(".dm-trigger").click()
-        find(f".dm-picks [data-tone={look}]").click()
-        expect(find("html")).to_have_attribute("data-skin", look)
 
     def check_token(selector, prop, token, pseudo=None):
         # Resolve color-mix and calc independently of component rules.
@@ -211,6 +204,20 @@ def check_skin(browser, look):
         check_token(selector, "borderTopLeftRadius", radius)
         return check_token(selector, "backgroundColor", background)
 
+    return check_token, matches
+
+
+def check_skin(browser, look):
+    previous = "jade" if look == "matrix" else "matrix"
+    page, errors = open_page(browser, previous, "still", "zh-CN", populated=True)
+    find = page.locator
+
+    def choose():
+        find(".dm-trigger").click()
+        find(f".dm-picks [data-tone={look}]").click()
+        expect(find("html")).to_have_attribute("data-skin", look)
+
+    check_token, matches = token_checks(page, look)
     find(".sa-settings-link").click()
     find("#st-tab-roles").click()
     draft = find(".role-settings textarea")
