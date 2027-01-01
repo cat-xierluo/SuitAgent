@@ -111,3 +111,32 @@ test('Gemini full invocation paths follow the kernel last models split, includin
     assert(!matchesInspectedAddress('https://api.example.test' + path, 'auto', custom), path)
   assert(!matchesInspectedAddress(inspection.baseUrl, 'auto', { ...inspection, protocol: 'chat' }))
 })
+
+test('DeepSeek root receipts are canonical, distinct from explicit /v1 and Messages', () => {
+  const root = 'https://api.deepseek.com'
+  const inspect = (baseUrl, protocol) => ({ baseUrl, protocol, host: 'api.deepseek.com', local: false })
+  for (const [protocol, invocation] of [
+    ['chat', '/chat/completions'],
+    ['responses', '/responses'],
+  ]) {
+    const receipt = inspect(root, protocol)
+    assert(matchesInspectedAddress(root + invocation, 'auto', receipt))
+    for (const suffix of ['', '/', '/models']) {
+      assert(matchesInspectedAddress(root + suffix, protocol, receipt), suffix)
+    }
+    assert(matchesInspectedAddress('https://api.deepseek.com:443' + invocation, 'auto', receipt))
+    assert(!matchesInspectedAddress(root + '/v1', protocol, receipt))
+    assert(!matchesInspectedAddress(root, protocol, inspect(root + '/v1', protocol)))
+    assert(!matchesInspectedAddress(root, protocol, inspect(root + '/', protocol)))
+    assert(!matchesInspectedAddress(root + ':8443', protocol, receipt))
+    assert(!matchesInspectedAddress(root + '?fixture=1', protocol, receipt))
+    assert(!matchesInspectedAddress(root + invocation, 'anthropic', receipt))
+  }
+  const messages = inspect(root + '/anthropic/v1', 'anthropic')
+  for (const suffix of ['/anthropic', '/anthropic/v1', '/anthropic/v1/messages']) {
+    assert(matchesInspectedAddress(root + suffix, 'auto', messages), suffix)
+  }
+  assert(!matchesInspectedAddress(root + '/anthropic/v1', 'chat', messages))
+  assert(!matchesInspectedAddress(root + '/anthropic/v1', 'auto', inspect(root, 'chat')))
+  assert(matchesInspectedAddress(root + '/v1/chat/completions', 'auto', inspect(root + '/v1', 'chat')))
+})

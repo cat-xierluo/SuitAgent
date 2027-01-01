@@ -1677,3 +1677,176 @@ fn openai_shutdown_dates_follow_catalog_revision_and_never_gate_model_selection(
     assert!(moved.get("modelShutdownDates").is_none());
     assert!(moved.get("modelsReadAt").is_none());
 }
+
+#[test]
+fn deepseek_root_routes_are_distinct_and_idempotent() {
+    let (_tmp, ws) = workspace();
+    let call = |op, p| ws.call(&Identity::Owner, op, p);
+    let root = "https://api.deepseek.com";
+    let legacy = "https://api.deepseek.com/v1";
+    let mut config = json!({"kind":"api","name":"虚构目录","baseUrl":legacy,"protocol":"chat",
+        "preset":"deepseek","keyMode":"session","key":"fictional-old-key","model":"fictional-model"});
+    let saved = call("connection.save", config.clone()).unwrap();
+    let c = db(&ws.root).unwrap();
+    let mut profile = current(&c, &saved, false).unwrap();
+    let old_slot = profile.slot(&ws.root);
+    let get_directory = |p: &Profile, expected: String| {
+        endpoint::list_pages(p, |url, _| {
+            assert_eq!(url.as_str(), expected);
+            Ok(json!({"data":[{"id":"fictional-model"}]}))
+        })
+        .unwrap()
+    };
+    profile.apply_directory(get_directory(&profile, format!("{legacy}/models")));
+    profile.status = "verified".into();
+    profile.verified_at = Some("2027-01-01T00:00:00Z".into());
+    profile.served_model = Some("fictional-model".into());
+    save_row(&c, &mut profile).unwrap();
+    let published = profile.public(&ws.root);
+    assert!(published["modelsReadAt"].is_string());
+    config.as_object_mut().unwrap().remove("key");
+    config["id"] = published["id"].clone();
+    config["revision"] = published["revision"].clone();
+    config["baseUrl"] = json!(format!("{legacy}/chat/completions/"));
+    config["name"] = json!("普通编辑");
+    let renamed = call("connection.save", config.clone()).unwrap();
+    assert_eq!(renamed["baseUrl"], legacy);
+    assert_eq!(renamed["modelsReadAt"], published["modelsReadAt"]);
+    assert_eq!(renamed["verifiedAt"], published["verifiedAt"]);
+    assert_eq!(
+        current(&c, &renamed, false).unwrap().slot(&ws.root),
+        old_slot
+    );
+
+    config["revision"] = renamed["revision"].clone();
+    config["baseUrl"] = json!(format!("{root}/chat/completions"));
+    assert!(call("connection.save", config.clone()).is_err());
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        renamed
+    );
+    assert!(vault::session_has(&old_slot));
+
+    config["key"] = json!("fictional-new-key");
+    let moved = call("connection.save", config.clone()).unwrap();
+    assert_eq!(moved["baseUrl"], root);
+    assert_eq!(moved["models"], json!([]));
+    assert!(moved.get("modelsReadAt").is_none());
+    assert!(moved["verifiedAt"].is_null());
+    assert!(moved["servedModel"].is_null());
+    assert_eq!(moved["status"], "saved");
+    let profile = current(&c, &moved, false).unwrap();
+    let root_slot = profile.slot(&ws.root);
+    assert_ne!(root_slot, old_slot);
+    assert!(!vault::session_has(&old_slot));
+    assert!(vault::session_has(&root_slot));
+    assert!(endpoint::check(&profile).is_ok());
+    assert_eq!(
+        get_directory(&profile, format!("{root}/models")).models,
+        vec!["fictional-model"]
+    );
+    config.as_object_mut().unwrap().remove("key");
+    config["revision"] = moved["revision"].clone();
+    config["baseUrl"] = json!(format!("{root}/"));
+    let readback = call("connection.save", config.clone()).unwrap();
+    assert_eq!(readback["baseUrl"], root);
+    assert_eq!(
+        current(&c, &readback, false).unwrap().slot(&ws.root),
+        root_slot
+    );
+    config["revision"] = readback["revision"].clone();
+    config["baseUrl"] = json!(legacy);
+    assert!(call("connection.save", config.clone()).is_err());
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        readback
+    );
+    assert!(vault::session_has(&root_slot));
+    config["baseUrl"] = json!(root);
+    config["protocol"] = json!("responses");
+    assert!(call("connection.save", config.clone()).is_err());
+    config["baseUrl"] = json!(format!("{root}/anthropic/v1"));
+    config["protocol"] = json!("anthropic");
+    assert!(call("connection.save", config).is_err());
+    assert_eq!(
+        call("connection.list", json!({})).unwrap()["profiles"][0],
+        readback
+    );
+    assert!(vault::session_has(&root_slot));
+}
+
+#[test]
+fn deepseek_documented_wire_paths_use_the_exact_normalized_base() {
+    for (input, requested, base, protocol, request_path) in [
+        (
+            "https://api.deepseek.com/chat/completions",
+            "auto",
+            "https://api.deepseek.com",
+            "chat",
+            "chat/completions",
+        ),
+        (
+            "https://api.deepseek.com/responses",
+            "auto",
+            "https://api.deepseek.com",
+            "responses",
+            "responses",
+        ),
+        (
+            "https://api.deepseek.com",
+            "responses",
+            "https://api.deepseek.com",
+            "responses",
+            "responses",
+        ),
+        (
+            "https://api.deepseek.com/anthropic/v1/messages",
+            "auto",
+            "https://api.deepseek.com/anthropic/v1",
+            "anthropic",
+            "messages",
+        ),
+        (
+            "https://api.deepseek.com/v1/chat/completions",
+            "auto",
+            "https://api.deepseek.com/v1",
+            "chat",
+            "chat/completions",
+        ),
+    ] {
+        let parsed = endpoint::inspect(&json!({"baseUrl":input,"protocol":requested})).unwrap();
+        assert_eq!(parsed["baseUrl"], base);
+        assert_eq!(parsed["protocol"], protocol);
+        let profile = Profile {
+            kind: "api".into(),
+            base_url: base.into(),
+            protocol: protocol.into(),
+            model: "fictional-model".into(),
+            key_mode: "session".into(),
+            ..Default::default()
+        };
+        assert!(endpoint::check(&profile).is_ok());
+        let (path, _) = wire::encode(
+            protocol,
+            &profile.model,
+            "fictional system",
+            "fictional prompt",
+        )
+        .unwrap();
+        assert_eq!(path, request_path);
+        // No provider call: inspect the actual list request constructed by list_pages.
+        // The Anthropic-compatible local join is not evidence of a documented directory.
+        assert!(endpoint::list_pages(&profile, |url, _| {
+            assert_eq!(url.as_str(), format!("{base}/models"));
+            Ok(json!({"data":[{"id":"fictional-model"}],"has_more":false}))
+        })
+        .is_ok());
+    }
+    for (input, protocol) in [
+        ("https://api.deepseek.com/chat/completions", "responses"),
+        ("https://api.deepseek.com/responses", "chat"),
+        ("https://api.deepseek.com/anthropic/v1/messages", "chat"),
+    ] {
+        assert!(endpoint::inspect(&json!({"baseUrl":input,"protocol":protocol})).is_err());
+    }
+}

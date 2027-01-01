@@ -196,6 +196,31 @@ if (!cli || !process.env.PROVIDER_GUIDANCE_BUNDLE || !process.env.LINKEDOM_ENTRY
           assert(guidance().textContent.includes(label))
           assert(guidance().textContent.includes(unverified))
           assert(guidance().textContent.includes('2027-01-01'))
+          for (const [path, related] of [
+            ['/chat/completions', 'https://api-docs.deepseek.com/'],
+            ['/responses', 'https://api-docs.deepseek.com/guides/responses_api/'],
+            ['/anthropic/v1', 'https://api-docs.deepseek.com/zh-cn/api/create-message/'],
+            ['/v1', undefined],
+          ]) {
+            const url = 'https://api.deepseek.com' + path
+            await change(address(), url)
+            await waitFor(() => guidance()?.textContent.includes('DeepSeek'))
+            assert(guidance().textContent.includes(label))
+            assert(guidance().textContent.includes(unverified))
+            const links = [...guidance().querySelectorAll('a')].map((a) => a.getAttribute('href'))
+            assert.deepEqual(links, [
+              'https://api-docs.deepseek.com/api/list-models/',
+              ...(related ? [related] : []),
+            ])
+            assert.equal(sheet().querySelector('input[type=password]').value, '')
+            assert.equal(address().value, url)
+          }
+          alter = (result) => ({ ...result, baseUrl: 'https://api.deepseek.com/v1' })
+          const beforeWrongRoot = calls.length
+          await change(address(), 'https://api.deepseek.com/chat/completions')
+          await waitFor(() => calls.length > beforeWrongRoot)
+          assert(!guidance(), 'root receipt cannot be replaced by explicit /v1')
+          alter = undefined
           await change(address(), ordinary)
           assert(!guidance())
           await waitFor(() => guidance())

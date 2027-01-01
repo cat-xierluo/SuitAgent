@@ -224,6 +224,7 @@ export function matchesInspectedAddress(
     )
       return false
     const host = requested.hostname
+    const deepseekDefault = host === 'api.deepseek.com' && requested.protocol === 'https:' && !requested.port
     const expected =
       protocol !== 'auto'
         ? protocol
@@ -234,7 +235,8 @@ export function matchesInspectedAddress(
               ? 'gemini'
               : host === 'api.openai.com'
                 ? 'responses'
-                : ['api.minimax.cn', 'api.minimax.io', 'api-us.minimax.io'].includes(host) &&
+                : (deepseekDefault ||
+                      ['api.minimax.cn', 'api.minimax.io', 'api-us.minimax.io'].includes(host)) &&
                     path === '/anthropic/v1' &&
                     !requested.port
                   ? 'anthropic'
@@ -244,10 +246,11 @@ export function matchesInspectedAddress(
                       ? 'anthropic'
                       : 'chat'))
     if (value.protocol !== expected || (inferred && inferred !== expected)) return false
-    if (!path) path = expected === 'gemini' ? '/v1beta' : '/v1'
+    if (!path && !(deepseekDefault && (expected === 'chat' || expected === 'responses')))
+      path = expected === 'gemini' ? '/v1beta' : '/v1'
     else if (expected === 'anthropic' && path.endsWith('/anthropic')) path += '/v1'
     const base = result.origin + path
-    return base.length <= 480 && result.pathname === path && value.baseUrl === base
+    return base.length <= 480 && result.pathname === (path || '/') && value.baseUrl === base
   } catch {
     return false
   }
