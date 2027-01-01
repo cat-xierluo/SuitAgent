@@ -5,6 +5,16 @@ import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
+import { ModelCapabilitySummary } from './ModelCapabilitySummary'
+import { ModelShutdownAnnouncement } from './ModelShutdownAnnouncement'
+import { ModelCatalogTime } from './ModelCatalogTime'
+import {
+  allModelsRetired,
+  canReadModelCatalog,
+  currentCatalogProfile,
+  knownRetiredModel,
+  readModelCatalog,
+} from './modelCatalogReceipt'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
 import './connections.css'
@@ -85,7 +95,25 @@ const loopback = (value: string) => {
 export default function ConnectionsPage({ active, onDirty, execute, demo, onChange, onChoose }: Props) {
   const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
   const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
-  const [data, setData] = useState<Connections | null>(null)
+  const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
+  const data = dataState?.source === execute ? dataState.value : null
+  const dataRef = useRef<Connections | null>(data)
+  dataRef.current = data
+  const scopeRef = useRef({ execute, active })
+  if (scopeRef.current.execute !== execute || scopeRef.current.active !== active)
+    scopeRef.current = { execute, active }
+  const scope = scopeRef.current
+  const catalogPending = useRef(false)
+  const [catalogStage, setCatalogStage] = useState<{
+    scope: typeof scope
+    id: string
+    revision: number
+    stage: 'reading' | 'unconfirmed'
+  }>()
+  const publish = (value: Connections) => {
+    dataRef.current = value
+    setDataState({ value, source: execute })
+  }
   const [detected, setDetected] = useState<Detected[]>([])
   const [form, setForm] = useState<Form | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -97,6 +125,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   const [busy, setBusy] = useState(false)
   const [discovering, setDiscovering] = useState(false)
   const [draftModels, setDraftModels] = useState<Record<string, string>>({})
+  const draftModelsRef = useRef(draftModels)
+  draftModelsRef.current = draftModels
   const hasModelDraft = Object.entries(draftModels).some(
     ([id, value]) => value !== data?.profiles.find((p) => p.id === id)?.model,
   )
@@ -109,9 +139,28 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     const version = ++loadVersion.current
     try {
       const result = await execute<Connections>('connection.list')
-      if (version === loadVersion.current) setData(result)
+      if (version === loadVersion.current && scopeRef.current === scope) {
+        publish(result)
+        return true
+      }
     } catch (e) {
-      if (version === loadVersion.current) setError(errorText(e))
+      if (version === loadVersion.current && scopeRef.current === scope) setError(errorText(e))
+    }
+    return false
+  }
+  const reloadStored = async () => {
+    if (busy || unsaved || form) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      if ((await load()) && scopeRef.current === scope) {
+        setCatalogStage(undefined)
+        onChange()
+        setNotice(t('已重新读取本机接入配置。未请求模型目录。'))
+      }
+    } finally {
+      setBusy(false)
     }
   }
   const discover = async () => {
@@ -127,7 +176,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }
   useEffect(() => {
     if (!active) return
-    if (!unsaved && !form && !busy) void load()
+    if (!unsaved && !form && (!busy || !data)) void load()
     void discover()
     return () => {
       loadVersion.current++
@@ -268,10 +317,62 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
         (p.keyMode === 'none' ? '' : t('使用已配置的密钥。')) +
         t('不会发送案情。'),
       () => {
-        void perform(async () => {
-          await execute<Profile>('connection.models', { id: p.id, revision: p.revision, confirm: true })
-          await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'))
-        })
+        const modelDraftPending = () =>
+          Object.entries(draftModelsRef.current).some(
+            ([id, value]) => value !== dataRef.current?.profiles.find((profile) => profile.id === id)?.model,
+          )
+        if (busy || catalogPending.current || modelDraftPending() || scopeRef.current !== scope || !active)
+          return
+        if (!canReadModelCatalog(p) || !currentCatalogProfile(dataRef.current?.profiles, p)) {
+          setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+          return
+        }
+        catalogPending.current = true
+        const version = ++loadVersion.current
+        const viewCurrent = () => scopeRef.current === scope
+        const current = () => viewCurrent() && loadVersion.current === version && !modelDraftPending()
+        const stage = (value: 'reading' | 'unconfirmed') =>
+          setCatalogStage({ scope, id: p.id, revision: p.revision, stage: value })
+        stage('reading')
+        setBusy(true)
+        setError('')
+        setNotice('')
+        void (async () => {
+          try {
+            const result = await readModelCatalog(p, {
+              current,
+              observedProfiles: () => dataRef.current?.profiles,
+              request: () => execute('connection.models', { id: p.id, revision: p.revision, confirm: true }),
+              readBack: () => execute('connection.list'),
+            })
+            if (!viewCurrent()) return
+            if (result.kind !== 'confirmed' || !current()) {
+              stage('unconfirmed')
+              setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+              return
+            }
+            setDraftModels((drafts) => {
+              if (drafts[p.id] !== p.model) return drafts
+              const next = { ...drafts }
+              delete next[p.id]
+              return next
+            })
+            publish(result.connections)
+            setCatalogStage(undefined)
+            onChange()
+            const refreshed = result.connections.profiles.find((profile) => profile.id === p.id)
+            setNotice(
+              t(
+                refreshed && allModelsRetired(refreshed)
+                  ? '目录已刷新，但没有可选择的模型。已保留原设置，请核对服务。'
+                  : '模型目录已读取，请核对选中的模型。可通过试答检查连通性。',
+              ),
+            )
+          } finally {
+            catalogPending.current = false
+            setBusy(false)
+          }
+        })()
       },
     )
   const select = (p: Profile, model: string) => {
@@ -374,7 +475,12 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               <h2>{t('已保存的接入')}</h2>
               <p>{t('保存、读取目录和试答是三个独立步骤。')}</p>
             </div>
-            <span>{data ? t('{v0} 项', { v0: data.profiles.length }) : t('读取中…')}</span>
+            <div>
+              <span>{data ? t('{v0} 项', { v0: data.profiles.length }) : t('读取中…')}</span>
+              <button disabled={busy || unsaved || !!form} onClick={() => void reloadStored()}>
+                {t('重新读取配置')}
+              </button>
+            </div>
           </div>
           {data && data.profiles.length === 0 && (
             <div className="cn-empty">
@@ -402,12 +508,14 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               <div className="cn-row-main">
                 <div className="cn-row-title">
                   <strong>{p.name}</strong>
-                  <span className={'cn-badge cn-' + p.status}>
-                    {p.status === 'verified'
-                      ? t('试答成功')
-                      : p.status === 'listed'
-                        ? t('目录可用')
-                        : t('已保存')}
+                  <span className={'cn-badge cn-' + (allModelsRetired(p) ? 'saved' : p.status)}>
+                    {allModelsRetired(p)
+                      ? t('目录无可选模型')
+                      : p.status === 'verified'
+                        ? t('试答成功')
+                        : p.status === 'listed'
+                          ? t('目录可用')
+                          : t('已保存')}
                   </span>
                   <span className="cn-kind">
                     {p.kind === 'api' ? t(protocolNames[p.protocol as Protocol]) : t('本机助理')}
@@ -460,6 +568,29 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                     </button>
                   </div>
                 )}
+                {p.kind === 'api' && (
+                  <>
+                    <ModelCatalogTime profile={p} />
+                    {knownRetiredModel(p, p.model) && (
+                      <div className="cn-warning">
+                        {t('原保存型号已退役，保留历史设置，不代表当前可用。')}
+                      </div>
+                    )}
+                    {catalogStage?.scope === scope &&
+                      catalogStage.id === p.id &&
+                      catalogStage.revision === p.revision && (
+                        <div className="cn-meta" role="status">
+                          {t(
+                            catalogStage.stage === 'reading'
+                              ? '正在读取模型目录…'
+                              : '本次目录未确认刷新，保留此前配置与目录。',
+                          )}
+                        </div>
+                      )}
+                    <ModelCapabilitySummary profile={p} model={draftModels[p.id] ?? p.model} />
+                    <ModelShutdownAnnouncement profile={p} model={draftModels[p.id] ?? p.model} />
+                  </>
+                )}
                 {p.kind === 'api' && p.models.length > 0 && (
                   <details className="cn-catalog">
                     <summary>{t('浏览模型目录')}</summary>
@@ -484,7 +615,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 </button>
                 {p.kind === 'api' && (
                   <button
-                    disabled={busy || (p.keyMode !== 'none' && !p.hasKey) || hasModelDraft}
+                    disabled={busy || !canReadModelCatalog(p) || hasModelDraft}
                     onClick={() => models(p)}
                   >
                     {t('读取模型')}
