@@ -1,0 +1,134 @@
+name: Native fixture verification (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Full SHA of a trusted, maintainer-reviewed commit in this repository
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  native-fixture:
+    name: Native fixture (${{ matrix.runner }})
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: ARM64
+          - runner: windows-2022
+            arch: X64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check candidate identifier and runner
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          RUNNER_ARCH_ACTUAL: ${{ runner.arch }}
+          RUNNER_ARCH_EXPECTED: ${{ matrix.arch }}
+        run: |
+          if [[ ! "$CANDIDATE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Expected a full 40-character commit SHA."
+            exit 1
+          fi
+          test "$RUNNER_ARCH_ACTUAL" = "$RUNNER_ARCH_EXPECTED"
+          printf 'Runner: %s %s\n' "$RUNNER_OS" "$RUNNER_ARCH_ACTUAL"
+
+      - name: Check out reviewed commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.candidate_sha }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Record exact candidate
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          actual=$(git rev-parse HEAD)
+          test "$actual" = "$(printf '%s' "$CANDIDATE_SHA" | tr 'A-F' 'a-f')"
+          tree=$(git rev-parse 'HEAD^{tree}')
+          printf 'Commit: %s\nTree: %s\n' "$actual" "$tree"
+          printf 'Commit: `%s`\n\nTree: `%s`\n\n' "$actual" "$tree" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: macOS prerequisites
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Windows prerequisites
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+          if ($identity.IsSystem -or [System.Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0) {
+            throw 'Native WebView verification requires a non-SYSTEM interactive session.'
+          }
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
+          Write-Host 'Non-SYSTEM, non-session-zero check passed; native launch remains to be verified.'
+
+      - name: Node 24.24.0
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Install pinned toolchain and dependencies
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal --no-self-update
+          rustup default 1.98.0
+          rustc --version
+          cargo --version
+          node --version
+          npm --version
+          cargo install tauri-cli --version 2.6.2 --locked
+          cargo tauri --version
+          npm ci --ignore-scripts --package-lock=true
+
+      - name: Build kernel and frontend
+        run: |
+          cargo build --locked -p suitagent-kernel
+          npm run icons
+          npm run build
+          echo 'Kernel and frontend build: passed' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build disposable native fixture
+        run: |
+          cargo build --locked -p suitagent-desktop --features fixture-qa
+          echo 'Fixture desktop build: passed (not runtime verification)' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run native smoke and CLI readback
+        run: |
+          node tests/native-smoke.mjs
+          echo 'Native smoke and CLI fixture readback: passed' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run macOS APFS reconnect fixture
+        if: runner.os == 'macOS'
+        run: |
+          output=$(mktemp)
+          trap 'rm -f "$output"' EXIT
+          node tests/native-reconnect.mjs | tee "$output"
+          if grep -q '^APFS known ' "$output" && grep -q '^APFS legacy ' "$output"; then
+            echo 'APFS reconnect (known and legacy): passed' >> "$GITHUB_STEP_SUMMARY"
+          elif grep -q '测试目录无可用 APFS 身份，跳过原位置重连演练' "$output"; then
+            echo 'APFS reconnect: incomplete (one or both cases skipped without stable APFS proof)' >> "$GITHUB_STEP_SUMMARY"
+            echo 'APFS coverage is incomplete.'
+            exit 1
+          else
+            echo 'APFS reconnect: expected evidence missing' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Record Windows reconnect coverage
+        if: runner.os == 'Windows'
+        run: |
+          echo 'APFS reconnect: not applicable (macOS-only fixture)' >> "$GITHUB_STEP_SUMMARY"
