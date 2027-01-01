@@ -6,9 +6,13 @@ import { pathToFileURL } from 'node:url'
 const requireDependency = createRequire(import.meta.url)
 const dependency = (name) => {
   try {
-    return requireDependency(process.env.FILE_SELECTION_MODULES ? resolve(process.env.FILE_SELECTION_MODULES, name) : name)
+    return requireDependency(
+      process.env.FILE_SELECTION_MODULES ? resolve(process.env.FILE_SELECTION_MODULES, name) : name,
+    )
   } catch (cause) {
-    throw new Error(`Cannot load ${name} from the selected dependencies; check FILE_SELECTION_MODULES.`, { cause })
+    throw new Error(`Cannot load ${name} from the selected dependencies; check FILE_SELECTION_MODULES.`, {
+      cause,
+    })
   }
 }
 let parseHTML
