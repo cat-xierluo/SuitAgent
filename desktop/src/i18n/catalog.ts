@@ -9,6 +9,7 @@ import extensions from './catalog/extensions.json' with { type: 'json' }
 import home from './catalog/home.json' with { type: 'json' }
 import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
 import library from './catalog/library.json' with { type: 'json' }
+import legalToolbox from './catalog/legalToolbox.json' with { type: 'json' }
 import matters from './catalog/matters.json' with { type: 'json' }
 import preferences from './catalog/preferences.json' with { type: 'json' }
 import projsetup from './catalog/projsetup.json' with { type: 'json' }
@@ -28,6 +29,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   extensions,
   interfaceText,
   library,
+  legalToolbox,
   matters,
   preferences,
   projsetup,

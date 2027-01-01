@@ -1,0 +1,239 @@
+{
+  "法律工具箱": ["Legal toolbox", "法律ツールボックス"],
+  "独立本机计算，不读取案件、不保存输入、不登记日历，也不发送数据。结果仅供核对。": [
+    "Standalone local calculations. No case reads, saved inputs, calendar entries or data transfers. Results are for review only.",
+    "独立したローカル計算です。案件読取、入力保存、カレンダー登録、データ送信は行いません。結果は確認用です。"
+  ],
+  "法院费用估算": ["Court fee estimate", "裁判費用の概算"],
+  "中国大陆法院法定收费标准的基础金额估算；不含减半、司法救助、其他申请费、鉴定、公告、保全担保等费用，也不决定实际承担人。以法院通知和裁判为准。": [
+    "Estimates base charges under mainland China's court fee schedule. Excludes reductions, legal aid, other application fees, appraisal, notices and security for preservation. Does not determine who pays; check court notices and rulings.",
+    "中国本土の裁判費用基準による基本額の概算です。減額、司法救助、その他の申請費、鑑定、公告、保全担保等を含まず、負担者も決定しません。裁判所の通知・裁判を確認してください。"
+  ],
+  "费用类别": ["Fee category", "費用区分"],
+  "财产案件受理费（全额）": ["Property case filing fee (full rate)", "財産事件受理費（全額）"],
+  "申请保全费": ["Preservation application fee", "保全申請費"],
+  "有执行金额的申请执行费": ["Enforcement application fee (monetary amount)", "金額のある執行申請費"],
+  "不涉及财产数额的保全": ["Preservation without a monetary property amount", "財産金額を伴わない保全"],
+  "诉讼请求金额或价额（元）": ["Amount or value claimed (CNY)", "請求額・価額（人民元）"],
+  "实际保全财产数额（元）": [
+    "Actual property amount subject to preservation (CNY)",
+    "実際の保全財産額（人民元）"
+  ],
+  "执行金额或价额（元）": ["Enforcement amount or value (CNY)", "執行額・価額（人民元）"],
+  "计算费用": ["Calculate fee", "費用を計算"],
+  "估算合计（人民币元）": ["Estimated total (CNY)", "概算合計（人民元）"],
+  "金额区段（元）": ["Amount band (CNY)", "金額区分（人民元）"],
+  "本段金额（元）": ["Amount in band (CNY)", "区分内金額（人民元）"],
+  "计费方式": ["Fee method", "計算方法"],
+  "本段精确费用（元）": ["Exact fee in band (CNY)", "区分内の正確な費用（人民元）"],
+  "不涉金额": ["No monetary amount", "金額なし"],
+  "超过 {lower}": ["Above {lower}", "{lower} 超"],
+  "不超过 {upper}": ["Up to {upper}", "{upper} 以下"],
+  "超过 {lower} 至 {upper}": ["Above {lower} up to {upper}", "{lower} 超～{upper} 以下"],
+  "固定金额": ["Fixed fee", "定額"],
+  "分段精确合计：{amount} 元。": [
+    "Exact subtotal across bands: {amount} CNY.",
+    "区分の正確な合計：{amount} 人民元。"
+  ],
+  "保全申请费已按5000元上限计算。": [
+    "The 5,000 CNY preservation fee cap has been applied.",
+    "保全申請費の上限5,000人民元を適用しました。"
+  ],
+  "各段不先舍入，合计及适用上限后按四舍五入显示到分；此为工具显示口径，并非法院统一舍入规则。": [
+    "Bands are not rounded separately. After totaling and applying any cap, round half up to the nearest cent. This is the tool's display convention, not a uniform court rounding rule.",
+    "区分ごとには丸めず、合計と上限適用後に分単位で四捨五入します。ツールの表示方法であり、裁判所共通の丸め規則ではありません。"
+  ],
+  "无执行金额或价额的情形不在本工具范围；执行申请费不由申请人预交，实际执行后交纳。": [
+    "Enforcement without a monetary amount or value is outside this tool. The applicant does not prepay the enforcement application fee; it is paid after enforcement.",
+    "金額・価額のない執行は対象外です。執行申請費は申請人の予納ではなく、執行後に納付します。"
+  ],
+  "依据：国务院令第481号《诉讼费用交纳办法》第13条第1项、第14条第1、2项及第20条；核对日：2026-12-30。": [
+    "Source: State Council Order No. 481, Measures for the Payment of Litigation Fees, Art. 13(1), 14(1)–(2), 20. Checked 2026-12-30.",
+    "根拠：国務院令第481号「訴訟費用納付弁法」第13条第1号、第14条第1・2号、第20条。確認日：2026-12-30。"
+  ],
+  "期间日期估算": ["Period date estimate", "期間満了日の概算"],
+  "由本人确定起算事实和适用规则。只计算连续公历日或民法普通年月，不自动选择上诉、答辩、诉讼时效等法定期间。": [
+    "Determine the triggering event and applicable rule yourself. Calculates consecutive calendar days or ordinary civil-law months and years; does not select statutory appeal, response or limitation periods.",
+    "起算事実と適用ルールは本人が確認します。連続した暦日または民法上の一般的な年月のみを計算し、上訴・答弁・時効等の法定期間は自動選択しません。"
+  ],
+  "期间计算口径": ["Period rule", "期間計算ルール"],
+  "民法普通期间（年、月、日）": [
+    "Ordinary civil-law period (years, months, days)",
+    "民法上の一般期間（年・月・日）"
+  ],
+  "民事诉讼期间（仅按日）": ["Civil procedure period (days only)", "民事訴訟期間（日数のみ）"],
+  "已核实起算事件日期（起始日不计）": [
+    "Verified triggering date (first day excluded)",
+    "確認済み起算事実の日（初日不算入）"
+  ],
+  "期间数量": ["Period length", "期間の数"],
+  "期间单位": ["Period unit", "期間の単位"],
+  "日": ["Days", "日"],
+  "月": ["Months", "月"],
+  "年": ["Years", "年"],
+  "本人已核实的末日调整（选填）": [
+    "Personally verified adjusted last date (optional)",
+    "本人が確認した調整後の満了日（任意）"
+  ],
+  "计算期间": ["Calculate period", "期間を計算"],
+  "未核法定休假日的原始届满日期": [
+    "Unadjusted end date; holidays not checked",
+    "法定休日未確認の調整前満了日"
+  ],
+  "本人输入的调整日期：{date}。工具未核验该日是否依法顺延。": [
+    "User-entered adjusted date: {date}. This tool has not verified whether the adjustment is legally correct.",
+    "本人入力の調整日：{date}。法律上の繰延べの可否は本ツールでは確認していません。"
+  ],
+  "起始日不计入；按日的期间使用连续公历日。末日休假调整、业务截止时间和特殊规则均须另核。": [
+    "Exclude the first day; day-based periods use consecutive calendar days. Check holiday adjustments, business cutoffs and special rules separately.",
+    "初日を算入せず、日数は連続した暦日で計算します。末日の休日調整、業務終了時刻、特別規則は別途確認してください。"
+  ],
+  "民法年月期间按到期月对应日期计算，无对应日期则取月末。": [
+    "For civil-law months and years, use the corresponding day in the end month, or its last day if no match exists.",
+    "民法上の年月期間は満了月の対応日、対応日がなければ月末日を用います。"
+  ],
+  "民事诉讼送达、在途交邮及法院准许顺延情形须另行核实。": [
+    "Civil procedure service dates, mailing in transit and court-approved extensions require separate verification.",
+    "民事訴訟の送達日、郵送中の期間、裁判所が認める延長は別途確認が必要です。"
+  ],
+  "全国放假调休日历核对候选：{date}（不等于法律届满日）": [
+    "National holiday calendar candidate: {date} (not a legal deadline).",
+    "全国祝休日カレンダーの確認候補：{date}（法的満了日ではありません）"
+  ],
+  "该日期超出已收录的年度通知范围，无法给出日历候选。": [
+    "This date is outside the included annual notices; no calendar candidate is available.",
+    "収録済みの年次通知の範囲外のため、カレンダー候補はありません。"
+  ],
+  "日历候选仅核对末日及随后的全国休假、周末、调休上班安排，不扣减期间内假期；法院及其他机构实际办公、地方安排与特殊规定仍须另核。": [
+    "The candidate checks national holidays, weekends and make-up workdays on and after the unadjusted end date only. Holidays inside the period are not deducted. Verify actual court and other office hours, local arrangements and special rules separately.",
+    "候補は調整前満了日以降の全国休日、週末、振替出勤日のみを確認します。期間中の休日は控除しません。裁判所等の実際の業務時間、地域の取扱い、特則は別途確認してください。"
+  ],
+  "日历仅收录2026及2027年全国通知；未计算小时、中止、中断、延长等特殊情形。不要直接作为最终法律期限。": [
+    "Only the 2026 and 2027 national notices are included. Hours, suspension, interruption and extensions are not calculated. Do not use as the final legal deadline.",
+    "2026年・2027年の全国通知のみ収録しています。時間、停止、中断、延長等は計算対象外です。最終的な法的期限として使用しないでください。"
+  ],
+  "依据：《中华人民共和国民法典》第200–204条；核对日：2026-12-30。": [
+    "Source: Civil Code of the People's Republic of China, Art. 200–204. Checked 2026-12-30.",
+    "根拠：中国民法典第200～204条。確認日：2026-12-30。"
+  ],
+  "依据：《中华人民共和国民事诉讼法》（2023年修正）第85–86条；核对日：2026-12-30。": [
+    "Source: Civil Procedure Law of the People's Republic of China (2023 amendment), Art. 85–86. Checked 2026-12-30.",
+    "根拠：中国民事訴訟法（2023年改正）第85～86条。確認日：2026-12-30。"
+  ],
+  "普通单利估算": ["Simple interest estimate", "普通単利の概算"],
+  "固定本金和本人输入的固定年利率，按实际自然日计算单利。开始日计入，结束日不计入；非法律期间算法。": [
+    "Simple interest on fixed principal and a user-entered fixed annual rate, using actual calendar days. Includes the start date, excludes the end date; not a legal deadline calculation.",
+    "固定元本と本人入力の固定年利率に基づき、実暦日で単利を計算します。開始日を含み、終了日を含みません。法的期間の計算とは異なります。"
+  ],
+  "本金（人民币元）": ["Principal (CNY)", "元本（人民元）"],
+  "年利率（%）": ["Annual interest rate (%)", "年利率（%）"],
+  "计息开始日期": ["Interest start date", "利息開始日"],
+  "计息结束日期": ["Interest end date", "利息終了日"],
+  "年天数口径": ["Year basis", "年日数基準"],
+  "实际日数 / 365": ["Actual days / 365", "実日数 / 365"],
+  "实际日数 / 360": ["Actual days / 360", "実日数 / 360"],
+  "实际日数 / 各年实际天数（365或366）": [
+    "Actual days / actual days in each year (365 or 366)",
+    "実日数 / 各年の実日数（365または366）"
+  ],
+  "计算单利": ["Calculate simple interest", "単利を計算"],
+  "利息（人民币元）": ["Interest (CNY)", "利息（人民元）"],
+  "本息合计：{amount} 元；实际计息日数：{days}。": [
+    "Principal plus interest: {amount} CNY; actual interest days: {days}.",
+    "元利合計：{amount} 人民元、実利息日数：{days}。"
+  ],
+  "实际日数": ["Actual days", "実日数"],
+  "年天数": ["Days per year", "年日数"],
+  "本金 × 年利率百分数 ÷ 100 × 各段实际日数/年天数之和；最终利息四舍五入到分。": [
+    "Principal × annual percentage rate ÷ 100 × sum of actual days / year days for each segment; round final interest half up to cents.",
+    "元本 × 年利率の百分数 ÷ 100 × 各区分の実日数/年日数の合計。最終利息を分単位に四捨五入します。"
+  ],
+  "不自动读取LPR，不计算复利、分期还款、法定利率上限或判决迟延履行利息，不判断利率是否合法或可获支持。": [
+    "Does not fetch LPR, calculate compound interest, installment payments, statutory rate limits or judgment delay interest, or determine whether a rate is lawful or enforceable.",
+    "LPRの自動取得、複利、分割返済、法定利率上限、判決の遅延履行利息の計算、利率の合法性や認容の判断は行いません。"
+  ],
+  "请输入大于零且最多两位小数的人民币金额（整数部分最多13位）。": [
+    "Enter a positive CNY amount with up to two decimal places (at most 13 integer digits).",
+    "正の人民元金額を入力してください。小数2桁、整数13桁まで。"
+  ],
+  "请输入非负年利率百分数（整数部分最多4位，小数最多4位）。": [
+    "Enter a nonnegative annual percentage rate (up to four digits before and after the decimal point).",
+    "非負の年利率（百分数）を入力してください。整数・小数とも4桁まで。"
+  ],
+  "日期无效或超出支持的公历范围。": [
+    "Invalid date or outside the supported calendar range.",
+    "日付が無効、または対応する暦の範囲外です。"
+  ],
+  "请输入正整数期间。": ["Enter a positive integer period.", "正の整数の期間を入力してください。"],
+  "结束日期不得早于开始日期。": [
+    "End date cannot precede the start date.",
+    "終了日は開始日より前にできません。"
+  ],
+  "人工核对日期不得早于未调整日期。": [
+    "The manually verified date cannot precede the unadjusted date.",
+    "手動確認の日付は調整前の日付より前にできません。"
+  ],
+  "请选择本工具支持的计算口径。": [
+    "Choose a calculation method supported by this tool.",
+    "対応する計算方法を選択してください。"
+  ],
+  "计算未完成，请检查输入。": [
+    "Calculation not completed; check the inputs.",
+    "計算が完了していません。入力を確認してください。"
+  ],
+  "案件受理费通常由原告等依法预交，终局负担须核对裁判。": [
+    "The plaintiff or other designated party generally prepays the case filing fee under applicable law. Check the ruling for the ultimate allocation.",
+    "事件受理費は通常、原告等が法令に基づき予納します。最終的な負担は裁判を確認してください。"
+  ],
+  "保全申请费由申请人预交，实际费用负担须另核。": [
+    "The applicant prepays the preservation application fee. The ultimate allocation needs separate verification.",
+    "保全申請費は申請人が予納します。最終的な費用負担は別途確認してください。"
+  ],
+  "请先核实并确认本段适用范围及计息日数。": [
+    "Verify and confirm this segment’s applicability and chargeable days first.",
+    "この区間の適用範囲と利息計算日数を確認してください。"
+  ],
+  "请输入0至9999999的整数计息日数。": [
+    "Enter a whole number of chargeable days from 0 to 9999999.",
+    "0～9999999の整数の利息計算日数を入力してください。"
+  ],
+  "迟延履行加倍部分债务利息估算": [
+    "Increased portion of enforcement delay interest estimate",
+    "履行遅延の加算部分債務利息の概算"
+  ],
+  "仅估算执行阶段固定人民币金额单段的加倍部分，不是普通利息乘二，也不是全部迟延履行利息。": [
+    "Estimates only the increased portion for one fixed CNY segment during enforcement, not twice ordinary interest or total delay interest.",
+    "執行段階の固定人民元金額の一区間について加算部分のみ概算します。通常利息の2倍や遅延利息の総額ではありません。"
+  ],
+  "尚未清偿的生效法律文书确定的金钱债务（不含一般债务利息，人民币元）": [
+    "Outstanding monetary debt specified by an effective legal instrument (excluding ordinary debt interest, CNY)",
+    "効力のある法律文書で確定した未弁済の金銭債務（一般債務利息を除く、人民元）"
+  ],
+  "本人核实的依法计息日数": ["User-verified legally chargeable days", "本人が確認した法令上の利息計算日数"],
+  "我已核实：本段均在2014年8月1日起的规则适用范围内，人民币计息基数固定，日数已排除依法不计息的期间。": [
+    "I have verified that the entire segment falls within the rules effective from August 1, 2014, the CNY calculation basis is constant, and legally excluded periods have been removed from the day count.",
+    "本区間はすべて2014年8月1日施行の規則の適用範囲にあり、人民元の計算基礎は固定され、法令上の不算入期間を日数から除外済みであることを確認しました。"
+  ],
+  "计算加倍部分": ["Calculate increased portion", "加算部分を計算"],
+  "加倍部分债务利息（人民币元）": ["Increased portion of debt interest (CNY)", "加算部分債務利息（人民元）"],
+  "计算明细：{balance} 元 × 0.000175/日 × {days} 日；最终金额四舍五入到分（展示口径）。": [
+    "Calculation: {balance} CNY × 0.000175/day × {days} days; final amount rounded to cents for display.",
+    "計算明細：{balance} 元 × 0.000175/日 × {days} 日。表示上、最終金額を分単位で四捨五入します。"
+  ],
+  "起止日期、分期、部分履行、法院划拨或变价、中止或暂缓执行、再审、清偿顺序、2014年8月1日前期间及外币折算均须另核；本工具不自动认定或计算。": [
+    "Separately verify start/end dates, installments, partial performance, court transfer or realization, suspension or deferment, retrial, order of repayment, periods before August 1, 2014 and currency conversion. This tool does not determine or calculate them automatically.",
+    "開始・終了日、分割、部分履行、裁判所による移管・換価、執行停止・猶予、再審、弁済順序、2014年8月1日前の期間、外貨換算は別途確認が必要です。自動判定・計算は行いません。"
+  ],
+  "一般债务利息另按生效法律文书确定的方法计算；未确定给付的，不予计算。本工具不计算一般债务利息或全部债务金额。": [
+    "Ordinary debt interest is calculated separately as specified by the effective legal instrument; if no payment is specified, it is not calculated. This tool does not calculate ordinary debt interest or the full debt amount.",
+    "一般債務利息は効力のある法律文書で定められた方法に従い別途計算し、給付の定めがなければ計算しません。本ツールは一般債務利息や債務総額を計算しません。"
+  ],
+  "依据：《中华人民共和国民事诉讼法》（2023年修正）第264条；核对日：2026-12-31。": [
+    "Source: PRC Civil Procedure Law (2023 amendment), Article 264; checked 2026-12-31.",
+    "根拠：中国民事訴訟法（2023年改正）第264条、確認日2026-12-31。"
+  ],
+  "依据：法释〔2014〕8号第1–4、7条；2014年8月1日起施行。": [
+    "Source: SPC Judicial Interpretation [2014] No. 8, Articles 1–4 and 7; effective August 1, 2014.",
+    "根拠：法釈〔2014〕8号第1～4・7条、2014年8月1日施行。"
+  ]
+}

@@ -5,8 +5,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::Path;
 
-const PAGES: [&str; 7] = [
-    "home", "today", "cases", "projects", "files", "calendar", "agents",
+const PAGES: [&str; 8] = [
+    "home",
+    "today",
+    "cases",
+    "projects",
+    "files",
+    "calendar",
+    "agents",
+    "legal-tools",
 ];
 const STORE: &str = "preferences.sqlite";
 
