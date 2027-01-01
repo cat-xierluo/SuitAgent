@@ -16,6 +16,18 @@ pub(super) fn lookup(base: &str, protocol: &str) -> Option<Value> {
     const CLAUDE_CODE: &str = "https://help.aliyun.com/zh/model-studio/claude-code/";
     const GLM: &str = "https://docs.bigmodel.cn/cn/guide/start/quick-start";
     const GLM_CODE: &str = "https://docs.bigmodel.cn/cn/coding-plan/tool/others";
+    const MINIMAX_CN_OPENAI: &str =
+        "https://platform.minimax.cn/docs/api-reference/models/openai/list-models";
+    const MINIMAX_CN_ANTHROPIC: &str =
+        "https://platform.minimax.cn/docs/api-reference/models/anthropic/list-models";
+    const MINIMAX_GLOBAL_OPENAI: &str =
+        "https://platform.minimax.io/docs/api-reference/models/openai/list-models";
+    const MINIMAX_GLOBAL_ANTHROPIC: &str =
+        "https://platform.minimax.io/docs/api-reference/models/anthropic/list-models";
+    const MINIMAX_CN_PLAN: &str = "https://platform.minimax.cn/docs/m-plan/faq";
+    const MINIMAX_GLOBAL_PLAN: &str = "https://platform.minimax.io/docs/m-plan/faq";
+    const MINIMAX_DEFAULT_NOTE: &str =
+        "官方同一地址的模型目录。普通按量与 M Plan 使用不同凭据；M Plan 面向个人交互，生产建议按量付费，额度用完后可能扣减积分包。不能仅凭地址确认账户资格、计费或使用范围。";
     let (provider, catalog, scope, runtime, source, related, note) = match (base, protocol) {
         ("https://api.openai.com/v1", "chat" | "responses") =>
             ("openai","sameEndpoint","standardApiEndpoint","standardApi",OPENAI,None,"官方 Models API 支持分页；目录本身不证明账号实际调用权限，也不代表免费。"),
@@ -48,6 +60,17 @@ pub(super) fn lookup(base: &str, protocol: &str) -> Option<Value> {
         ("https://open.bigmodel.cn/api/anthropic/v1", "anthropic") |
         ("https://open.bigmodel.cn/api/v1", "responses") =>
             ("zhipu","unknown","sharedEndpointUnknown","verifyVendorScope",GLM_CODE,Some(GLM),"普通 API 与套餐可能共享接口；不能从 URL 认定套餐，使用套餐时需核实厂商指定工具范围。"),
+        ("https://api.minimax.cn/v1", "chat" | "responses") =>
+            ("minimax","sameEndpoint","sharedEndpointUnknown","verifyVendorScope",MINIMAX_CN_OPENAI,Some(MINIMAX_CN_PLAN),MINIMAX_DEFAULT_NOTE),
+        ("https://api.minimax.cn/anthropic/v1", "anthropic") =>
+            ("minimax","sameEndpoint","sharedEndpointUnknown","verifyVendorScope",MINIMAX_CN_ANTHROPIC,Some(MINIMAX_CN_PLAN),MINIMAX_DEFAULT_NOTE),
+        ("https://api.minimax.io/v1", "chat" | "responses") =>
+            ("minimax","sameEndpoint","sharedEndpointUnknown","verifyVendorScope",MINIMAX_GLOBAL_OPENAI,Some(MINIMAX_GLOBAL_PLAN),MINIMAX_DEFAULT_NOTE),
+        ("https://api.minimax.io/anthropic/v1", "anthropic") =>
+            ("minimax","sameEndpoint","sharedEndpointUnknown","verifyVendorScope",MINIMAX_GLOBAL_ANTHROPIC,Some(MINIMAX_GLOBAL_PLAN),MINIMAX_DEFAULT_NOTE),
+        ("https://api-us.minimax.io/v1", "chat" | "responses") |
+        ("https://api-us.minimax.io/anthropic/v1", "anthropic") =>
+            ("minimax","unknown","standardApiEndpoint","standardApi","https://platform.minimax.io/docs/guides/text-generation",None,"官方可选美区入口由合作方托管，仅为指定模型提供按量付费服务；该地址的模型目录尚未核实。不是 M Plan 入口。"),
         ("http://127.0.0.1:11434/v1", "chat") =>
             ("ollama","sameEndpoint","operatorControlledGateway","verifyOperatorScope","https://docs.ollama.com/api/openai-models",None,"本机地址不保证实际本地计算；目录可能包括云端模型。"),
         ("http://127.0.0.1:3425/v1", "chat") =>
@@ -60,7 +83,7 @@ pub(super) fn lookup(base: &str, protocol: &str) -> Option<Value> {
         "billingScopeHint": scope,
         "allowedRuntimeGuidance": runtime,
         "sourceUrl": source,
-        "checkedAt": "2026-12-30",
+        "checkedAt": if provider == "minimax" { "2027-01-01" } else { "2026-12-30" },
         "entitlementStatus": "unknown",
         "authenticationStatus": "notChecked",
         "billingStatus": "unknown",
