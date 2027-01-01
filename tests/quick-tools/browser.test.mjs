@@ -363,4 +363,136 @@ if (!url || !modulePath) {
     })
     assert.deepEqual(unexpected, [])
   })
+
+  test('真实浏览器：国家赔偿双入口、决定日边界、重新确认、三语和固定偏好正确', async (t) => {
+    const browser = await chromium.launch({
+      headless: true,
+      executablePath: process.env.QUICK_TOOLS_CHROMIUM || undefined,
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    })
+    t.after(() => browser.close())
+    const p = await browser.newPage({ viewport: { width: 1120, height: 850 } }),
+      unexpected = []
+    await p.route('**/*', async (r) => {
+      const q = r.request()
+      if (!q.url().startsWith(new URL(url).origin + '/') || ['fetch', 'xhr'].includes(q.resourceType())) {
+        unexpected.push(q.url())
+        await r.abort()
+        return
+      }
+      await r.continue()
+    })
+    await p.goto(url)
+    const full = p.locator('.lt-workbench'),
+      panel = p.locator('.qt-panel'),
+      launch = () => p.getByRole('button', { name: '快捷工具', exact: true }),
+      button = (scope, name) => scope.getByRole('button', { name, exact: true }),
+      date = (scope) => scope.getByLabel('检察院作出赔偿决定的日期', { exact: true }),
+      days = (scope) => scope.getByLabel('人工核实的可赔偿日数', { exact: true }),
+      confirm = (scope) => scope.getByRole('checkbox'),
+      result = (scope) => scope.locator('.lt-total strong'),
+      error = (scope) => scope.getByRole('alert'),
+      calculate = (scope) => button(scope, '估算人身自由赔偿金').click()
+    const name = '国家赔偿人身自由估算'
+    await button(full, name).click()
+    await full.getByRole('heading', { name, exact: true }).waitFor()
+    assert.match(await full.textContent(), /2025-05-19 至 2026-12-31（均含）/)
+    assert.match(await full.textContent(), /不适用于法院或其他机关的标准/)
+    assert.match(await full.textContent(), /不包含生命健康、精神损害、财产损害、误工费等项目/)
+    assert.equal(await full.locator('.lt-source a').count(), 0)
+    assert.equal(await full.locator('.lt-source code').count(), 4)
+    await date(full).fill('2026-05-17')
+    await days(full).fill('3')
+    await calculate(full)
+    assert.match(await error(full).textContent(), /请先确认/)
+    assert.equal(await result(full).count(), 0)
+    await confirm(full).check()
+    await calculate(full)
+    assert.equal(await result(full).textContent(), '1426.56')
+    assert.match(await full.locator('.lt-result').textContent(), /475.52 元\/日/)
+    assert.match(await full.locator('.lt-result').textContent(), /2025-05-19/)
+    await date(full).fill('2026-05-18')
+    assert.equal(await result(full).count(), 0)
+    assert.equal(await confirm(full).isChecked(), false)
+    await confirm(full).check()
+    await calculate(full)
+    assert.equal(await result(full).textContent(), '1487.82')
+    assert.match(await full.locator('.lt-result').textContent(), /495.94 元\/日/)
+    assert.match(await full.locator('.lt-result code').textContent(), /t20260519_727675/)
+    await days(full).fill('1.5')
+    assert.equal(await result(full).count(), 0)
+    assert.equal(await confirm(full).isChecked(), false)
+    await confirm(full).check()
+    await calculate(full)
+    assert.match(await error(full).textContent(), /整数可赔偿日数/)
+    await days(full).fill('3')
+    await confirm(full).check()
+    await calculate(full)
+    assert.equal(await result(full).textContent(), '1487.82')
+
+    await launch().click()
+    assert.equal(await panel.locator('.qt-section').first().locator('.qt-tool').count(), 4)
+    assert.equal(await button(panel, name).count(), 0)
+    await button(panel, '管理固定').click()
+    await button(panel, name).click()
+    assert.equal(await date(panel).inputValue(), '')
+    assert.equal(await days(panel).inputValue(), '')
+    assert.equal(await confirm(panel).isChecked(), false)
+    await button(panel, '固定工具 ' + name).click()
+    await date(panel).fill('2025-05-18')
+    await days(panel).fill('2')
+    await confirm(panel).check()
+    await calculate(panel)
+    assert.match(await error(panel).textContent(), /超出已核对/)
+    assert.equal(await result(panel).count(), 0)
+    await date(panel).fill('2027-01-01')
+    await confirm(panel).check()
+    await calculate(panel)
+    assert.match(await error(panel).textContent(), /超出已核对/)
+    await date(panel).fill('2026-12-31')
+    await confirm(panel).check()
+    await calculate(panel)
+    assert.equal(await result(panel).textContent(), '991.88')
+    assert.equal(await result(full).textContent(), '1487.82')
+    await confirm(panel).uncheck()
+    assert.equal(await result(panel).count(), 0)
+    await confirm(panel).check()
+    await calculate(panel)
+    assert.equal(await result(panel).textContent(), '991.88')
+    await p.getByRole('button', { name: 'English', exact: true }).click()
+    await panel
+      .getByRole('heading', { name: 'State compensation for personal liberty', exact: true })
+      .waitFor()
+    assert.match(await panel.textContent(), /not the date liberty was restricted/)
+    assert.equal(await result(panel).textContent(), '991.88')
+    await p.getByRole('button', { name: 'Japanese', exact: true }).click()
+    await panel.getByRole('heading', { name: '国家賠償・身体の自由の概算', exact: true }).waitFor()
+    assert.match(await panel.textContent(), /身体の自由を制限された日ではなく/)
+    await p.setViewportSize({ width: 480, height: 720 })
+    const box = await panel.boundingBox()
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 480)
+    assert.equal(await panel.locator('.qt-scroll').evaluate((n) => n.scrollWidth <= n.clientWidth), true)
+    if (process.env.QUICK_TOOLS_SCREENSHOTS)
+      await p.screenshot({ path: join(process.env.QUICK_TOOLS_SCREENSHOTS, 'state-compensation-narrow.png') })
+    await button(panel, 'クイックツールを閉じる').click()
+    await p.reload()
+    await launch().click()
+    await button(panel, name).click()
+    assert.equal(await date(panel).inputValue(), '')
+    assert.equal(await days(panel).inputValue(), '')
+    assert.equal(await confirm(panel).isChecked(), false)
+    assert.equal(await result(panel).count(), 0)
+    const pinKey = 'suitagent.legal-tools.pins.v1.personal',
+      pins = ['period', 'fee', 'interest', 'delay', 'liberty-compensation']
+    assert.deepEqual(JSON.parse(await p.evaluate((key) => localStorage.getItem(key), pinKey)), pins)
+    await p.getByRole('button', { name: 'Switch mode' }).click()
+    await launch().click()
+    assert.equal(await button(panel, name).count(), 0)
+    assert.equal(await p.getByRole('textbox', { name: 'Fixture composer' }).inputValue(), 'Synthetic text')
+    assert.deepEqual(await p.evaluate(() => Object.fromEntries(Object.entries(localStorage))), {
+      'suitagent.language.v1': 'zh-CN',
+      [pinKey]: JSON.stringify(pins),
+    })
+    assert.deepEqual(unexpected, [])
+  })
 }
