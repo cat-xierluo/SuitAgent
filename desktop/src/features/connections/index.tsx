@@ -8,6 +8,8 @@ import { ModelPicker } from './ModelPicker'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
 import './connections.css'
+import { ProviderGuidance } from './ProviderGuidance'
+import { matchesInspectedAddress, type Inspection } from './providerGuidanceData'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
 type Props = {
@@ -32,7 +34,6 @@ type Form = {
   original?: Profile
   detected?: Detected
 }
-type Inspection = { baseUrl: string; protocol: Protocol; host: string; local: boolean }
 const protocolNames: Record<Protocol | 'auto', string> = {
   auto: '自动识别',
   chat: 'Chat Completions',
@@ -90,8 +91,46 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   const [form, setForm] = useState<Form | null>(null)
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
-  const [inspection, setInspection] = useState<Inspection | null>(null)
-  const [inspectError, setInspectError] = useState(false)
+  // Each opening and active execution scope has an independent advisory receipt.
+  // The already-rendered value disappears synchronously when its form changes.
+  const formGeneration = useRef(0)
+  const formInspectionOrigin = useRef<{ execute: Execute; demo: boolean } | null>(null)
+  const formInInspectionWorkspace =
+    formInspectionOrigin.current?.execute === execute && formInspectionOrigin.current.demo === demo
+  const inspectionScopeRef = useRef({ execute, active, demo })
+  if (
+    inspectionScopeRef.current.execute !== execute ||
+    inspectionScopeRef.current.active !== active ||
+    inspectionScopeRef.current.demo !== demo
+  )
+    inspectionScopeRef.current = { execute, active, demo }
+  const inspectionScope = inspectionScopeRef.current
+  const generation = formGeneration.current
+  const [inspectionState, setInspectionState] = useState<{
+    value: Inspection | null
+    scope: typeof inspectionScope
+    generation: number
+    id?: string
+    revision?: number
+    address: string
+    protocol: Form['protocol']
+    preset: string
+  } | null>(null)
+  const currentInspection =
+    active &&
+    formInInspectionWorkspace &&
+    form?.kind === 'api' &&
+    inspectionState?.scope === inspectionScope &&
+    inspectionState.generation === generation &&
+    inspectionState.id === form.id &&
+    inspectionState.revision === form.revision &&
+    inspectionState.address === form.baseUrl.trim() &&
+    inspectionState.protocol === form.protocol &&
+    inspectionState.preset === form.preset
+      ? inspectionState
+      : null
+  const inspection = currentInspection?.value ?? null
+  const inspectError = !!currentInspection && !currentInspection.value
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -146,30 +185,58 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }, [unsaved, busy])
   useEffect(() => {
     const version = ++inspectVersion.current
-    setInspection(null)
-    setInspectError(false)
-    if (!form || form.kind !== 'api' || !validAddress(form.baseUrl)) return
+    setInspectionState(null)
+    if (!active || !formInInspectionWorkspace || !form || form.kind !== 'api' || !validAddress(form.baseUrl))
+      return
+    const { id, revision, protocol, preset } = form
+    const address = form.baseUrl.trim()
+    const current = () =>
+      version === inspectVersion.current &&
+      formGeneration.current === generation &&
+      inspectionScopeRef.current === inspectionScope
+    const publish = (value: Inspection | null) => {
+      if (current())
+        setInspectionState({
+          value,
+          scope: inspectionScope,
+          generation,
+          id,
+          revision,
+          address,
+          protocol,
+          preset,
+        })
+    }
     const timer = window.setTimeout(() => {
-      void execute<Inspection>('connection.inspect', {
-        baseUrl: form.baseUrl.trim(),
-        protocol: form.protocol,
-        preset: form.preset,
-      })
-        .then((result) => {
-          if (version === inspectVersion.current) setInspection(result)
-        })
-        .catch(() => {
-          if (version === inspectVersion.current) setInspectError(true)
-        })
+      void execute<unknown>('connection.inspect', { baseUrl: address, protocol, preset })
+        .then((result) => publish(matchesInspectedAddress(address, protocol, result) ? result : null))
+        .catch(() => publish(null))
     }, 450)
-    return () => window.clearTimeout(timer)
-  }, [execute, form?.kind, form?.baseUrl, form?.protocol, form?.preset])
+    return () => {
+      window.clearTimeout(timer)
+      inspectVersion.current++
+    }
+  }, [
+    execute,
+    active,
+    inspectionScope,
+    generation,
+    formInInspectionWorkspace,
+    form?.kind,
+    form?.id,
+    form?.revision,
+    form?.baseUrl,
+    form?.protocol,
+    form?.preset,
+  ])
   const change = (patch: Partial<Form>) => {
     setForm((f) => (f ? { ...f, ...patch } : f))
     setDirty(true)
     setError('')
   }
   const clearDrafts = () => {
+    formGeneration.current++
+    formInspectionOrigin.current = null
     setDirty(false)
     setForm(null)
     setDraftModels({})
@@ -186,6 +253,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }
   const open = (next: Form) =>
     leave(() => {
+      formInspectionOrigin.current = { execute, demo }
       setForm(next)
       setNotice('')
     })
@@ -256,6 +324,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       }
       if (form.id) Object.assign(params, { id: form.id, revision: form.revision })
       await execute<Profile>('connection.save', params)
+      formGeneration.current++
+      formInspectionOrigin.current = null
       setForm(null)
       setDirty(false)
       await refresh(t('已保存。保存不会连接模型服务。'))
@@ -619,6 +689,13 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                         })}
                         {inspection.local ? t(' · 本机地址') : ''}
                       </div>
+                    )}
+                    {inspection && (
+                      <ProviderGuidance
+                        inspection={inspection}
+                        address={form.baseUrl}
+                        protocol={form.protocol}
+                      />
                     )}
                     <label>
                       {t('接口协议')}
