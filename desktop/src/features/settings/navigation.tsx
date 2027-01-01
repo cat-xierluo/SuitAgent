@@ -4,6 +4,7 @@ import {
   Bot,
   BriefcaseBusiness,
   CalendarDays,
+  FileSpreadsheet,
   ChevronRight,
   Clock3,
   Folders,
@@ -28,6 +29,7 @@ export const destinations = [
   { key: 'files', label: '案卷文件', icon: Folders },
   { key: 'calendar', label: '工作日历', icon: CalendarDays },
   { key: 'agents', label: '助理任务', icon: Bot },
+  { key: 'legal-tools', label: '法律工具箱', icon: FileSpreadsheet },
 ] as const
 
 type Item = (typeof destinations)[number]

@@ -10,6 +10,7 @@ import home from './catalog/home.json' with { type: 'json' }
 import onboarding from './catalog/onboarding.json' with { type: 'json' }
 import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
 import library from './catalog/library.json' with { type: 'json' }
+import legalToolbox from './catalog/legalToolbox.json' with { type: 'json' }
 import matters from './catalog/matters.json' with { type: 'json' }
 import modelCapabilities from './catalog/model-capabilities.json' with { type: 'json' }
 import modelShutdown from './catalog/model-shutdown.json' with { type: 'json' }
@@ -33,6 +34,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   extensions,
   interfaceText,
   library,
+  legalToolbox,
   matters,
   modelCapabilities,
   modelShutdown,
