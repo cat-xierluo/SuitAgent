@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { t } from '../../i18n'
 import { lprSource } from './lpr-history.ts'
-import { publishedLprAt, publishedLprPeriods, type LprTenor, type LprUnavailable } from './lpr.ts'
+import {
+  latestPublishedLpr,
+  publishedLprAt,
+  publishedLprPeriods,
+  type LprTenor,
+  type LprUnavailable,
+} from './lpr.ts'
 
 const errorKeys: Record<LprUnavailable['reason'], string> = {
   'invalid-date': '请输入有效的公历日期（年-月-日）。',
@@ -21,6 +27,7 @@ export function LprReference() {
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [result, setResult] = useState<Result>()
+  const latest = latestPublishedLpr()
   const clear = () => setResult(undefined)
   function lookup(event: FormEvent) {
     event.preventDefault()
@@ -46,6 +53,27 @@ export function LprReference() {
           '公布当日的实际公布时点须另核；参考分段不代表合同调息或法律适用，不确定实际应付利率，也不计算利息。',
         )}
       </p>
+      <section className="lt-lpr-latest" aria-label={t('已核对的最近一次公布值')}>
+        <h3>{t('已核对的最近一次公布值')}</h3>
+        {latest.kind === 'available' ? (
+          <>
+            <p>{t('实际公布日期：{date}。', { date: latest.publishedOn })}</p>
+            <dl className="lt-pair">
+              <div>
+                <dt>{t('1 年期')}</dt>
+                <dd>{latest.oneYearPercent}%</dd>
+              </div>
+              <div>
+                <dt>{t('5 年期以上')}</dt>
+                <dd>{latest.fiveYearsPlusPercent}%</dd>
+              </div>
+            </dl>
+            <p>{t('仅展示离线快照末条公布值，不确认今日适用利率，也不扩大历史查询范围。')}</p>
+          </>
+        ) : (
+          <p className="lt-error">{t(errorKeys[latest.reason])}</p>
+        )}
+      </section>
       <form onSubmit={lookup} noValidate>
         <label>
           {t('LPR 查询方式')}

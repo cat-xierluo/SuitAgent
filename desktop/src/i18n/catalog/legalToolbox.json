@@ -236,6 +236,11 @@
     "Source: SPC Judicial Interpretation [2014] No. 8, Articles 1–4 and 7; effective August 1, 2014.",
     "根拠：法釈〔2014〕8号第1～4・7条、2014年8月1日施行。"
   ],
+  "已核对的最近一次公布值": ["Latest verified publication", "確認済みの直近公表値"],
+  "仅展示离线快照末条公布值，不确认今日适用利率，也不扩大历史查询范围。": [
+    "Last publication in the offline snapshot only. This does not establish today's applicable rate or extend historical lookup coverage.",
+    "オフラインデータの最終公表値のみを表示します。本日の適用金利を確定するものではなく、履歴照会の対象期間も拡張しません。"
+  ],
   "LPR 历史查询": ["LPR history", "LPR 履歴照会"],
   "中国大陆贷款市场报价利率（LPR）历史参考，仅按公历日取当日或之前最近一次公布值。": [
     "Mainland China's loan prime rate (LPR) historical reference, using the latest published value dated on or before the selected calendar date.",

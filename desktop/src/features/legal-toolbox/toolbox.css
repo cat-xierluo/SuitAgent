@@ -119,3 +119,33 @@
 .lt-error {
   color: var(--danger);
 }
+
+.lt-lpr-latest {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  max-width: 550px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.lt-lpr-latest h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.lt-lpr-latest p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.lt-lpr-latest dl {
+  margin: 12px 0;
+}
+.lt-lpr-latest dd {
+  margin: 4px 0 0;
+  font-weight: bold;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.lt-lpr-latest .lt-error {
+  color: var(--danger);
+}
