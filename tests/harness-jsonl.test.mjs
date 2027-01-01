@@ -110,13 +110,22 @@ esac
     const failedTrial = run('connection.test', { ...testArgs(), ...protocol, classifyTestFailure: true })
     assert.equal(failedTrial.testFailure.stage, 'execution')
     assert.equal(run('connection.list').profiles.find((v) => v.id === profile.id).revision, profile.revision)
+    writeFileSync(
+      events,
+      jsonl(begin) +
+        '{"type":"item.completed","item":{"type":"agent_message","id":"fixture","text":"first","text":"second"}}\n' +
+        jsonl([end]),
+    )
+    const malformedTrial = run('connection.test', { ...testArgs(), ...protocol, classifyTestFailure: true })
+    assert.equal(malformedTrial.testFailure.stage, 'execution')
+    assert.equal(run('connection.list').profiles.find((v) => v.id === profile.id).revision, profile.revision)
     writeFileSync(events, jsonl(valid))
     profile = run('connection.test', testArgs())
     assert.equal(profile.status, 'verified')
     assert.doesNotMatch(readFileSync(argvFile, 'utf8'), /--json/)
     profile = run('connection.test', { ...testArgs(), ...protocol })
     assert.equal(profile.status, 'verified')
-    assert.equal(count(), 3)
+    assert.equal(count(), 4)
     const argv = readFileSync(argvFile, 'utf8')
     assert.match(argv, /--json\n/)
     assert.match(argv, /--sandbox\nread-only\n/)
@@ -194,6 +203,12 @@ esac
     run('connection.dismiss', { approvalId: cancelled.approvalId })
     noCall(() => run('connection.generate', cancelled, 2))
     for (const [label, raw] of [
+      [
+        'ambiguous-text',
+        jsonl(begin) +
+          '{"type":"item.completed","item":{"id":"fixture","type":"agent_message","text":"first fixture","text":"second fixture"}}\n' +
+          jsonl([end]),
+      ],
       ['no-terminal', jsonl([...begin, last])],
       ['error', jsonl([...begin, last, { type: 'error', message: '合成失败详情' }, end])],
       ['failed', jsonl([...begin, last, { type: 'turn.failed', error: { message: '合成失败详情' } }])],

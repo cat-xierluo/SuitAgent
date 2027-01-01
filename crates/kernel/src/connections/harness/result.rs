@@ -3,7 +3,64 @@
 //! this parser neither executes events nor exposes progress/reasoning/error text.
 //! https://developers.openai.com/codex/noninteractive
 
+use serde::{de, Deserialize, Deserializer};
 use serde_json::Value;
+
+// Only fields used to establish the terminal reply are typed. Unknown
+// metadata stays ignored, but known duplicate fields cannot be last-wins.
+#[derive(Deserialize)]
+struct Item {
+    id: String,
+    #[serde(rename = "type")]
+    kind: String,
+    text: Option<Value>,
+}
+
+fn named_item<'de, D: Deserializer<'de>>(d: D) -> Result<Item, D::Error> {
+    struct NamedItem;
+    impl<'de> de::Visitor<'de> for NamedItem {
+        type Value = Item;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a named item object")
+        }
+
+        fn visit_map<M: de::MapAccess<'de>>(self, map: M) -> Result<Item, M::Error> {
+            Item::deserialize(de::value::MapAccessDeserializer::new(map))
+        }
+    }
+    d.deserialize_map(NamedItem)
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type")]
+enum Event {
+    #[serde(rename = "thread.started")]
+    ThreadStarted { thread_id: String },
+    #[serde(rename = "turn.started")]
+    TurnStarted,
+    #[serde(rename = "item.started")]
+    ItemStarted {
+        #[serde(deserialize_with = "named_item")]
+        item: Item,
+    },
+    #[serde(rename = "item.updated")]
+    ItemUpdated {
+        #[serde(deserialize_with = "named_item")]
+        item: Item,
+    },
+    #[serde(rename = "item.completed")]
+    ItemCompleted {
+        #[serde(deserialize_with = "named_item")]
+        item: Item,
+    },
+    #[serde(rename = "turn.completed")]
+    TurnCompleted { usage: Value },
+    #[serde(rename = "error")]
+    Error,
+    #[serde(rename = "turn.failed")]
+    TurnFailed,
+}
 
 const INVALID: &str = "Codex 的结构化答复不完整或格式无法识别，请核对程序版本及请求记录。";
 const FAILED: &str = "Codex 报告本次执行失败，请核对程序状态及请求记录。";
@@ -17,31 +74,42 @@ pub(super) fn codex_jsonl(stdout: &str) -> Result<String, String> {
         if complete {
             return Err(INVALID.into());
         }
-        let event: Value = serde_json::from_str(line).map_err(|_| INVALID)?;
-        match event["type"].as_str() {
-            Some("error" | "turn.failed") => return Err(FAILED.into()),
-            Some("thread.started") if !thread && !turn => {
-                if event["thread_id"].as_str().is_none_or(str::is_empty) {
+        if !line.trim_start().starts_with('{') {
+            return Err(INVALID.into());
+        }
+        let event: Event = serde_json::from_str(line).map_err(|_| INVALID)?;
+        let item_completed = matches!(&event, Event::ItemCompleted { .. });
+        match event {
+            Event::Error | Event::TurnFailed => return Err(FAILED.into()),
+            Event::ThreadStarted { thread_id } if !thread && !turn => {
+                if thread_id.is_empty() {
                     return Err(INVALID.into());
                 }
                 thread = true;
             }
-            Some("turn.started") if thread && !turn => turn = true,
-            Some("item.started" | "item.updated" | "item.completed") if turn => {
-                let item = &event["item"];
-                if item["id"].as_str().is_none_or(str::is_empty)
-                    || item["type"].as_str().is_none_or(str::is_empty)
-                {
+            Event::TurnStarted if thread && !turn => turn = true,
+            Event::ItemStarted { item }
+            | Event::ItemUpdated { item }
+            | Event::ItemCompleted { item }
+                if turn =>
+            {
+                if item.id.is_empty() || item.kind.is_empty() {
                     return Err(INVALID.into());
                 }
-                if event["type"] == "item.completed" && item["type"] == "agent_message" {
+                if item_completed && item.kind == "agent_message" {
                     // The last completed agent message is the final reply, not
                     // accumulated intermediate results; an empty final message
                     // does not make an earlier partial result successful.
-                    answer = Some(item["text"].as_str().ok_or(INVALID)?.to_owned());
+                    answer = Some(
+                        item.text
+                            .as_ref()
+                            .and_then(Value::as_str)
+                            .ok_or(INVALID)?
+                            .to_owned(),
+                    );
                 }
             }
-            Some("turn.completed") if turn && event["usage"].is_object() => complete = true,
+            Event::TurnCompleted { usage } if turn && usage.is_object() => complete = true,
             _ => return Err(INVALID.into()),
         }
     }
@@ -83,6 +151,40 @@ mod tests {
         ] {
             assert_eq!(codex_jsonl(&events).unwrap_err(), INVALID);
         }
+    }
+
+    #[test]
+    fn named_event_fields_must_be_unambiguous() {
+        for segment in [
+            r#"{"type":"item.completed","item":{"id":"same","type":"agent_message","text":"one","text":"two"}}"#,
+            r#"{"type":"item.completed","item":{"id":"same","id":"other","type":"agent_message","text":"answer"}}"#,
+            r#"{"type":"item.completed","item":{"id":"same","type":"reasoning","type":"agent_message","text":"answer"}}"#,
+            r#"{"type":"item.completed","item":["same","agent_message","answer"]}"#,
+            r#"["item.completed",{"item":{"id":"same","type":"agent_message","text":"answer"}}]"#,
+            r#"{"type":"item.completed","item":{"id":"same","type":"agent_message","text":"answer"},"item":{"id":"other","type":"agent_message","text":"answer"}}"#,
+            r#"{"type":"item.completed","type":"item.updated","item":{"id":"same","type":"reasoning"}}"#,
+        ] {
+            let events = format!("{BEGIN}{MESSAGE}{segment}\n{END}");
+            assert_eq!(codex_jsonl(&events).unwrap_err(), INVALID);
+        }
+        let malformed_start = r#"{"type":"thread.started","thread_id":"one","thread_id":"two"}"#;
+        assert_eq!(
+            codex_jsonl(&format!(
+                "{malformed_start}\n{{\"type\":\"turn.started\"}}\n{MESSAGE}{END}"
+            ))
+            .unwrap_err(),
+            INVALID
+        );
+        let malformed_end = r#"{"type":"turn.completed","usage":{},"usage":{}}"#;
+        assert_eq!(
+            codex_jsonl(&format!("{BEGIN}{MESSAGE}{malformed_end}")).unwrap_err(),
+            INVALID
+        );
+        // Official event classes can carry unrelated, future-compatible metadata.
+        let events = format!(
+            "{BEGIN}{{\"type\":\"item.started\",\"item\":{{\"id\":\"command\",\"type\":\"command_execution\",\"status\":\"in_progress\"}}}}\n{MESSAGE}{END}"
+        );
+        assert_eq!(codex_jsonl(&events).unwrap(), "最终答复");
     }
 
     #[test]
