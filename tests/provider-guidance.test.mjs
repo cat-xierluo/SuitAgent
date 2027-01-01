@@ -221,3 +221,120 @@ test('MiniMax exact normalized Anthropic v1 recognition leaves other hosts and p
     assert.equal(result.providerGuidance, undefined, baseUrl)
   }
 })
+
+test('DeepSeek recognizes documented root routes without moving explicit v1 profiles', (t) => {
+  const call = fixture(t)
+  const origin = 'https://api.deepseek.com'
+  for (const [baseUrl, requested, protocol, base, catalog, related, checkedAt] of [
+    [origin, 'auto', 'chat', origin, 'sameEndpoint', 'https://api-docs.deepseek.com/', '2027-01-01'],
+    [
+      origin + '/',
+      'responses',
+      'responses',
+      origin,
+      'sameEndpoint',
+      'https://api-docs.deepseek.com/guides/responses_api/',
+      '2027-01-01',
+    ],
+    [
+      origin + '/chat/completions/',
+      'auto',
+      'chat',
+      origin,
+      'sameEndpoint',
+      'https://api-docs.deepseek.com/',
+      '2027-01-01',
+    ],
+    [
+      origin + '/responses',
+      'auto',
+      'responses',
+      origin,
+      'sameEndpoint',
+      'https://api-docs.deepseek.com/guides/responses_api/',
+      '2027-01-01',
+    ],
+    [
+      origin + '/models',
+      'auto',
+      'chat',
+      origin,
+      'sameEndpoint',
+      'https://api-docs.deepseek.com/',
+      '2027-01-01',
+    ],
+    [
+      'https://API.DEEPSEEK.COM:443/',
+      'auto',
+      'chat',
+      origin,
+      'sameEndpoint',
+      'https://api-docs.deepseek.com/',
+      '2027-01-01',
+    ],
+    [
+      origin + '/anthropic/v1',
+      'auto',
+      'anthropic',
+      origin + '/anthropic/v1',
+      'separateDocumentedCatalog',
+      'https://api-docs.deepseek.com/zh-cn/api/create-message/',
+      '2027-01-01',
+    ],
+    [
+      origin + '/anthropic/v1/messages/',
+      'auto',
+      'anthropic',
+      origin + '/anthropic/v1',
+      'separateDocumentedCatalog',
+      'https://api-docs.deepseek.com/zh-cn/api/create-message/',
+      '2027-01-01',
+    ],
+    [
+      origin + '/v1/chat/completions',
+      'auto',
+      'chat',
+      origin + '/v1',
+      'separateDocumentedCatalog',
+      undefined,
+      '2026-12-30',
+    ],
+  ]) {
+    const result = call('connection.inspect', { baseUrl, protocol: requested })
+    assert.equal(result.baseUrl, base)
+    assert.equal(result.protocol, protocol)
+    const g = result.providerGuidance
+    assert.equal(g.provider, 'deepseek')
+    assert.equal(g.catalogMode, catalog)
+    assert.equal(g.sourceUrl, 'https://api-docs.deepseek.com/api/list-models/')
+    assert.equal(g.relatedSourceUrl, related)
+    assert.equal(g.checkedAt, checkedAt)
+    assert.equal(g.entitlementStatus, 'unknown')
+    assert.equal(g.billingStatus, 'unknown')
+    assert.equal(g.authenticationStatus, 'notChecked')
+    assert.deepEqual(call('connection.inspect', { baseUrl: base, protocol }), result)
+  }
+
+  for (const [baseUrl, requested, protocol, base] of [
+    [origin, 'anthropic', 'anthropic', origin + '/v1'],
+    [origin, 'gemini', 'gemini', origin + '/v1beta'],
+    [origin + '/anthropic/v1', 'chat', 'chat', origin + '/anthropic/v1'],
+    [origin + '/anthropic/v1', 'responses', 'responses', origin + '/anthropic/v1'],
+    [origin + '/v1', 'responses', 'responses', origin + '/v1'],
+    ['https://api.deepseek.com:8443', 'auto', 'chat', 'https://api.deepseek.com:8443/v1'],
+    [
+      'https://api.deepseek.com:8443/anthropic/v1',
+      'auto',
+      'chat',
+      'https://api.deepseek.com:8443/anthropic/v1',
+    ],
+    ['https://api.deepseek.com.example.test/', 'auto', 'chat', 'https://api.deepseek.com.example.test/v1'],
+    ['https://example.test/anthropic/v1', 'auto', 'chat', 'https://example.test/anthropic/v1'],
+  ]) {
+    const result = call('connection.inspect', { baseUrl, protocol: requested })
+    assert.equal(result.baseUrl, base)
+    assert.equal(result.protocol, protocol)
+    assert.equal(result.providerGuidance, undefined)
+  }
+  assert.equal(call('connection.list').presets.find((p) => p.id === 'deepseek').baseUrl, origin + '/v1')
+})
