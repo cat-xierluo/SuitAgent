@@ -16,6 +16,7 @@ import preferences from './catalog/preferences.json' with { type: 'json' }
 import projsetup from './catalog/projsetup.json' with { type: 'json' }
 import projwork from './catalog/projwork.json' with { type: 'json' }
 import writing from './catalog/writing.json' with { type: 'json' }
+import providerGuidance from './catalog/provider-guidance.json' with { type: 'json' }
 
 export const messages: Readonly<Record<string, readonly string[]>> = Object.assign(
   Object.create(null),
@@ -37,4 +38,5 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   projsetup,
   projwork,
   writing,
+  providerGuidance,
 )
