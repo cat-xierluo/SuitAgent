@@ -45,6 +45,7 @@ import SettingsView, { type Section } from './features/settings'
 import { destinations, SideMenu, useSidebar } from './features/settings/navigation'
 import AgentHome from './features/agent-home'
 import { PetPanel, PetToggle } from './features/pet'
+import { createPetIntakeHandoff, intakeDialogOpen, type PetIntakeTicket } from './features/pet/handoff'
 import Projects from './features/projects'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
@@ -75,8 +76,15 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   const [snapshot, setData] = useState<Snapshot | null>(null)
   const [snapshotRead, setSnapshotRead] = useState({ fetchedAt: 0, failed: false })
   const [petWorkspace, setPetWorkspace] = useState<string>()
+  const [petHandoff] = useState(createPetIntakeHandoff)
+  const [petTicket, setPetTicket] = useState<PetIntakeTicket>()
   const petOpen = !!snapshot && petWorkspace === snapshot.workspace
-  useEffect(() => setPetWorkspace(undefined), [snapshot?.workspace])
+  useEffect(() => {
+    setPetWorkspace(undefined)
+    setPetTicket(undefined)
+    petHandoff.invalidate()
+    return () => petHandoff.invalidate()
+  }, [snapshot?.workspace, petHandoff])
   const reminders = useReminders(snapshot, demo, execute)
   const data = reminders.data
   const [fatal, setFatal] = useState('')
@@ -97,6 +105,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   const [tabs, setTabs] = useState<Tab[]>([])
   const [visitedCases, setVisitedCases] = useState<string[]>([])
   const [restoring, setRestoring] = useState(false)
+  const restoringNow = useRef(false)
   const lastCase = useRef('')
   const navigationSerial = useRef(0)
   const tabCount = useRef(0)
@@ -149,7 +158,9 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
     resume.save(tabs, lastCase.current, fewer)
   }, [tabs, active, resume.save])
   async function resumeWork() {
-    if (restoring) return
+    if (restoringNow.current) return
+    restoringNow.current = true
+    invalidatePetIntake()
     setRestoring(true)
     const started = navigationSerial.current
     const readId = ++updateId.current
@@ -176,6 +187,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
       if (!readComplete && readId === updateId.current) setSnapshotRead((prev) => ({ ...prev, failed: true }))
       notify(t('工作区暂时无法核对，请稍后重试。'), 'error')
     } finally {
+      restoringNow.current = false
       setRestoring(false)
     }
   }
@@ -272,7 +284,57 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   useEffect(() => {
     document.title = (demo ? t('演示工作区') + ' · ' : '') + 'SuitAgent'
   }, [demo, language])
+  function invalidatePetIntake() {
+    petHandoff.invalidate()
+    setPetTicket(undefined)
+  }
+  function switchWorkspace(next: boolean) {
+    invalidatePetIntake()
+    change(next)
+  }
+  function togglePet() {
+    if (petOpen) {
+      // A visible native picker already belongs to Home; closing Pet only
+      // withdraws a request that has not yet reached the picker.
+      petHandoff.cancelPending()
+      setPetTicket(undefined)
+    }
+    setPetWorkspace(petOpen ? undefined : data?.workspace)
+  }
+  function requestPetIntake() {
+    if (!data || !petOpen) return
+    if (data.demo !== demo) {
+      notify(t('当前工作区数据暂不可用。'), 'info')
+      return
+    }
+    if (restoringNow.current || intakeDialogOpen()) {
+      notify(t('请先完成当前恢复或弹窗，再选择材料。'), 'info')
+      return
+    }
+    const ticket = petHandoff.issue({ workspace: data.workspace, demo })
+    if (!ticket) {
+      notify(t('正在选择或接收材料，请先完成当前操作。'), 'info')
+      return
+    }
+    setPetTicket(ticket)
+    go('home')
+  }
+  function claimPetIntake(ticket: PetIntakeTicket) {
+    if (!petHandoff.pending(ticket)) return false
+    setPetTicket((current) => (current === ticket ? undefined : current))
+    if (!data || data.demo !== demo || !petOpen || active !== 'home') {
+      petHandoff.finish(ticket)
+      return false
+    }
+    if (restoringNow.current || intakeDialogOpen()) {
+      petHandoff.finish(ticket)
+      notify(t('请先完成当前恢复或弹窗，再选择材料。'), 'info')
+      return false
+    }
+    return petHandoff.claim(ticket, { workspace: data.workspace, demo })
+  }
   function go(id: string, remember = true) {
+    if (id !== 'home') invalidatePetIntake()
     navigationSerial.current++
     if (remember && active !== id) history.current = [...history.current.slice(-24), active]
     setActive(id)
@@ -623,7 +685,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
             <button
               className="sa-link"
               onClick={() => {
-                if (!protectDraft()) change(!demo)
+                if (!protectDraft()) switchWorkspace(!demo)
               }}
             >
               {demo ? t('切换至个人工作区') : t('切换至虚构示例')}
@@ -793,7 +855,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
               </span>
             </button>
           )}
-          <PetToggle open={petOpen} toggle={() => setPetWorkspace(petOpen ? undefined : data.workspace)} />
+          <PetToggle open={petOpen} toggle={togglePet} />
           <AppearanceButton />
           <ReminderButton state={reminders} open={() => openSettings('workspace')} />
           <button
@@ -818,6 +880,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
           refreshFailed={snapshotRead.failed || !!fatal}
           now={new Date()}
           visit={go}
+          receive={requestPetIntake}
         />
         {fatal && (
           <div className="sa-error" role="alert">
@@ -853,12 +916,19 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
               actions={items}
               active={active === 'home'}
               petHints={petOpen}
+              petIntake={
+                petTicket && {
+                  claim: () => claimPetIntake(petTicket),
+                  current: () => petHandoff.current(petTicket),
+                  finish: () => petHandoff.finish(petTicket),
+                }
+              }
               onOpen={open}
               onPeek={a.peek}
               onFiles={openFiles}
               onLibrary={() => go('files')}
               onDemo={() => {
-                if (!protectDraft()) change(true)
+                if (!protectDraft()) switchWorkspace(true)
               }}
               onConnect={connect}
               onAttention={openAttention}
@@ -880,7 +950,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
             sidebar={sidebar}
             reminders={reminders}
             switchWorkspace={() => {
-              if (!sidebar.busy && !protectDraft()) change(!demo)
+              if (!sidebar.busy && !protectDraft()) switchWorkspace(!demo)
             }}
             reveal={() => void reveal()}
             manageGrants={() => showGrants('')}
@@ -936,7 +1006,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                 connect={connect}
                 create={create}
                 demo={() => {
-                  if (!protectDraft()) change(true)
+                  if (!protectDraft()) switchWorkspace(true)
                 }}
               />
             )}

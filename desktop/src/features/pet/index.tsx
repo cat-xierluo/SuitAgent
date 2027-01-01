@@ -34,6 +34,7 @@ type PetPanelProps = {
   refreshFailed: boolean
   now: Date
   visit: (destination: PetDestination) => void
+  receive: () => void
 }
 
 type Metric = { status: 'complete' | 'partial' | 'unavailable' }
@@ -61,7 +62,7 @@ function PlanCard({
   )
 }
 
-/** Optional read-only entrance to the existing workspace. Closing never changes work. */
+/** Optional entrance to the existing workspace; the composer still owns material intake. */
 export function PetPanel(props: PetPanelProps) {
   if (!props.open) return <section id={panelId} hidden />
   return <OpenPetPanel key={props.workspace} {...props} />
@@ -102,9 +103,9 @@ function OpenPetPanel(props: PetPanelProps) {
       <div className="sa-pet-grid">
         <PlanCard
           label={t('接收材料')}
-          value={t('进入 Agent 首页拖入材料')}
+          value={t('选择本机材料')}
           detail={t('材料建议待本人确认')}
-          visit={() => props.visit('home')}
+          visit={props.receive}
         />
         <PlanCard label={t('今日工作')} value={dateSummary(plan.today)} visit={() => props.visit('today')} />
         <PlanCard

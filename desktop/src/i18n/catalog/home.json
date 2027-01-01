@@ -1,4 +1,17 @@
 {
+  "选择本机材料": ["Choose local materials", "端末の資料を選択"],
+  "请先完成当前恢复或弹窗，再选择材料。": [
+    "Finish restoring work or close the current dialog before choosing materials.",
+    "作業の復元または現在のダイアログを終了してから資料を選択してください。"
+  ],
+  "正在选择或接收材料，请先完成当前操作。": [
+    "Material selection or intake is busy. Finish the current operation first.",
+    "資料を選択中または受け取り中です。現在の操作を完了してください。"
+  ],
+  "办理状态已有变化，请重新选择材料。": [
+    "The work state has changed. Please select the materials again.",
+    "作業状態が変わりました。資料を再度選択してください。"
+  ],
   "日程": ["Event", "予定"],
   "查看近期条目": ["Show upcoming items", "直近の予定・期限を表示"],
   "关闭近期条目": ["Hide upcoming items", "直近の予定・期限を非表示"],
@@ -26,7 +39,6 @@
   ],
   "当前工作区 · 最近读取": ["Current workspace · recently read", "現在のワークスペース · 最近取得"],
   "接收材料": ["Receive materials", "資料を受け取る"],
-  "进入 Agent 首页拖入材料": ["Drop files on Agent Home", "Agent ホームで資料をドロップ"],
   "材料建议待本人确认": ["Material suggestions need your confirmation", "資料の提案は本人の確認が必要です"],
   "未来七天（含今天）": ["Next seven days (including today)", "今後7日間（本日を含む）"],
   "优先关注": ["Priority attention", "優先確認"],

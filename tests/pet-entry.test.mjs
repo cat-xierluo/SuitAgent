@@ -67,6 +67,7 @@ const panel = (props = {}) =>
       refreshFailed: false,
       now,
       visit: () => assert.fail('render must never navigate'),
+      receive: () => assert.fail('render must never open a picker'),
       ...props,
     }),
   )
@@ -85,7 +86,7 @@ test('fresh Pet only renders count summaries and existing-workspace destinations
   assert.match(html, /日程 1 · 期限 0 · 回看 0/)
   assert.match(html, /待执行 0 · 待复核 0 · 已退回 0/)
   assert.doesNotMatch(html, /Fictional confidential appointment|fictional-id/)
-  assert.match(html, /进入 Agent 首页拖入材料/)
+  assert.match(html, /选择本机材料/)
 })
 
 test('stale, failed, different-workspace, and partial data never display misleading zero counts', () => {
@@ -120,12 +121,13 @@ test('previewed sources produce tentative hints only, without disclosing paths o
 
 test('English and Japanese Pet entry strings, counts and material hints render from the catalog', () => {
   try {
-    for (const [language, phrase, hint] of [
-      ['en-US', 'Next seven days (including today)', 'Review contract terms'],
-      ['ja-JP', '今後7日間（本日を含む）', '契約条項を確認'],
+    for (const [language, phrase, hint, pickLabel] of [
+      ['en-US', 'Next seven days (including today)', 'Review contract terms', 'Choose local materials'],
+      ['ja-JP', '今後7日間（本日を含む）', '契約条項を確認', '端末の資料を選択'],
     ]) {
       setLanguage(language)
       assert.ok(panel().includes(phrase), language)
+      assert.ok(panel().includes(pickLabel), language)
       assert.ok(
         renderToStaticMarkup(createElement(PetIntakeHints, { sources: [{ name: '合同.pdf' }] })).includes(
           hint,
@@ -213,7 +215,8 @@ function resumeHarness() {
   const updateId = { current: 4 }
   const last = { current: 'previous' }
   const deps = {
-    restoring: false,
+    restoringNow: { current: false },
+    invalidatePetIntake: () => {},
     setRestoring: () => {},
     navigationSerial: { current: 0 },
     updateId,
