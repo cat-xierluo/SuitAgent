@@ -53,6 +53,11 @@
     "Selected {card}. Choose an available destination.",
     "{card} を選択中。移動できる場所を選んでください。"
   ],
+  "空当接龙牌面": ["FreeCell board", "フリーセルの盤面"],
+  "方向键切换牌位，Home / End 移至本行两端，Enter 或空格键选牌和移动。": [
+    "Arrow keys move between card positions, Home / End go to the ends of the row, and Enter or Space selects or moves a card.",
+    "矢印キーでカード位置を移動、Home / End で行の端に移動し、Enter またはスペースでカードの選択・移動を行います。"
+  ],
   "点选列底或空格的牌，再点目标；红黑交替、点数递减，每次移动一张。": [
     "Choose an exposed card or free cell, then its destination. Alternate colors in descending rank; move one card at a time.",
     "列の末尾または空きセルのカードを選び、移動先を選択します。赤黒交互に数字を下げ、1枚ずつ移動します。"

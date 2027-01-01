@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deal, exposed, legal, suits, transfer } from '../desktop/src/features/appearance/freecell.ts'
+import {
+  deal,
+  exposed,
+  legal,
+  moveFreeCellCursor,
+  positionSlot,
+  suits,
+  transfer,
+} from '../desktop/src/features/appearance/freecell.ts'
 const column = (index) => ({ kind: 'tableau', index })
 const cell = (index) => ({ kind: 'cell', index })
 const foundation = (index) => ({ kind: 'foundation', index })
@@ -66,4 +74,31 @@ test('a complete sequential fixture can finish with 52 legal foundation moves', 
     52,
   )
   assert.equal(b.tableau.flat().length, 0)
+})
+
+test('keyboard navigation maps all 16 card positions, row edges and whole-board endpoints', () => {
+  assert.deepEqual(
+    Array.from({ length: 4 }, (_, i) => positionSlot(cell(i))),
+    [0, 1, 2, 3],
+  )
+  assert.deepEqual(
+    Array.from({ length: 4 }, (_, i) => positionSlot(foundation(i))),
+    [4, 5, 6, 7],
+  )
+  assert.deepEqual(
+    Array.from({ length: 8 }, (_, i) => positionSlot(column(i))),
+    [8, 9, 10, 11, 12, 13, 14, 15],
+  )
+  for (let i = 0; i < 16; i++) {
+    const start = i < 8 ? 0 : 8,
+      end = start + 7
+    assert.equal(moveFreeCellCursor(i, 'ArrowLeft'), Math.max(start, i - 1))
+    assert.equal(moveFreeCellCursor(i, 'ArrowRight'), Math.min(end, i + 1))
+    assert.equal(moveFreeCellCursor(i, 'ArrowUp'), i % 8)
+    assert.equal(moveFreeCellCursor(i, 'ArrowDown'), (i % 8) + 8)
+    assert.equal(moveFreeCellCursor(i, 'Home'), start)
+    assert.equal(moveFreeCellCursor(i, 'End'), end)
+    assert.equal(moveFreeCellCursor(i, 'Home', true), 0)
+    assert.equal(moveFreeCellCursor(i, 'End', true), 15)
+  }
 })

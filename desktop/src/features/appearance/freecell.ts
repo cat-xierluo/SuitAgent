@@ -9,6 +9,34 @@ export type Board = Readonly<{
 }>
 export type Position = Readonly<{ kind: 'tableau' | 'cell' | 'foundation'; index: number }>
 
+// Focus follows the board's two rows: cells/foundations above tableau ends.
+export type FreeCellKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
+export const positionSlot = (position: Position) =>
+  position.kind === 'tableau'
+    ? position.index + 8
+    : position.kind === 'foundation'
+      ? position.index + 4
+      : position.index
+
+export function moveFreeCellCursor(slot: number, key: FreeCellKey, wholeBoard = false): number {
+  const row = Math.floor(slot / 8),
+    column = slot % 8
+  switch (key) {
+    case 'ArrowLeft':
+      return row * 8 + Math.max(0, column - 1)
+    case 'ArrowRight':
+      return row * 8 + Math.min(7, column + 1)
+    case 'ArrowUp':
+      return column
+    case 'ArrowDown':
+      return 8 + column
+    case 'Home':
+      return wholeBoard ? 0 : row * 8
+    case 'End':
+      return wholeBoard ? 15 : row * 8 + 7
+  }
+}
+
 export function deal(seed: number): Board {
   const cards = suits.flatMap((suit) => Array.from({ length: 13 }, (_, i) => ({ suit, rank: i + 1 })))
   let random = seed >>> 0
