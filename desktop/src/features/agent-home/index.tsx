@@ -1,6 +1,6 @@
 import { roleLabel } from '../../i18n/roles'
 import { t as tr, locale } from '../../i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DotMark, HomeArt } from '../appearance'
 import Desktop from './Desktop'
 import SkillPicker from './SkillPicker'
@@ -34,6 +34,8 @@ import type { Features, FileRef, Matter } from '../../types'
 import type { Task, Role } from '../agents'
 import { RunConnection } from '../connections/RunConnection'
 import { ready, type ConnectionOptions } from '../connections/types'
+import { useWorkspaceScope } from '../connections/WorkspaceScope'
+import { notIssued, ScopedCallError } from '../connections/scopedInvoke'
 import { TaskOutput } from '../agents/TaskOutput'
 import { dayKey, errorText, makeId, title, type Action, type Snapshot } from '../../model'
 import {
@@ -51,12 +53,23 @@ import {
   type Mode,
   type Source,
 } from './intent'
-import { startWork, unique, type RequestBook, type Result } from './dispatch'
+import {
+  matchesAssignment,
+  sourceSignature,
+  startWork,
+  unique,
+  type PendingAssignment,
+  type RequestBook,
+  type Result,
+} from './dispatch'
 import './home.css'
 
 type Props = Features & {
   connections: ConnectionOptions
-  picked?: { id: string }
+  onDraftChange?: (dirty: boolean) => void
+  refreshIfCurrent?: (current: () => boolean) => Promise<void>
+  homeMemory?: HomeMemory
+  picked?: { id: string; revision?: number }
   rolesRevision: number
   data: Snapshot
   active: boolean
@@ -86,6 +99,28 @@ type Turn = {
   caseIds?: string[]
   mode?: Mode
   connectionId?: string
+  connectionRevision?: number
+  connectionScope?: object
+}
+type HomeDraft = {
+  prompt: string
+  id: string
+  branch: string
+  draft: ReturnType<typeof newInfo>
+  newCase: boolean
+  mode: Mode
+  connectionId: string
+  connectionName: string
+  job: Job | ''
+  sources: Source[]
+  page: number
+  parent?: Task
+}
+export type HomeMemory = {
+  drafts: Map<string, HomeDraft>
+  turns: Map<string, Turn[]>
+  requests: Map<string, RequestBook>
+  assignments: Map<string, Map<string, PendingAssignment>>
 }
 const labels: Record<Job, string> = { manager: '案管', research: '研究', writer: '文书' }
 const modes: Record<Mode, string> = {
@@ -114,50 +149,187 @@ const navLabels = {
   tasks: '查看助理任务',
 }
 export default function AgentHome(props: Props) {
-  const { active, actions, data, execute, refresh, notify, onOpen, onPeek, onTasks, onProject, onFiles } =
-    props
+  const scope = useWorkspaceScope()
+  const scopeKey = scope?.key ?? 'standalone'
+  const [localMemory] = useState<HomeMemory>(() => ({
+    drafts: new Map(),
+    turns: new Map(),
+    requests: new Map(),
+    assignments: new Map(),
+  }))
+  const homeMemory = props.homeMemory ?? localMemory
+  const refreshIfCurrent =
+    props.refreshIfCurrent ??
+    (async (current: () => boolean) => {
+      if (current()) await props.refresh()
+    })
+  const initial = homeMemory.drafts.get(scopeKey)
+  const { active, actions, data, execute, notify, onOpen, onPeek, onTasks, onProject, onFiles } = props
   const [arranging, arrange] = useState(false)
   useEffect(() => {
     if (!active) arrange(false)
   }, [active])
   const matters = data.matters
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState(initial?.prompt ?? '')
   const promptRef = useRef(prompt)
   promptRef.current = prompt
-  const [id, setId] = useState('')
-  const [branch, setBranch] = useState('')
-  const [draft, setDraft] = useState(newInfo)
-  const [newCase, creating] = useState(false)
+  const [id, setId] = useState(initial?.id ?? '')
+  const [branch, setBranch] = useState(initial?.branch ?? '')
+  const [draft, setDraft] = useState(initial?.draft ?? newInfo)
+  const [newCase, creating] = useState(initial?.newCase ?? false)
   const [query, search] = useState('')
   const [chooser, show] = useState(false)
-  const [mode, setMode] = useState<Mode>('run')
-  const [connectionId, chooseConnection] = useState('')
-  const connection = props.connections.profiles.find((p) => p.id === connectionId)
+  const [mode, setMode] = useState<Mode>(initial?.mode ?? 'run')
+  const [connectionId, chooseConnection] = useState(initial?.connectionId ?? '')
+  const selectionScope = useRef(scope?.identity)
+  const selectionRevision = useRef<number | undefined>(undefined)
+  const selectedName = useRef(initial?.connectionName ?? '')
+  const connection =
+    selectionScope.current === scope?.identity
+      ? props.connections.profiles.find(
+          (p) => p.id === connectionId && (!scope || p.revision === selectionRevision.current),
+        )
+      : undefined
+  if (connection) selectedName.current = connection.name
   useEffect(() => {
     if (!props.picked) return
+    selectionScope.current = scope?.identity
+    selectionRevision.current = props.picked.revision
     chooseConnection(props.picked.id)
     setMode('external')
     warn('')
   }, [props.picked])
-  const [job, setJob] = useState<Job | ''>('')
-  const [sources, attach] = useState<Source[]>([])
-  const [page, setPage] = useState(1)
+  const [job, setJob] = useState<Job | ''>(initial?.job ?? '')
+  const [sources, attach] = useState<Source[]>(initial?.sources ?? [])
+  const [page, setPage] = useState(initial?.page ?? 1)
   const [error, warn] = useState('')
   const [dragging, glow] = useState(false)
   const [dropReady, setDropReady] = useState(false)
   const [working, progress] = useState('')
-  const [turns, setTurns] = useState<Turn[]>([])
-  const [parent, follow] = useState<Task>()
+  const hasDraft =
+    !!prompt.trim() ||
+    sources.length > 0 ||
+    !!draft.name.trim() ||
+    !!draft.client.trim() ||
+    draft.branchName !== '接谈与分析' ||
+    !!working
+  const [shownWorkspace, setShownWorkspace] = useState(scopeKey)
+  const savedDrafts = useRef(homeMemory.drafts)
+  const [restoreReview, setRestoreReview] = useState(
+    !!initial && !!(initial.prompt || initial.sources.length || initial.draft.name || initial.draft.client),
+  )
+  useEffect(() => {
+    props.onDraftChange?.(hasDraft)
+  }, [hasDraft, props.onDraftChange])
+  const [turnsByWorkspace, setTurnsByWorkspace] = useState<Record<string, Turn[]>>(() =>
+    Object.fromEntries(homeMemory.turns),
+  )
+  const turns = turnsByWorkspace[scopeKey] ?? []
+  const setTurns = (update: Turn[] | ((turns: Turn[]) => Turn[])) =>
+    setTurnsByWorkspace((all) => {
+      const next = typeof update === 'function' ? update(all[scopeKey] ?? []) : update
+      homeMemory.turns.set(scopeKey, next)
+      return { ...all, [scopeKey]: next }
+    })
+  const [parent, follow] = useState<Task | undefined>(initial?.parent)
   const [roles, setRoles] = useState<Role[]>([])
   const box = useRef<HTMLTextAreaElement>(null)
   const latest = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
-  const requests = useRef<RequestBook>(new Map())
+  const operation = useRef<object | undefined>(undefined)
+  const [, setPendingVersion] = useState(0)
+  const pendingAssignments = homeMemory.assignments
+  if (!pendingAssignments.has(scopeKey)) pendingAssignments.set(scopeKey, new Map())
+  const assignmentBook = pendingAssignments.get(scopeKey)!
+  const requestBooks = useRef(homeMemory.requests)
+  if (!requestBooks.current.has(scopeKey)) requestBooks.current.set(scopeKey, new Map())
+  const requests = useRef<RequestBook>(requestBooks.current.get(scopeKey)!)
+  requests.current = requestBooks.current.get(scopeKey)!
+  function beginOperation() {
+    const token = {}
+    const owner = scope
+    operation.current = token
+    busy.current = true
+    const current = () => operation.current === token && (!owner || owner.isCurrent())
+    return {
+      current,
+      finish: () => {
+        if (current()) {
+          operation.current = undefined
+          busy.current = false
+          progress('')
+        }
+      },
+    }
+  }
+  if (shownWorkspace === scopeKey)
+    savedDrafts.current.set(scopeKey, {
+      prompt,
+      id,
+      branch,
+      draft,
+      newCase,
+      mode,
+      connectionId,
+      connectionName: selectedName.current,
+      job,
+      sources,
+      page,
+      parent,
+    })
+  useLayoutEffect(() => {
+    if (shownWorkspace === scopeKey) return
+    operation.current = undefined
+    busy.current = false
+    savedDrafts.current.set(shownWorkspace, {
+      prompt,
+      id,
+      branch,
+      draft,
+      newCase,
+      mode,
+      connectionId,
+      connectionName: selectedName.current,
+      job,
+      sources,
+      page,
+      parent,
+    })
+    const saved = savedDrafts.current.get(scopeKey)
+    setPrompt(saved?.prompt ?? '')
+    setId(saved?.id ?? '')
+    setBranch(saved?.branch ?? '')
+    setDraft(saved?.draft ?? newInfo())
+    creating(saved?.newCase ?? false)
+    setMode(saved?.mode ?? 'run')
+    chooseConnection(saved?.connectionId ?? '')
+    selectedName.current = saved?.connectionName ?? ''
+    selectionScope.current = undefined
+    setJob(saved?.job ?? '')
+    attach(saved?.sources ?? [])
+    setPage(saved?.page ?? 1)
+    follow(saved?.parent)
+    warn('')
+    show(false)
+    progress('')
+    setRestoreReview(
+      !!saved && !!(saved.prompt || saved.sources.length || saved.draft.name || saved.draft.client),
+    )
+    setShownWorkspace(scopeKey)
+  }, [scopeKey, shownWorkspace])
   const isActive = useRef(active)
   isActive.current = active
   const current = matters.find((m) => m.id === id)
   const chooseJob = job || defaultJob(prompt, !!sources.length)
+  const effectivePrompt = () =>
+    prompt.trim() || (sources.length ? tr('请整理这批材料，列出事实和需要核对的事项。') : '')
+  const sameDraft = (item: PendingAssignment) =>
+    id === item.matterId &&
+    branch === item.branchId &&
+    effectivePrompt() === item.prompt &&
+    chooseJob === item.roleId &&
+    sourceSignature(sources, page, parent?.taskId) === item.sourceSignature
   const chosen = roleLabel(
     roles.find((r) => r.roleId === chooseJob),
     chooseJob,
@@ -174,8 +346,18 @@ export default function AgentHome(props: Props) {
   )
   const mention = useMemo(() => mentioned(matters, prompt), [matters, prompt])
   const selected = !!current || newCase
-  const enter = () => requestAnimationFrame(() => box.current?.focus({ preventScroll: true }))
-  const reveal = () => requestAnimationFrame(() => latest.current?.scrollIntoView({ block: 'nearest' }))
+  const enter = () => {
+    const owner = scope
+    requestAnimationFrame(() => {
+      if (!owner || owner.isCurrent()) box.current?.focus({ preventScroll: true })
+    })
+  }
+  const reveal = () => {
+    const owner = scope
+    requestAnimationFrame(() => {
+      if (!owner || owner.isCurrent()) latest.current?.scrollIntoView({ block: 'nearest' })
+    })
+  }
   const routes = {
     cases: props.onCases,
     today: props.onToday,
@@ -220,7 +402,7 @@ export default function AgentHome(props: Props) {
     warn('')
     setPage(1)
     setDraft(newInfo())
-    requests.current.clear()
+    if (!assignmentBook.size) requests.current.clear()
     enter()
   }
   function composeNew() {
@@ -240,16 +422,16 @@ export default function AgentHome(props: Props) {
       return
     }
     let live = true
-    void execute<{ roles: Role[] }>('agent.roles', {})
+    void (scope?.execute ?? execute)<{ roles: Role[] }>('agent.roles', {})
       .then((data) => {
-        if (live) setRoles(data.roles)
+        if (live && (!scope || scope.isCurrent())) setRoles(data.roles)
       })
       .catch(() => {})
     if (!turns.length) enter()
     return () => {
       live = false
     }
-  }, [active, execute, props.rolesRevision])
+  }, [active, execute, scope?.execute, props.rolesRevision])
   useEffect(() => {
     if (active && turns.length) reveal()
   }, [active, turns.length])
@@ -266,11 +448,12 @@ export default function AgentHome(props: Props) {
       warn(tr('一次最多接收 100 份文件，请分批添加。'))
       return
     }
+    const op = beginOperation()
     progress(tr('核对文件名与版本'))
-    busy.current = true
     warn('')
     try {
-      const r = await execute<Intake>('file.intake', { sources: paths })
+      const r = await (scope?.execute ?? execute)<Intake>('file.intake', { sources: paths })
+      if (!op.current()) return
       const all = [...sources]
       const issues = r.rejected.map((e) => e.name + ' · ' + e.reason)
       for (const item of r.items) {
@@ -296,10 +479,9 @@ export default function AgentHome(props: Props) {
         setDraft((d) => ({ ...d, name: all[0].name.replace(/\.[^.]+$/, '') }))
       enter()
     } catch (e) {
-      warn(errorText(e))
+      if (op.current()) warn(errorText(e))
     } finally {
-      busy.current = false
-      progress('')
+      op.finish()
     }
   }
   const handleDrop = useRef(receive)
@@ -337,12 +519,87 @@ export default function AgentHome(props: Props) {
     }
   }, [])
   async function chooseFiles() {
+    if (busy.current) return
+    const op = beginOperation()
     try {
       const paths = await pick({ multiple: true, title: tr('选择要交办的材料') })
-      if (paths?.length) await handleDrop.current(paths)
+      if (!op.current()) return
+      op.finish()
+      if (paths?.length) await receive(paths)
     } catch (e) {
-      warn(errorText(e))
+      if (op.current()) warn(errorText(e))
+    } finally {
+      op.finish()
     }
+  }
+  async function checkOriginal(item: PendingAssignment) {
+    if (busy.current || (scope && !scope.isCurrent())) return
+    const op = beginOperation()
+    progress(tr('核对原登记'))
+    const owner = assignmentBook
+    const stillOwned = () => op.current() && owner.get(item.requestId) === item
+    try {
+      if (item.kind === 'import') return
+      const scoped = scope?.execute ?? execute
+      let target: string | undefined
+      if (item.kind === 'creation') {
+        const receipt = await scoped<{ op: string; requestId: string; id: string }>('receipt.get', {
+          requestId: item.requestId,
+        })
+        if (receipt.op === 'matter.create' && receipt.requestId === item.requestId) target = receipt.id
+      } else {
+        const result = await scoped<{ tasks: Task[] }>('agent.list', { id: item.matterId })
+        if (!stillOwned()) return
+        const sameRequest = result.tasks.find((task) => task.requestId === item.requestId)
+        const found = result.tasks.find((task) => matchesAssignment(task, item))
+        target =
+          item.kind === 'assignment'
+            ? sameRequest?.taskId
+            : item.kind === 'run' && found?.status === 'queued'
+              ? undefined
+              : found?.taskId
+      }
+      if (!stillOwned()) return
+      owner.set(item.requestId, {
+        ...item,
+        stage: target
+          ? item.kind === 'assignment'
+            ? 'existing'
+            : 'found'
+          : item.stage === 'not-issued'
+            ? 'not-issued'
+            : 'not-found',
+        ...(item.kind === 'creation' ? { matterId: target ?? '' } : { taskId: target ?? item.taskId }),
+      })
+      setPendingVersion((v) => v + 1)
+    } catch {
+      if (stillOwned()) {
+        owner.set(item.requestId, { ...item, stage: 'not-found' })
+        setPendingVersion((v) => v + 1)
+      }
+    } finally {
+      op.finish()
+    }
+  }
+  async function clearChecked(item: PendingAssignment) {
+    if (busy.current || (scope && !scope.isCurrent())) return
+    if (assignmentBook.get(item.requestId) !== item) return
+    if (item.stage === 'found') return
+    if (item.kind === 'assignment') {
+      const receipt = [...requests.current.values()].find((value) => value.id === item.requestId)
+      const matter = matters.find((value) => value.id === item.matterId)
+      if (
+        item.stage !== 'not-issued' ||
+        !receipt ||
+        receipt.rebindApproved ||
+        !matter ||
+        matter.revision !== receipt.revision ||
+        !sameDraft(item)
+      )
+        return
+    }
+    assignmentBook.delete(item.requestId)
+    setPendingVersion((v) => v + 1)
   }
   function hint(s: string, role: Job | '') {
     setPrompt(s)
@@ -396,11 +653,57 @@ export default function AgentHome(props: Props) {
     })
   }
   async function send() {
+    if (shownWorkspace !== scopeKey || restoreReview) {
+      warn(tr('请先恢复并核对原工作区的草稿。'))
+      return
+    }
     if (busy.current) return
-    const q = prompt.trim() || (sources.length ? tr('请整理这批材料，列出事实和需要核对的事项。') : '')
+    const q = effectivePrompt()
     if (!q) {
       warn(tr('先写下要办的事，或拖入一份材料。'))
       enter()
+      return
+    }
+    const approved = [...requests.current.values()].flatMap((receipt) =>
+      receipt.rebindApproved ? [receipt.rebindApproved] : [],
+    )
+    const foundForDraft = [...assignmentBook.values()].filter(
+      (item) =>
+        item.kind === 'assignment' &&
+        item.stage === 'found' &&
+        item.matterId === id &&
+        item.branchId === branch &&
+        item.roleId === chooseJob &&
+        item.prompt === q &&
+        item.sourceSignature === sourceSignature(sources, page, parent?.taskId),
+    )
+    const matchesRebindApproval = approved.some(
+      (value) =>
+        value.matterId === id &&
+        value.branchId === branch &&
+        value.roleId === chooseJob &&
+        value.prompt === q &&
+        value.sourceSignature === sourceSignature(sources, page, parent?.taskId),
+    )
+    const matchesApproval =
+      matchesRebindApproval ||
+      (foundForDraft.length > 0 && foundForDraft.every((item) => item.continuationApproved))
+    if (approved.length && !matchesRebindApproval) {
+      warn(tr('请保留已核对的原案、程序和材料后再重提。'))
+      return
+    }
+    if (
+      [...assignmentBook.values()].some(
+        (item) =>
+          (item.kind === 'creation' && newCase) ||
+          (item.kind === 'import' && item.matterId === id && sources.length > 0) ||
+          (item.prompt === q &&
+            !newCase &&
+            item.matterId === id &&
+            !(matchesApproval && item.kind === 'assignment' && item.stage === 'found')),
+      )
+    ) {
+      warn(tr('原登记仍待核对，请先查询原请求，系统不会重复登记。'))
       return
     }
     warn('')
@@ -580,7 +883,11 @@ export default function AgentHome(props: Props) {
       warn(tr('这句话提到了其他案件。请切换办理对象，或核对后调整交办内容。尚未收件或派工。'))
       return
     }
-    if (mode === 'external' && !ready(connection)) {
+    if (
+      mode === 'external' &&
+      (!ready(connection) ||
+        (scope && connection?.kind === 'harness' && scope.status(connection) !== 'matched'))
+    ) {
       warn(tr('本次选用的接入还未就绪。请检查模型与密钥，或换用内置工具。'))
       return
     }
@@ -604,9 +911,27 @@ export default function AgentHome(props: Props) {
       warn(tr('请填写有效的 PDF 页码。'))
       return
     }
+    const executionScope = scope
+    if (executionScope && !executionScope.isCurrent()) return
+    const op = beginOperation()
+    const ownerBook = requests.current
+    const ownerAssignments = assignmentBook
+    const ownedAttempts = new Map<string, string>()
+    const markPending = (item: PendingAssignment) => {
+      const prior = ownerAssignments.get(item.requestId)
+      if (!op.current() && prior?.attemptId !== item.attemptId) return
+      ownerAssignments.set(item.requestId, item)
+      ownedAttempts.set(item.requestId, item.attemptId)
+      if (op.current()) setPendingVersion((v) => v + 1)
+    }
+    const markResolved = (requestId: string, attemptId: string) => {
+      if (ownerAssignments.get(requestId)?.attemptId !== attemptId) return
+      ownerAssignments.delete(requestId)
+      if (op.current()) setPendingVersion((v) => v + 1)
+    }
     let m = current
     let bid = branch
-    busy.current = true
+    let createdReceipt: { id: string; key: string; attemptId: string } | undefined
     progress(tr('正在核对办理对象'))
     try {
       if (newCase) {
@@ -616,24 +941,63 @@ export default function AgentHome(props: Props) {
           branchName: draft.branchName.trim(),
           client: draft.client.trim(),
         }
-        m = await execute<Matter>('matter.create', { ...fields, requestId: unique(requests.current, fields) })
+        const localExecute = scope?.execute ?? execute
+        if (!localExecute) throw Error(tr('工作区待核，请前往设置检查。'))
+        const createId = unique(ownerBook, fields)
+        const pendingCreate: PendingAssignment = {
+          requestId: createId,
+          attemptId: makeId(),
+          matterId: '',
+          branchId: '',
+          roleId: chooseJob,
+          prompt: q,
+          kind: 'creation',
+          stage: 'unknown',
+        }
+        markPending(pendingCreate)
+        try {
+          m = await localExecute<Matter>('matter.create', { ...fields, requestId: createId })
+        } catch (error) {
+          if (notIssued(error)) markPending({ ...pendingCreate, stage: 'not-issued' })
+          throw error
+        }
+        if (!op.current()) return
+        markPending({ ...pendingCreate, stage: 'found', matterId: m.id })
+        createdReceipt = { id: createId, key: JSON.stringify(fields), attemptId: pendingCreate.attemptId }
         bid = m.branches[0].id
         setId(m.id)
         setBranch(bid)
         creating(false)
         setDraft(newInfo())
         follow(undefined)
-        await refresh()
+        await refreshIfCurrent(op.current)
+        if (!op.current()) return
       }
       if (!m) throw Error(tr('未能确认案件，请重新选择。'))
       const result = await startWork(
-        execute,
+        scope?.execute ?? execute,
         m,
         bid,
         { sources, role: chooseJob, mode, prompt: q, parent, page },
-        requests.current,
-        progress,
+        ownerBook,
+        (message) => {
+          if (op.current()) progress(message)
+        },
+        op.current,
+        markPending,
+        markResolved,
+        scope?.executeTracked,
+        (requestId) => ownerAssignments.get(requestId),
       )
+      if (!op.current()) return
+      for (const task of result.tasks) {
+        const existing = ownerAssignments.get(task.requestId)
+        const attemptId =
+          ownedAttempts.get(task.requestId) ??
+          (existing?.continuationApproved ? existing.attemptId : undefined)
+        if (attemptId && ownerAssignments.get(task.requestId)?.stage === 'found')
+          markResolved(task.requestId, attemptId)
+      }
       const summary = () =>
         [
           newCase ? tr('已建档，受托状态仍待本人确认。') : '',
@@ -663,26 +1027,37 @@ export default function AgentHome(props: Props) {
         result,
         mode,
         connectionId: mode === 'external' ? connectionId : undefined,
+        connectionRevision: mode === 'external' ? connection?.revision : undefined,
+        connectionScope: mode === 'external' ? scope?.identity : undefined,
       })
       const pending = sources.filter((s) => result.pending.includes(s.name))
-      attach(pending)
-      if (!pending.length) setPage(1)
+      attach(result.retry ? sources : pending)
+      if (!pending.length && !result.retry) setPage(1)
       if (pending.length || result.retry) {
         setPrompt(q)
         setJob(chooseJob)
         warn(tr('已保留需要核对的交办和材料。先处理上方提示，原样重试会核对已有任务。'))
       } else {
+        if (createdReceipt) {
+          markResolved(createdReceipt.id, createdReceipt.attemptId)
+          ownerBook.delete(createdReceipt.key)
+        }
         const ready = result.tasks.filter((t) => t.status === 'review')
         follow(ready.length === 1 ? ready[0] : undefined)
-        requests.current.clear()
+        for (const [key, item] of ownerBook) if (!ownerAssignments.has(item.id)) ownerBook.delete(key)
       }
-      await refresh()
-      enter()
+      await refreshIfCurrent(op.current)
+      if (op.current()) enter()
     } catch (e) {
-      warn((newCase && m ? tr('案卷已经建立。') : '') + errorText(e))
+      if (!op.current()) return
+      warn(
+        (newCase && m ? tr('案卷已经建立。') : '') +
+          (e instanceof ScopedCallError
+            ? tr(notIssued(e) ? '本次登记未发出。' : '原登记结果待核，请先查询原请求，系统不会重复登记。')
+            : errorText(e)),
+      )
     } finally {
-      busy.current = false
-      progress('')
+      op.finish()
     }
   }
   const inChat = turns.length > 0
@@ -702,6 +1077,83 @@ export default function AgentHome(props: Props) {
     m.status === 'archived' ? tr('已归档') : m.error ? tr('待核对') : m.client || m.kind
   const composer = (
     <div className={'ah-compose' + (dragging ? ' is-over' : '')} data-drop-ready={dropReady} ref={latest}>
+      {[...assignmentBook.values()].map((item) => (
+        <div className="ah-warning" role="status" key={item.requestId}>
+          {tr(
+            item.stage === 'not-issued'
+              ? item.kind === 'import'
+                ? '本次材料收件未发出。'
+                : '本次登记未发出。'
+              : item.kind === 'import'
+                ? '材料收件结果待核，请核对原案材料。'
+                : '原登记结果待核，请先查询原请求，系统不会重复登记。',
+          )}{' '}
+          {item.kind !== 'import' && item.requestId}
+          {item.stage === 'found' && tr('已查到原记录。')}
+          {item.stage === 'existing' && tr('同请求号有记录，本次结果仍待核。')}
+          {item.stage === 'not-found' && tr('暂未查到，仍需人工核对。')}
+          {item.kind !== 'import' && (
+            <button type="button" disabled={disabled} onClick={() => void checkOriginal(item)}>
+              {tr('核对原登记')}
+            </button>
+          )}
+          {(item.stage === 'found' || item.stage === 'existing') && item.matterId && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                if (!scope || scope.isCurrent()) {
+                  if (item.kind === 'creation') onOpen(item.matterId)
+                  else if (item.taskId)
+                    onTasks({ id: item.matterId, branchId: item.branchId, taskId: item.taskId })
+                }
+              }}
+            >
+              {tr('查看原记录')}
+            </button>
+          )}
+          {item.kind === 'assignment' &&
+            item.stage === 'found' &&
+            !item.continuationApproved &&
+            sources.length > 1 && (
+              <button
+                type="button"
+                disabled={disabled || restoreReview || !sameDraft(item)}
+                onClick={() => {
+                  if ((!scope || scope.isCurrent()) && assignmentBook.get(item.requestId) === item) {
+                    assignmentBook.set(item.requestId, { ...item, continuationApproved: true })
+                    setPendingVersion((v) => v + 1)
+                  }
+                }}
+              >
+                {tr('核对后继续未登记材料')}
+              </button>
+            )}
+          {((item.stage === 'not-issued' && (item.kind === 'creation' || item.kind === 'assignment')) ||
+            item.kind === 'import') && (
+            <button
+              type="button"
+              disabled={disabled || (item.kind === 'assignment' && !sameDraft(item))}
+              onClick={() => clearChecked(item)}
+            >
+              {tr('已核对，清除此提示')}
+            </button>
+          )}
+        </div>
+      ))}
+      {restoreReview && (
+        <div role="status">
+          {tr('请先恢复并核对原工作区的草稿。')}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setRestoreReview(false)
+            }}
+          >
+            {tr('恢复草稿并核对')}
+          </button>
+        </div>
+      )}
       {parent && (
         <div className="ah-continue">
           <Layers3 size={14} />
@@ -909,12 +1361,14 @@ export default function AgentHome(props: Props) {
         </div>
       )}
       <SkillPicker
+        key={scopeKey}
         demo={data.demo}
         execute={execute}
         active={active}
         disabled={disabled}
         prompt={prompt}
         append={(text) => {
+          if (scope && !scope.isCurrent()) return false
           const current = promptRef.current
           const next = current + (current ? '\n\n' : '') + text
           if (next.trim().length > 2000 || busy.current) return false
@@ -973,10 +1427,14 @@ export default function AgentHome(props: Props) {
           title={mode === 'external' ? connection?.name : tr(modes[mode])}
         >
           <Terminal size={16} />
-          <span>{mode === 'external' ? connection?.name || tr('请检查接入') : tr(modes[mode])}</span>
+          <span>
+            {mode === 'external'
+              ? connection?.name || selectedName.current || tr('请检查接入')
+              : tr(modes[mode])}
+          </span>
           <ChevronDown size={12} />
           <select
-            value={mode === 'external' ? 'external:' + connectionId : mode}
+            value={mode === 'external' ? (connection ? 'external:' + connectionId : 'stale-selection') : mode}
             aria-label={tr('办理方式')}
             disabled={disabled}
             onChange={(e) => {
@@ -986,7 +1444,10 @@ export default function AgentHome(props: Props) {
                 return
               }
               if (value.startsWith('external:')) {
-                chooseConnection(value.slice('external:'.length))
+                selectionScope.current = scope?.identity
+                const id = value.slice('external:'.length)
+                selectionRevision.current = props.connections.profiles.find((p) => p.id === id)?.revision
+                chooseConnection(id)
                 setMode('external')
               } else setMode(value as Mode)
               warn('')
@@ -996,16 +1457,22 @@ export default function AgentHome(props: Props) {
             <option value="queue">{tr('仅安排任务')}</option>
             <option value="model">{tr('本机模型 · 预览后执行')}</option>
             {mode === 'external' && !connection && (
-              <option value={'external:' + connectionId} disabled>
-                {tr('接入已变更')}
+              <option value="stale-selection" disabled>
+                {selectedName.current || tr('接入已变更')}
               </option>
             )}
             {!!props.connections.profiles.length && (
               <optgroup label={tr('发送前逐项预览')}>
                 {props.connections.profiles.map((p) => (
-                  <option key={p.id} disabled={!ready(p)} value={'external:' + p.id}>
+                  <option
+                    key={p.id}
+                    disabled={!ready(p) || (!!scope && p.kind === 'harness' && scope.status(p) !== 'matched')}
+                    value={'external:' + p.id}
+                  >
                     {p.name} · {p.model || (p.kind === 'harness' ? tr('默认模型') : tr('未选模型'))}
-                    {ready(p) ? '' : tr('（请检查接入）')}
+                    {ready(p) && (!scope || p.kind !== 'harness' || scope.status(p) === 'matched')
+                      ? ''
+                      : tr('（请检查接入）')}
                   </option>
                 ))}
               </optgroup>
@@ -1013,6 +1480,17 @@ export default function AgentHome(props: Props) {
             <option value="connect">{tr('设置 · 模型与 Agent…')}</option>
           </select>
         </label>
+        {mode === 'external' &&
+          scope &&
+          connection?.kind === 'harness' &&
+          scope.status(connection) !== 'matched' && (
+            <span role="status">
+              {tr('程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。')}{' '}
+              <button type="button" onClick={props.connections.onConnections}>
+                {tr('设置 · 模型与 Agent…')}
+              </button>
+            </span>
+          )}
         <button
           className="ah-send"
           disabled={disabled || (!prompt.trim() && !sources.length)}
@@ -1043,6 +1521,7 @@ export default function AgentHome(props: Props) {
       )}
     </div>
   )
+  if (shownWorkspace !== scopeKey) return <div role="status">{tr('正在切换工作区…')}</div>
   return (
     <div
       className={'ah-root' + (inChat ? ' in-chat' : '') + (dragging ? ' is-dragging' : '')}
@@ -1220,6 +1699,19 @@ export default function AgentHome(props: Props) {
                           const head = task.sources[0] ?? task.reference
                           return (
                             <section key={task.taskId} className="ah-report">
+                              {scope?.sendPending(task.taskId) && (
+                                <p role="status">
+                                  {tr(
+                                    scope.sendPending(task.taskId)?.stage === 'pending'
+                                      ? '等待答复…'
+                                      : scope.sendPending(task.taskId)?.stage === 'not-issued'
+                                        ? '来源核对未通过，本次发送未发出。'
+                                        : '上次发送结果待核，请核对原任务与服务记录，系统不会自动重发。',
+                                  )}{' '}
+                                  {scope.sendPending(task.taskId)?.requestId} · {task.taskId} ·{' '}
+                                  {scope.sendPending(task.taskId)?.approvalId}
+                                </p>
+                              )}
                               <div className="ah-job">
                                 <Check size={15} />
                                 {pretty(task)}
@@ -1233,14 +1725,19 @@ export default function AgentHome(props: Props) {
                               </div>
                               {latest && t.mode === 'external' && task.status === 'queued' && (
                                 <RunConnection
+                                  key={task.id + ':' + task.taskId + ':' + task.revision}
                                   {...props.connections}
                                   execute={execute}
                                   task={task}
                                   matter={m}
                                   disabled={disabled}
                                   initialId={t.connectionId}
-                                  onRecheck={refresh}
+                                  initialRevision={
+                                    t.connectionScope === scope?.identity ? t.connectionRevision : undefined
+                                  }
+                                  onRecheck={() => refreshIfCurrent(() => !scope || scope.isCurrent())}
                                   onResult={async (answer) => {
+                                    if (scope && !scope.isCurrent()) return
                                     setTurns((rows) =>
                                       rows.map((row) => {
                                         if (row.key !== t.key || !row.result) return row
@@ -1258,7 +1755,7 @@ export default function AgentHome(props: Props) {
                                       }),
                                     )
                                     notify(tr('已交回助理任务，等待你复核。'))
-                                    await refresh()
+                                    await refreshIfCurrent(() => !scope || scope.isCurrent())
                                   }}
                                 />
                               )}

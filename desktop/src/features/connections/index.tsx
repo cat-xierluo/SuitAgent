@@ -1,6 +1,7 @@
 import { Plus as AddItem, X } from '../../icons'
 import { t } from '../../i18n'
-import { useEffect, useRef, useState } from 'react'
+import { makeId } from '../../model'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
@@ -8,6 +9,8 @@ import { ModelPicker } from './ModelPicker'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
 import { createScanGate, runtimeStatus } from './runtimeStatus'
+import { useWorkspaceScope, type TrialStage } from './WorkspaceScope'
+import { notIssued } from './scopedInvoke'
 import './connections.css'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
@@ -34,6 +37,7 @@ type Form = {
   detected?: Detected
 }
 type ClassifiedFailure = { testFailure: { stage: 'identity' | 'execution'; message: string } }
+type TrialMatch = { scan: number; profileId: string; revision: number }
 
 // Kernel timestamps are UTC RFC3339; legacy responses can have whole-second precision.
 function validTrialReceipt(value: Profile, prior: Profile, started: number) {
@@ -112,48 +116,120 @@ const loopback = (value: string) => {
   }
 }
 
-export default function ConnectionsPage({ active, onDirty, execute, demo, onChange, onChoose }: Props) {
+export default function ConnectionsPage({
+  active,
+  onDirty,
+  execute: originalExecute,
+  demo,
+  onChange,
+  onChoose,
+}: Props) {
+  const shared = useWorkspaceScope()
+  const execute = shared?.execute ?? originalExecute
+  const scopeKey = shared?.key ?? 'standalone'
+  const scopeIdentity = shared?.identity ?? execute
+  const formOrigin = useRef<{ key: string; identity: object } | undefined>(undefined)
+  const questionOrigin = useRef<object | undefined>(undefined)
   const formTrigger = useRef<HTMLElement | null>(null)
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
-  const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
+  const confirmStep = (action: string, detail: string, yes: () => void) => {
+    questionOrigin.current = scopeIdentity
+    ask({ action, detail, yes })
+  }
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
   const data = dataState?.source === execute ? dataState.value : null
   const dataRef = useRef<Connections | null>(null)
-  const [detected, setDetected] = useState<Detected[]>([])
+  const [detectedState, setDetected] = useState<Detected[]>([])
   const [runtime, setRuntime] = useState<RuntimeIdentity[]>([])
   const [invalidated, setInvalidated] = useState<Set<string>>(new Set())
   const [form, setForm] = useState<Form | null>(null)
+  const formInWorkspace = !!form && formOrigin.current?.key === scopeKey
+  const formCurrent = formInWorkspace && formOrigin.current?.identity === scopeIdentity
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
   const [inspection, setInspection] = useState<Inspection | null>(null)
   const [inspectError, setInspectError] = useState(false)
-  const [error, setErrorState] = useState('')
+  const [errorState, setErrorState] = useState('')
+  const errorWorkspace = useRef(scopeKey)
+  const error = errorWorkspace.current === scopeKey ? errorState : ''
   const errorSource = useRef<{ kind: 'other' | 'load' | 'trial'; profileId?: string }>({ kind: 'other' })
   const setError = (message: string, kind: 'other' | 'load' | 'trial' = 'other', profileId?: string) => {
+    if (shared && !shared.isCurrent()) return
+    errorWorkspace.current = scopeKey
     errorSource.current = { kind, profileId }
     setErrorState(message)
   }
   const executeRef = useRef(execute)
   executeRef.current = execute
-  const [notice, showNotice] = useState<{ message: string; trial?: { execute: Execute; scan?: number } }>()
-  const setNotice = (message: string) => showNotice(message ? { message } : undefined)
-  const showHistoricalTrial = () => showNotice({ message: '', trial: { execute } })
-  const [busy, setBusy] = useState(false)
+  const [noticeState, setNoticeState] = useState<{ message: string; trial?: { execute: Execute; match?: TrialMatch } }>()
+  const noticeWorkspace = useRef(scopeKey)
+  const notice = noticeWorkspace.current === scopeKey ? noticeState : undefined
+  const setNotice = (message: string, trial?: { execute: Execute; match?: TrialMatch }) => {
+    if (shared && !shared.isCurrent()) return
+    noticeWorkspace.current = scopeKey
+    setNoticeState(message || trial ? { message, trial } : undefined)
+  }
+  const [busyByWorkspace, setBusyByWorkspace] = useState<
+    Record<string, { identity: object; owner: object } | undefined>
+  >({})
+  const busy = busyByWorkspace[scopeKey]?.identity === scopeIdentity
+  const busyOwners = useRef(new Map<string, { identity: object; owner: object }>())
+  const beginBusy = () => {
+    if (busyOwners.current.get(scopeKey)?.identity === scopeIdentity) return undefined
+    const owner = {}
+    const entry = { identity: scopeIdentity, owner }
+    busyOwners.current.set(scopeKey, entry)
+    setBusyByWorkspace((all) => ({ ...all, [scopeKey]: entry }))
+    return owner
+  }
+  const endBusy = (owner: object) => {
+    if (busyOwners.current.get(scopeKey)?.owner !== owner) return
+    busyOwners.current.delete(scopeKey)
+    setBusyByWorkspace((all) => ({ ...all, [scopeKey]: undefined }))
+  }
   const [discovering, setDiscovering] = useState(true)
   const [discoveryFailed, setDiscoveryFailed] = useState(false)
+  const scanSource = useRef<Execute | undefined>(undefined)
+  const detected = scanSource.current === execute ? detectedState : []
   const discoveryGate = useRef(createScanGate())
   const [draftModels, setDraftModels] = useState<Record<string, string>>({})
+  const modelOrigin = useRef<{ key: string; identity: object } | undefined>(undefined)
+  const modelRevisions = useRef<Record<string, number>>({})
+  const visibleModels = !modelOrigin.current || modelOrigin.current.key === scopeKey ? draftModels : {}
+  const modelCurrent = !modelOrigin.current || modelOrigin.current.identity === scopeIdentity
   const hasModelDraft = Object.entries(draftModels).some(
-    ([id, value]) => value !== data?.profiles.find((p) => p.id === id)?.model,
+    ([id, value]) =>
+      modelOrigin.current?.key !== scopeKey || value !== data?.profiles.find((p) => p.id === id)?.model,
   )
+  const updateModelDraft = (profile: Profile, model: string) => {
+    if (modelOrigin.current && modelOrigin.current.identity !== scopeIdentity) return
+    if (
+      modelRevisions.current[profile.id] !== undefined &&
+      modelRevisions.current[profile.id] !== profile.revision
+    )
+      return
+    modelOrigin.current = { key: scopeKey, identity: scopeIdentity }
+    modelRevisions.current[profile.id] = profile.revision
+    setDraftModels((d) => ({ ...d, [profile.id]: model }))
+  }
   const profileUnsaved = dirty || hasModelDraft
   const unsaved = profileUnsaved || routeDirty
-  useEffect(() => onDirty(unsaved || busy), [onDirty, unsaved, busy])
+  useEffect(() => onDirty(unsaved || busy || !!form), [onDirty, unsaved, busy, form])
   const inspectVersion = useRef(0)
   const loadVersion = useRef(0)
   const appliedLoadVersion = useRef(0)
   const trialVersion = useRef(0)
+  const catalogViewVersion = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      catalogViewVersion.current++
+    },
+    [active, execute],
+  )
+  useEffect(() => {
+    setInvalidated(new Set())
+  }, [execute])
   const load = async (relatedProfile?: string) => {
     const version = ++loadVersion.current
     try {
@@ -179,6 +255,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     }
   }
   const discover = async (manual = false) => {
+    scanSource.current = execute
+    shared?.publish([], true, false, invalidated)
     if (manual) setNotice('')
     const version = discoveryGate.current.begin()
     const current = () => discoveryGate.current.current(version) && executeRef.current === execute
@@ -223,6 +301,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             )
             .map((item) => item.profileId),
         )
+        shared?.unlock(matched, states)
         setInvalidated((old) => new Set([...old].filter((id) => !matched.has(id))))
         const source = errorSource.current
         if (
@@ -242,6 +321,11 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       if (current()) setDiscovering(false)
     }
   }
+
+  useEffect(() => {
+    if (shared && scanSource.current === execute && dataState?.source === execute)
+      shared.publish(runtime, discovering, discoveryFailed, invalidated)
+  }, [execute, runtime, discovering, discoveryFailed, invalidated, dataState])
 
   useEffect(() => {
     if (!active) return
@@ -268,7 +352,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     const version = ++inspectVersion.current
     setInspection(null)
     setInspectError(false)
-    if (!form || form.kind !== 'api' || !validAddress(form.baseUrl)) return
+    if (!formCurrent || !form || form.kind !== 'api' || !validAddress(form.baseUrl)) return
     const timer = window.setTimeout(() => {
       void execute<Inspection>('connection.inspect', {
         baseUrl: form.baseUrl.trim(),
@@ -283,8 +367,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
         })
     }, 450)
     return () => window.clearTimeout(timer)
-  }, [execute, form?.kind, form?.baseUrl, form?.protocol, form?.preset])
+  }, [execute, formCurrent, form?.kind, form?.baseUrl, form?.protocol, form?.preset])
   const change = (patch: Partial<Form>) => {
+    if (!formCurrent) return
     setForm((f) => (f ? { ...f, ...patch } : f))
     setDirty(true)
     setError('')
@@ -292,12 +377,17 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   const clearDrafts = () => {
     setDirty(false)
     setForm(null)
+    formOrigin.current = undefined
     setDraftModels({})
+    modelOrigin.current = undefined
+    modelRevisions.current = {}
     setError('')
   }
   const leave = (then: () => void) => {
     if (busy) return
+    if ((form && !formInWorkspace) || (modelOrigin.current && modelOrigin.current.key !== scopeKey)) return
     const done = () => {
+      if (shared && !shared.isCurrent()) return
       clearDrafts()
       then()
     }
@@ -305,38 +395,45 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     else confirmStep(t('放弃修改'), t('接入设置还有未保存的修改，放弃后无法恢复。'), done)
   }
   const open = (next: Form) => {
+    if (form && !formInWorkspace) return
     formTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     leave(() => {
+      formOrigin.current = { key: scopeKey, identity: scopeIdentity }
       setForm(next)
       setNotice('')
     })
   }
   const close = () => leave(() => {})
-  const refresh = async (message: string) => {
+  const refresh = async (message: string, current = () => true) => {
+    if (!current()) return
     onChange()
+    if (!current()) return
     await load()
-    setNotice(message)
+    if (current()) setNotice(message)
   }
-  const perform = async (fn: () => Promise<void>) => {
-    if (busy) return
-    setBusy(true)
+  const perform = async (fn: () => Promise<void>, current = () => true) => {
+    if (busy || !current()) return
+    const busyOwner = beginBusy()
+    if (!busyOwner) return
     setError('')
     setNotice('')
     try {
       await fn()
     } catch (e) {
+      // A stale operation must not start a recovery read in the current view.
+      if (!current()) return
       const message = errorText(e)
       setError(form?.key ? message.split(form.key).join('••••') : message)
       if (!form) {
         onChange()
-        await load()
+        if (current()) await load()
       }
     } finally {
-      setBusy(false)
+      endBusy(busyOwner)
     }
   }
   const save = () => {
-    if (!form || busy) return
+    if (!form || !formCurrent || busy) return
     discoveryGate.current.begin()
     setDiscovering(true)
     setRuntime([])
@@ -390,7 +487,13 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       }
     })
   }
-  const models = (p: Profile) =>
+  const models = (p: Profile) => {
+    const version = catalogViewVersion.current
+    const current = () =>
+      active &&
+      catalogViewVersion.current === version &&
+      executeRef.current === execute &&
+      (!shared || shared.isCurrent())
     confirmStep(
       t('确认读取'),
       t('将向 {address} 请求模型目录。', { address: p.baseUrl }) +
@@ -399,11 +502,14 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       () => {
         void perform(async () => {
           await execute<Profile>('connection.models', { id: p.id, revision: p.revision, confirm: true })
-          await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'))
-        })
+          await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'), current)
+        }, current)
       },
     )
+  }
   const select = (p: Profile, model: string) => {
+    if (!modelCurrent || (modelOrigin.current && modelOrigin.current.key !== scopeKey)) return
+    if (modelRevisions.current[p.id] !== undefined && modelRevisions.current[p.id] !== p.revision) return
     if (!model.trim()) {
       setError(t('请填写模型名称。'))
       return
@@ -413,11 +519,20 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       setDraftModels((d) => {
         const n = { ...d }
         delete n[p.id]
+        delete modelRevisions.current[p.id]
         return n
       })
       await refresh(t('模型选择已保存。'))
     })
   }
+  const trialMessage = (stage: TrialStage | undefined) =>
+    t(
+      stage === 'pending'
+        ? '正在等待试答结果…'
+        : stage === 'not-issued'
+          ? '来源核对未通过，本次试答未发出。'
+          : '本次试答结果无法确认，请核对试答历史与服务记录，不会自动重试。',
+    )
   const test = (p: Profile) =>
     confirmStep(
       t('确认试答'),
@@ -432,30 +547,48 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       () => {
         if (busy) return
         const isHarness = p.kind === 'harness'
-        const trial = ++trialVersion.current
+        const busyOwner = beginBusy()
+        if (!busyOwner) return
+        const attemptId = makeId()
         const started = Date.now()
-        const currentTrial = () => trial === trialVersion.current && executeRef.current === execute
         const uncertain = () => new Error(t('试答结果无法确认，请主动刷新检测并核对试答历史。'))
+        if (shared && !shared.beginTrial(p.id, p.revision, attemptId)) {
+          endBusy(busyOwner)
+          return
+        }
+        const trial = ++trialVersion.current
+        const currentTrial = () => trial === trialVersion.current && executeRef.current === execute
+        const needsCurrentTrial = isHarness || !!shared
         if (isHarness) {
+          shared?.publish([], true, false, invalidated)
           discoveryGate.current.begin()
           setDiscovering(true)
           setRuntime([])
         }
-        setBusy(true)
         setError('')
         setNotice('')
         void (async () => {
+          let unresolved: 'not-issued' | 'unknown' = 'unknown'
           let success: Profile | undefined
           try {
-            const result = await execute<Profile | ClassifiedFailure>('connection.test', {
+            const params = {
               id: p.id,
               revision: p.revision,
               confirm: true,
               ...(isHarness ? { classifyTestFailure: true } : {}),
-            })
+            }
+            const result = shared
+              ? await shared.executeTracked<Profile | ClassifiedFailure>(
+                  'connection.test',
+                  params,
+                  () => {},
+                  currentTrial,
+                )
+              : await execute<Profile | ClassifiedFailure>('connection.test', params)
+            if (shared && !currentTrial()) throw uncertain()
             if (!result || typeof result !== 'object' || Array.isArray(result)) throw uncertain()
             if ('testFailure' in result) {
-              if (isHarness && !currentTrial()) throw uncertain()
+              if (needsCurrentTrial && !currentTrial()) throw uncertain()
               const failure = result.testFailure
               if (
                 !isHarness ||
@@ -467,21 +600,33 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 !failure.message.trim()
               )
                 throw uncertain()
-              if (failure.stage === 'identity') setInvalidated((old) => new Set(old).add(p.id))
-              setError(failure.message, failure.stage === 'identity' ? 'trial' : 'other', p.id)
+              if (failure.stage === 'identity') {
+                shared?.finishTrial(p.id, attemptId)
+                shared?.invalidate(p.id)
+                setInvalidated((old) => new Set(old).add(p.id))
+              }
+              setError(
+                failure.stage === 'identity' || !shared
+                  ? failure.message
+                  : t('本次试答结果无法确认，请核对试答历史与服务记录，不会自动重试。'),
+                failure.stage === 'identity' ? 'trial' : 'other',
+                p.id,
+              )
             } else {
               if (
                 isHarness
                   ? !validTrialReceipt(result, p, started)
-                  : result.id !== p.id || typeof result.revision !== 'number'
+                  : result.id !== p.id ||
+                    typeof result.revision !== 'number' ||
+                    (!!shared && (result.kind !== p.kind || result.revision !== p.revision + 1))
               )
                 throw uncertain()
               success = result
             }
-            if (isHarness && !currentTrial()) throw uncertain()
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
-            if (isHarness && !currentTrial()) throw uncertain()
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             if (isHarness && success) {
               const observed = loaded?.profiles.find((item) => item.id === p.id)
               if (
@@ -499,14 +644,16 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             }
             let afterTrial: Awaited<ReturnType<typeof discover>>
             if (isHarness) {
+              if (success) setNotice('', { execute })
               if (loaded) afterTrial = await discover()
               else {
                 setDiscoveryFailed(true)
                 setDiscovering(false)
               }
             }
-            if (isHarness && !currentTrial()) throw uncertain()
+            if (needsCurrentTrial && !currentTrial()) throw uncertain()
             if (success) {
+              shared?.finishTrial(p.id, attemptId)
               const message = success.servedModel
                 ? t('试答成功，服务返回型号 {model}。', { model: success.servedModel })
                 : t('试答成功。')
@@ -522,27 +669,38 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                   matches[0].revision === success.revision &&
                   matches[0].state === 'matched'
                 ) {
-                  showNotice({ message, trial: { execute, scan: afterTrial.version } })
-                } else {
-                  showHistoricalTrial()
+                  setNotice(message, {
+                    execute,
+                    match: { scan: afterTrial.version, profileId: p.id, revision: success.revision },
+                  })
                 }
               }
             }
           } catch (e) {
-            if (executeRef.current !== execute) return
-            const late = isHarness && !currentTrial()
+            if (notIssued(e)) unresolved = 'not-issued'
+            if (executeRef.current !== execute || (shared && !currentTrial())) return
+            const message = errorText(e)
             // Unknown failure stages (including older backends) fail closed.
-            if (isHarness) setInvalidated((old) => new Set(old).add(p.id))
-            if (isHarness && success) showHistoricalTrial()
+            if (isHarness) {
+              shared?.invalidate(p.id)
+              setInvalidated((old) => new Set(old).add(p.id))
+            }
+            if (!notIssued(e) && isHarness && success) setNotice('', { execute })
             else
               setError(
-                late ? uncertain().message : errorText(e),
+                notIssued(e)
+                  ? t('来源核对未通过，本次试答未发出。')
+                  : isHarness && trial !== trialVersion.current
+                    ? t('试答结果无法确认，请主动刷新检测并核对试答历史。')
+                    : message,
                 isHarness ? 'trial' : 'other',
                 isHarness ? p.id : undefined,
               )
-            if (late) return
+            if (isHarness && trial !== trialVersion.current) return
             onChange()
             const loaded = await load(isHarness ? p.id : undefined)
+            if (!currentTrial() || (shared && (!shared.isCurrent() || shared.trialToken(p.id) !== attemptId)))
+              return
             if (isHarness) {
               if (loaded) await discover()
               else {
@@ -551,7 +709,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               }
             }
           } finally {
-            setBusy(false)
+            shared?.settleTrial(p.id, attemptId, unresolved)
+            endBusy(busyOwner)
           }
         })()
       },
@@ -584,10 +743,16 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     change({ preset, name, baseUrl, protocol, keyMode, key: '', model: '' })
   }
   const localStatus = (p: Profile) =>
-    invalidated.has(p.id) ? 'recheckRequired' : runtimeStatus(p, discovering, discoveryFailed, runtime)
+    invalidated.has(p.id)
+      ? 'recheckRequired'
+      : shared
+        ? shared.status(p)
+        : runtimeStatus(p, discovering, discoveryFailed, runtime)
   const trialNotice = notice?.trial
-  const historicalNotice =
-    trialNotice && (trialNotice.scan === undefined || !discoveryGate.current.current(trialNotice.scan))
+  const match = trialNotice?.match
+  const matchedProfile = match && data?.profiles.find((p) => p.id === match.profileId && p.revision === match.revision)
+  const historicalNotice = trialNotice &&
+    (!match || !discoveryGate.current.current(match.scan) || !matchedProfile || localStatus(matchedProfile) !== 'matched')
   return (
     <div className="cn-root">
       <div className="cn-page">
@@ -641,7 +806,36 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
           {hasModelDraft && (
             <div className="cn-unsaved">
               {t('模型名称尚未保存。')}
-              <button disabled={busy} onClick={() => setDraftModels({})}>
+              {modelOrigin.current?.key === scopeKey && !modelCurrent && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const loaded = await load()
+                    if (!loaded || (shared && !shared.isCurrent())) return
+                    if (
+                      Object.keys(draftModels).some(
+                        (id) =>
+                          loaded.profiles.find((p) => p.id === id)?.revision !== modelRevisions.current[id],
+                      )
+                    ) {
+                      setError(t('服务已更改或移除，请重新选择。'))
+                      return
+                    }
+                    modelOrigin.current = { key: scopeKey, identity: scopeIdentity }
+                    setDraftModels({ ...draftModels })
+                  }}
+                >
+                  {t('恢复表单并重新核对')}
+                </button>
+              )}
+              <button
+                disabled={busy || modelOrigin.current?.key !== scopeKey}
+                onClick={() => {
+                  modelOrigin.current = undefined
+                  modelRevisions.current = {}
+                  setDraftModels({})
+                }}
+              >
                 {t('撤销更改')}
               </button>
             </div>
@@ -697,6 +891,20 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                     )}
                   </div>
                 )}
+                {shared?.trialPending(p.id) !== undefined && (
+                  <div className="cn-warning" role="status">
+                    {trialMessage(shared.trialStage(p.id))} {p.id} · {shared.trialPending(p.id)}{' '}
+                    <button
+                      type="button"
+                      disabled={shared.trialStage(p.id) === 'pending'}
+                      onClick={((token) => () => {
+                        if (token) shared.acknowledgeTrial(p.id, token)
+                      })(shared.trialToken(p.id))}
+                    >
+                      {t('我已核对试答记录')}
+                    </button>
+                  </div>
+                )}
                 {p.servedModel && (
                   <div className="cn-meta">{t('服务返回型号 {model}', { model: p.servedModel })}</div>
                 )}
@@ -707,12 +915,17 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                   <div className="cn-model">
                     <label htmlFor={`model-${p.id}`}>{t('模型')}</label>
                     <input
-                      disabled={busy}
+                      disabled={
+                        busy ||
+                        !modelCurrent ||
+                        (modelRevisions.current[p.id] !== undefined &&
+                          modelRevisions.current[p.id] !== p.revision)
+                      }
                       id={`model-${p.id}`}
                       list={`models-${p.id}`}
-                      value={draftModels[p.id] ?? p.model}
+                      value={visibleModels[p.id] ?? p.model}
                       placeholder={t('输入或选择模型名称')}
-                      onChange={(e) => setDraftModels((d) => ({ ...d, [p.id]: e.target.value }))}
+                      onChange={(e) => updateModelDraft(p, e.target.value)}
                     />
                     <datalist id={`models-${p.id}`}>
                       {p.models.map((m) => (
@@ -720,8 +933,14 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                       ))}
                     </datalist>
                     <button
-                      disabled={busy || (draftModels[p.id] ?? p.model).trim() === p.model}
-                      onClick={() => select(p, draftModels[p.id] ?? p.model)}
+                      disabled={
+                        busy ||
+                        !modelCurrent ||
+                        (modelRevisions.current[p.id] !== undefined &&
+                          modelRevisions.current[p.id] !== p.revision) ||
+                        (visibleModels[p.id] ?? p.model).trim() === p.model
+                      }
+                      onClick={() => select(p, visibleModels[p.id] ?? p.model)}
                     >
                       {t('保存模型')}
                     </button>
@@ -732,9 +951,14 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                     <summary>{t('浏览模型目录')}</summary>
                     <ModelPicker
                       profile={p}
-                      value={draftModels[p.id] ?? p.model}
-                      disabled={busy}
-                      onChange={(model) => setDraftModels((d) => ({ ...d, [p.id]: model }))}
+                      value={visibleModels[p.id] ?? p.model}
+                      disabled={
+                        busy ||
+                        !modelCurrent ||
+                        (modelRevisions.current[p.id] !== undefined &&
+                          modelRevisions.current[p.id] !== p.revision)
+                      }
+                      onChange={(model) => updateModelDraft(p, model)}
                     />
                   </details>
                 )}
@@ -746,10 +970,17 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                     busy ||
                     (p.kind === 'harness' && localStatus(p) !== 'matched') ||
                     !ready(p) ||
-                    (draftModels[p.id] ?? p.model) !== p.model
+                    (visibleModels[p.id] ?? p.model) !== p.model
                   }
                   onClick={() => {
-                    leave(() => onChoose(p))
+                    leave(() => {
+                      if (
+                        dataRef.current?.profiles.some(
+                          (current) => current.id === p.id && current.revision === p.revision,
+                        )
+                      )
+                        onChoose(p)
+                    })
                   }}
                 >
                   {t('本次在首页使用')}
@@ -765,11 +996,21 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 <button
                   disabled={
                     busy ||
+                    shared?.trialStage(p.id) === 'pending' ||
                     (p.kind === 'harness' && localStatus(p) !== 'matched') ||
                     !ready(p) ||
-                    (draftModels[p.id] ?? p.model) !== p.model
+                    (visibleModels[p.id] ?? p.model) !== p.model
                   }
-                  onClick={() => test(p)}
+                  onClick={() => {
+                    const token = shared?.trialToken(p.id)
+                    const stage = shared?.trialStage(p.id)
+                    if (stage === 'pending') return
+                    if (token && shared) {
+                      confirmStep(t('我已核对试答记录'), trialMessage(stage), () =>
+                        shared.acknowledgeTrial(p.id, token),
+                      )
+                    } else test(p)
+                  }}
                 >
                   {t('试答')}
                 </button>
@@ -841,7 +1082,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
           blocked={profileUnsaved || busy || !!form}
           onDirty={setRouteDirty}
         />
-        {form && (
+        {form && formInWorkspace && (
           <Sheet
             className="cn-dialog"
             label={form.id ? t('编辑接入') : form.kind === 'api' ? t('添加模型服务') : t('启用本机助理')}
@@ -987,17 +1228,37 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
             <div className="cn-dialog-foot">
               <span>{t('保存不会发送测试请求')}</span>
               <div>
+                {!formCurrent && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const loaded = await load()
+                      if (!loaded || (shared && !shared.isCurrent())) return
+                      if (
+                        form.id &&
+                        loaded.profiles.find((p) => p.id === form.id)?.revision !== form.revision
+                      ) {
+                        setError(t('服务已更改或移除，请重新选择。'))
+                        return
+                      }
+                      formOrigin.current = { key: scopeKey, identity: scopeIdentity }
+                      setForm({ ...form })
+                    }}
+                  >
+                    {t('恢复表单并重新核对')}
+                  </button>
+                )}
                 <button onClick={close} disabled={busy}>
                   {t('取消')}
                 </button>
-                <button className="cn-primary" onClick={save} disabled={busy}>
+                <button className="cn-primary" onClick={save} disabled={busy || !formCurrent}>
                   {busy ? t('保存中…') : form.kind === 'harness' && !form.id ? t('确认启用') : t('保存')}
                 </button>
               </div>
             </div>
           </Sheet>
         )}
-        {question && (
+        {question && questionOrigin.current === scopeIdentity && (
           <Sheet className="cn-notice" label={question.action} onCancel={() => ask(undefined)} busy={false}>
             <header>
               <h2>{question.action}</h2>
@@ -1009,6 +1270,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
               <button
                 className="cn-action"
                 onClick={() => {
+                  if (questionOrigin.current !== scopeIdentity || (shared && !shared.isCurrent())) return
+                  questionOrigin.current = undefined
                   ask(undefined)
                   question.yes()
                 }}

@@ -2,11 +2,13 @@ import { t } from '../../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ArrowUpRight, FileCheck2, LockKeyhole, Settings2 } from '../../icons'
 import type { Execute, Matter } from '../../types'
-import { errorText } from '../../model'
+import { errorText, makeId } from '../../model'
 import type { Task } from '../agents'
 import { selectable, usable, type ConnectionOptions, type Routes } from './types'
 import { ModelPicker } from './ModelPicker'
 import { restoreFocus } from './restoreFocus'
+import { useWorkspaceScope } from './WorkspaceScope'
+import { notIssued } from './scopedInvoke'
 import './send.css'
 
 type Props = ConnectionOptions & {
@@ -14,6 +16,7 @@ type Props = ConnectionOptions & {
   task: Task
   matter?: Matter
   initialId?: string
+  initialRevision?: number
   onResult: (task: Task) => Promise<void>
   onRecheck: () => Promise<void>
   disabled: boolean
@@ -85,10 +88,11 @@ export function Sheet({
 }
 
 export function RunConnection({
-  execute,
+  execute: originalExecute,
   task,
   matter,
   initialId,
+  initialRevision,
   profiles,
   disabled,
   onConnections,
@@ -97,21 +101,39 @@ export function RunConnection({
   reloadProfiles,
   requestState,
 }: Props) {
+  const scope = useWorkspaceScope()
+  const execute = scope?.execute ?? originalExecute
   const [choice, choose] = useState(initialId || '')
+  const taskScope = useRef(scope?.identity)
+  const wrongScope = taskScope.current !== scope?.identity
   const [model, setModel] = useState('')
-  const [selectedRevision, setSelectedRevision] = useState<number>()
+  const [selectedRevision, setSelectedRevision] = useState<number | undefined>(initialRevision)
   const [routes, setRoutes] = useState<Routes>()
   const [routeError, setRouteError] = useState(false)
   const [recommended, setRecommended] = useState(false)
   const touched = useRef(!!initialId)
-  const [pair, present] = useState<{ bound: Bound; preview: Preview }>()
+  const [pair, present] = useState<{ bound: Bound; preview: Preview; scope?: object; selection: string }>()
   const [issue, fail] = useState('')
   const [pending, setPending] = useState<'preview' | 'send' | ''>('')
   const action = useRef(false)
+  const actionOwner = useRef<object | undefined>(undefined)
   const mounted = useRef(false)
   const ticket = useRef('')
   const label = useId()
-  const profile = profiles.find((p) => p.id === choice)
+  const lastScope = useRef(scope?.identity)
+  useEffect(() => {
+    if (lastScope.current !== scope?.identity) {
+      lastScope.current = scope?.identity
+      ticket.current = ''
+      actionOwner.current = undefined
+      action.current = false
+      setPending('')
+      present(undefined)
+    }
+  }, [scope?.identity])
+  const profile = wrongScope ? undefined : profiles.find((p) => p.id === choice)
+  const chosenLabel = useRef<{ id: string; name: string } | undefined>(undefined)
+  if (profile) chosenLabel.current = { id: profile.id, name: profile.name }
   const route = routes?.routes.find((item) => item.roleId === task.roleId)
   const matchesRecommendation = (data: Routes | undefined) => {
     const item = data?.routes.find((r) => r.roleId === task.roleId)
@@ -125,26 +147,32 @@ export function RunConnection({
     )
   }
   const routeValid = matchesRecommendation(routes)
+  const pendingReceipt = scope?.sendPending(task.taskId)
   const [changed, setChanged] = useState(false)
   const invalidateRecommendation = () => {
     // Keep manual choices. An automatic selection may never silently jump to a different destination.
     setRecommended(false)
     setChanged(true)
-    choose('')
     setSelectedRevision(undefined)
-    setModel('')
   }
-  const canSend =
+  const validDestination =
+    !wrongScope &&
     usable(profile, model || profile?.model) &&
+    (!scope || profile?.kind !== 'harness' || scope.status(profile) === 'matched') &&
     selectedRevision === profile?.revision &&
     (!recommended || routeValid) &&
     (profile?.kind !== 'api' || !model || [profile.model, ...profile.models].includes(model))
-  const unavailable = disabled || !!pending
+  const canSend = validDestination && !pendingReceipt
+  const unavailable = disabled || !!pending || wrongScope
+  const selectionKey = JSON.stringify([task.id, task.taskId, task.revision, choice, selectedRevision, model])
+  const latestSelection = useRef({ key: selectionKey, ready: validDestination && !disabled })
+  latestSelection.current = { key: selectionKey, ready: validDestination && !disabled }
+  const sameSelection = () => latestSelection.current.key === selectionKey
   const preview = pair?.preview
   useEffect(() => {
-    if (initialId && choice === initialId && selectedRevision === undefined && profile)
+    if (!scope && initialId && choice === initialId && selectedRevision === undefined && profile)
       setSelectedRevision(profile.revision)
-  }, [initialId, choice, selectedRevision, profile])
+  }, [scope, initialId, choice, selectedRevision, profile])
   useEffect(() => {
     let live = true
     setRoutes(undefined)
@@ -172,6 +200,7 @@ export function RunConnection({
     if (
       suggestion.state !== 'ready' ||
       !p ||
+      (scope && p.kind === 'harness' && scope.status(p) !== 'matched') ||
       p.revision !== suggestion.profileRevision ||
       !usable(p, suggestion.model) ||
       (p.kind === 'api' && ![p.model, ...p.models].includes(suggestion.model))
@@ -205,7 +234,18 @@ export function RunConnection({
     present(undefined)
   }
   const read = async () => {
-    if (!profile || !canSend || unavailable || action.current || !matter) return
+    if (
+      !profile ||
+      !canSend ||
+      unavailable ||
+      action.current ||
+      !matter ||
+      !mounted.current ||
+      !sameSelection() ||
+      !latestSelection.current.ready ||
+      (scope && !scope.isCurrent())
+    )
+      return
     const bound = {
       id: task.id,
       taskId: task.taskId,
@@ -215,70 +255,144 @@ export function RunConnection({
       ...(profile.kind === 'api' && model ? { modelOverride: model } : {}),
     }
     action.current = true
+    const owner = {}
+    actionOwner.current = owner
+    const currentAction = () => actionOwner.current === owner && (!scope || scope.isCurrent())
     setPending('preview')
     fail('')
     try {
       if (recommended) {
         const latest = await execute<Routes>('connection.routes', {})
-        if (!mounted.current) return
+        if (!mounted.current || !currentAction()) return
         setRoutes(latest)
         if (!matchesRecommendation(latest)) {
           invalidateRecommendation()
           return
         }
       }
-      const data = await execute<Preview>('connection.preview', bound)
-      if (!mounted.current) {
+      if (scope && profile.kind === 'harness' && scope.status(profile) !== 'matched') return
+      const data = scope
+        ? await scope.executeTracked<Preview>(
+            'connection.preview',
+            bound,
+            () => {},
+            () => mounted.current && currentAction() && sameSelection() && latestSelection.current.ready,
+          )
+        : await execute<Preview>('connection.preview', bound)
+      if (!mounted.current || !currentAction() || !sameSelection()) {
         dismiss(data.approvalId)
         return
       }
       ticket.current = data.approvalId
-      present({ bound, preview: data })
+      present({ bound, preview: data, scope: scope?.identity, selection: selectionKey })
     } catch (e) {
+      if (!currentAction()) return
       fail(errorText(e))
       await Promise.allSettled([onRecheck(), reloadProfiles()])
     } finally {
-      action.current = false
-      setPending('')
+      if (currentAction() && mounted.current) {
+        actionOwner.current = undefined
+        action.current = false
+        setPending('')
+      }
     }
   }
   const send = async () => {
-    if (!pair || unavailable || action.current || ticket.current !== pair.preview.approvalId) return
+    if (
+      !pair ||
+      !mounted.current ||
+      (scope && !scope.isCurrent()) ||
+      pair.selection !== selectionKey ||
+      !sameSelection() ||
+      !latestSelection.current.ready ||
+      pair.scope !== scope?.identity ||
+      unavailable ||
+      action.current ||
+      ticket.current !== pair.preview.approvalId ||
+      !canSend ||
+      (scope && profile?.kind === 'harness' && scope.status(profile) !== 'matched')
+    )
+      return
     const { bound, preview } = pair
+    const attemptId = makeId()
+    if (
+      scope &&
+      !scope.beginSend({
+        matterId: task.id,
+        taskId: task.taskId,
+        requestId: task.requestId,
+        approvalId: preview.approvalId,
+        attemptId,
+      })
+    )
+      return
     ticket.current = ''
     action.current = true
+    const owner = {}
+    actionOwner.current = owner
+    const currentAction = () => actionOwner.current === owner && (!scope || scope.isCurrent())
     setPending('send')
     requestState(true)
     try {
-      const result = await execute<Task>('connection.generate', {
+      const params = {
         ...bound,
         approvalId: preview.approvalId,
         sourceStamp: preview.sourceStamp,
         acknowledgeUncertain: preview.uncertain,
         confirm: true,
-      })
+      }
+      const result = scope
+        ? await scope.executeTracked<Task>(
+            'connection.generate',
+            params,
+            () => {},
+            () => mounted.current && currentAction() && sameSelection() && latestSelection.current.ready,
+          )
+        : await execute<Task>('connection.generate', params)
+      if (!currentAction() || !sameSelection() || !mounted.current) {
+        scope?.settleSend(task.taskId, attemptId, preview.approvalId, 'unknown')
+        return
+      }
+      scope?.finishSend(task.taskId, attemptId, preview.approvalId)
       present(undefined)
       try {
         await onResult(result)
       } catch {
-        fail(t('已收到答复，请刷新助理任务。不要再次发送。'))
+        if (currentAction()) fail(t('已收到答复，请刷新助理任务。不要再次发送。'))
       }
-    } catch (e) {
-      dismiss(preview.approvalId)
+    } catch (error) {
+      scope?.settleSend(
+        task.taskId,
+        attemptId,
+        preview.approvalId,
+        notIssued(error) ? 'not-issued' : 'unknown',
+      )
+      if (!scope) dismiss(preview.approvalId)
+      if (!currentAction()) return
+      if (profile?.kind === 'harness') scope?.invalidate(profile.id)
       present(undefined)
-      fail(errorText(e) + t(' 请先核对任务与服务记录，系统不会自动重发。'))
+      fail(
+        t(
+          notIssued(error)
+            ? '来源核对未通过，本次发送未发出。'
+            : '上次发送结果待核，请核对原任务与服务记录，系统不会自动重发。',
+        ),
+      )
       await Promise.allSettled([onRecheck(), reloadProfiles()])
     } finally {
       requestState(false)
-      action.current = false
-      setPending('')
+      if (currentAction() && mounted.current) {
+        actionOwner.current = undefined
+        action.current = false
+        setPending('')
+      }
     }
   }
   return (
     <div className="cn-run">
       <div className="cn-run-line">
         <LockKeyhole size={14} aria-hidden="true" />
-        {profiles.length ? (
+        {profiles.length || choice ? (
           <>
             <select
               aria-label={t('接入方式')}
@@ -297,15 +411,24 @@ export function RunConnection({
               <option value="">{t('选择模型服务或本机助理')}</option>
               {choice && !profile && (
                 <option value={choice} disabled>
-                  {t('接入已移除')}
+                  {chosenLabel.current?.id === choice ? chosenLabel.current.name : t('接入已移除')}
                 </option>
               )}
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id} disabled={!selectable(p)}>
-                  {p.name} · {p.kind === 'api' ? p.protocol : p.model || t('默认模型')}
-                  {selectable(p) ? '' : t('（请检查设置）')}
-                </option>
-              ))}
+              {!wrongScope &&
+                profiles.map((p) => (
+                  <option
+                    key={p.id}
+                    value={p.id}
+                    disabled={
+                      !selectable(p) || (!!scope && p.kind === 'harness' && scope.status(p) !== 'matched')
+                    }
+                  >
+                    {p.name} · {p.kind === 'api' ? p.protocol : p.model || t('默认模型')}
+                    {selectable(p) && (!scope || p.kind !== 'harness' || scope.status(p) === 'matched')
+                      ? ''
+                      : t('（请检查设置）')}
+                  </option>
+                ))}
             </select>
             <button
               type="button"
@@ -382,7 +505,40 @@ export function RunConnection({
         />
       )}
       {choice && !canSend && <p>{t('服务可能已更改或不可用，请重新选择，或前往设置检查。')}</p>}
+      {scope && profile?.kind === 'harness' && scope.status(profile) !== 'matched' && (
+        <p role="status">
+          {t('程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。')}{' '}
+          <button type="button" className="cn-link" disabled={unavailable} onClick={onConnections}>
+            {t('设置模型与 Agent')}
+          </button>
+        </p>
+      )}
       {issue && <p role="alert">{issue}</p>}
+      {pendingReceipt && (
+        <p role="status">
+          {t(
+            pendingReceipt.stage === 'pending'
+              ? '等待答复…'
+              : pendingReceipt.stage === 'not-issued'
+                ? '来源核对未通过，本次发送未发出。'
+                : '上次发送结果待核，请核对原任务与服务记录，系统不会自动重发。',
+          )}{' '}
+          {pendingReceipt.requestId} · {pendingReceipt.taskId} · {pendingReceipt.approvalId}{' '}
+          <button type="button" className="cn-link" onClick={() => void onRecheck()}>
+            {t('刷新任务')}
+          </button>{' '}
+          <button
+            type="button"
+            className="cn-link"
+            disabled={pendingReceipt.stage === 'pending'}
+            onClick={() =>
+              scope?.acknowledgeSend(task.taskId, pendingReceipt.attemptId, pendingReceipt.approvalId)
+            }
+          >
+            {t('已核对记录，重新预览')}
+          </button>
+        </p>
+      )}
       {preview && (
         <Sheet label={t('确认发送内容')} busy={!!pending} onCancel={cancel}>
           <header>
@@ -447,7 +603,12 @@ export function RunConnection({
             <button type="button" disabled={!!pending} onClick={cancel}>
               {t('取消')}
             </button>
-            <button type="button" disabled={!!pending || disabled} className="cn-action" onClick={send}>
+            <button
+              type="button"
+              disabled={!!pending || disabled || !canSend || pair?.selection !== selectionKey}
+              className="cn-action"
+              onClick={send}
+            >
               {pending === 'send' ? t('等待答复…') : preview.uncertain ? t('确认再次发送') : t('确认发送')}
             </button>
           </footer>

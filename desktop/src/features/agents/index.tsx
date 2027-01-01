@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ArrowRight, Clipboard, FileText, FolderPlus, History, RefreshCw, Search, X } from '../../icons'
 import type { Features, FileRef, Matter } from '../../types'
 import { RunConnection } from '../connections/RunConnection'
+import { useWorkspaceScope } from '../connections/WorkspaceScope'
 import type { ConnectionOptions } from '../connections/types'
 import './agents.css'
 import { SourceVersion, TaskOutput } from './TaskOutput'
@@ -84,6 +85,13 @@ type Draft = {
   correction?: FileRef
   parentId?: string
 }
+type DeskCache = {
+  drafts: Record<string, Draft>
+  id: string
+  selected: string
+  feedback: string
+  requests: Record<string, string>
+}
 type Entry = { path: string; name: string; isDir: boolean }
 type Listing = { entries: Entry[]; total: number; offset: number; limit: number }
 type Event = { at: string; action: string; detail: string }
@@ -116,7 +124,7 @@ export default function AgentDesk({
   matters,
   active,
   target,
-  execute,
+  execute: originalExecute,
   refresh,
   notify,
   onOpen,
@@ -126,17 +134,31 @@ export default function AgentDesk({
   onManageRoles,
   signature,
 }: Props) {
-  const [roles, setRoles] = useState<Role[]>([])
-  const [tasks, setTasks] = useState<Task[]>([])
+  const workspaceScope = useWorkspaceScope()
+  const execute = workspaceScope?.execute ?? originalExecute
+  const workspaceKey = workspaceScope?.key ?? 'standalone'
+  const cached = workspaceScope?.getDesk() as DeskCache | undefined
+  const [shownWorkspace, setShownWorkspace] = useState(workspaceKey)
+  const [rolesByWorkspace, setRolesByWorkspace] = useState<Record<string, Role[]>>({})
+  const roles = rolesByWorkspace[workspaceKey] ?? []
+  const setRoles = (value: Role[]) => setRolesByWorkspace((all) => ({ ...all, [workspaceKey]: value }))
+  const [tasksByWorkspace, setTasksByWorkspace] = useState<Record<string, Task[]>>({})
+  const tasks = tasksByWorkspace[workspaceKey] ?? []
+  const setTasks = (value: Task[]) => setTasksByWorkspace((all) => ({ ...all, [workspaceKey]: value }))
   const [query, setQuery] = useState('')
-  const [id, setId] = useState('')
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [id, setId] = useState(cached?.id ?? '')
+  const [draftsByWorkspace, setDraftsByWorkspace] = useState<Record<string, Record<string, Draft>>>(() =>
+    cached ? { [workspaceKey]: cached.drafts } : {},
+  )
+  const drafts = draftsByWorkspace[workspaceKey] ?? {}
+  const setDrafts = (update: (old: Record<string, Draft>) => Record<string, Draft>) =>
+    setDraftsByWorkspace((all) => ({ ...all, [workspaceKey]: update(all[workspaceKey] ?? {}) }))
   const [scope, setScope] = useState<'all' | 'case'>('all')
   const [filter, setFilter] = useState<'open' | 'review' | 'history'>('open')
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(cached?.selected ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState(cached?.feedback ?? '')
   const [wordName, nameWord] = useState<string | null>(null)
   const [created, setCreated] = useState<Record<string, string>>({})
   const [confirm, setConfirm] = useState<'accept' | 'cancel' | null>(null)
@@ -174,9 +196,32 @@ export default function AgentDesk({
   const [offset, setOffset] = useState(0)
   const [listing, setListing] = useState<Listing | null>(null)
   const feedbackRef = useRef<HTMLTextAreaElement>(null)
-  const intent = useRef<Record<string, string>>({})
+  const intents = useRef(new Map<string, Record<string, string>>())
+  if (!intents.current.has(workspaceKey)) intents.current.set(workspaceKey, cached?.requests ?? {})
+  const intent = useRef<Record<string, string>>(intents.current.get(workspaceKey)!)
+  intent.current = intents.current.get(workspaceKey)!
   const loadSeq = useRef(0)
   const targetSeq = useRef<number | undefined>(undefined)
+  const targetOwner = useRef({ target, key: workspaceKey })
+  if (targetOwner.current.target !== target) targetOwner.current = { target, key: workspaceKey }
+  const deskStates = useRef(new Map<string, { id: string; selected: string; feedback: string }>())
+  if (shownWorkspace === workspaceKey)
+    workspaceScope?.putDesk({ drafts, id, selected, feedback, requests: intent.current } satisfies DeskCache)
+  useLayoutEffect(() => {
+    if (shownWorkspace === workspaceKey) return
+    deskStates.current.set(shownWorkspace, { id, selected, feedback })
+    const previous = deskStates.current.get(workspaceKey) ?? cached
+    setId(previous?.id ?? '')
+    setSelected(previous?.selected ?? '')
+    setFeedback(previous?.feedback ?? '')
+    setConfirm(null)
+    setHistory(null)
+    setModelConfirm(null)
+    setError('')
+    setPicker(false)
+    setBusy(false)
+    setShownWorkspace(workspaceKey)
+  }, [workspaceKey, shownWorkspace])
 
   const matter = matters.find((m) => m.id === id)
   const empty = (m?: Matter): Draft => {
@@ -185,6 +230,7 @@ export default function AgentDesk({
   }
   const draft = drafts[id] ?? empty(matter)
   const task = tasks.find((t) => t.taskId === selected && (scope === 'all' || t.id === id))
+  const taskPending = task ? workspaceScope?.sendPending(task.taskId) : undefined
   const pending = tasks.filter((t) => t.status === 'review')
   const branch = matter?.branches.find((b) => b.id === draft.branchId && !b.done)
   const events =
@@ -200,22 +246,26 @@ export default function AgentDesk({
     try {
       data = await execute<{ roles: Role[]; tasks: Task[] }>('agent.list', {})
     } catch (e) {
-      if (seq === loadSeq.current) {
+      if (seq === loadSeq.current && (!workspaceScope || workspaceScope.isCurrent())) {
         setRoles([])
         setTasks([])
       }
       throw e
     }
-    if (seq !== loadSeq.current) return
+    if (seq !== loadSeq.current || (workspaceScope && !workspaceScope.isCurrent())) return
     setRoles(data.roles)
     setTasks(data.tasks)
-  }, [execute])
+  }, [execute, workspaceKey])
   useEffect(() => {
     if (!active) return
-    void load().catch((e) => setError(tr('读取任务失败：{error}', { error: message(e) })))
+    void load().catch((e) => {
+      if (!workspaceScope || workspaceScope.isCurrent())
+        setError(tr('读取任务失败：{error}', { error: message(e) }))
+    })
   }, [active, load, signature])
   useEffect(() => {
-    if (!active || !target || targetSeq.current === target.seq) return
+    if (!active || !target || targetOwner.current.key !== workspaceKey || targetSeq.current === target.seq)
+      return
     targetSeq.current = target.seq
     setId(target.id)
     setPicker(false)
@@ -312,9 +362,10 @@ export default function AgentDesk({
     try {
       await fn()
     } catch (e) {
+      if (workspaceScope && !workspaceScope.isCurrent()) return
       setError(message(e))
     } finally {
-      setBusy(false)
+      if (!workspaceScope || workspaceScope.isCurrent()) setBusy(false)
     }
   }
   const reload = async () => {
@@ -336,6 +387,7 @@ export default function AgentDesk({
       )
         throw new Error(tr('选段复核须指定 PDF 原页，仅交研究岗位'))
       const bound = targetSeq.current
+      const requestIds = intent.current
       const started: Task[] = []
       const keys: string[] = []
       const outcomes = await Promise.allSettled(
@@ -350,7 +402,7 @@ export default function AgentDesk({
             ...(draft.parentId ? { parentId: draft.parentId } : {}),
           }
           const key = JSON.stringify(args)
-          const requestId = intent.current[key] ?? (intent.current[key] = crypto.randomUUID())
+          const requestId = requestIds[key] ?? (requestIds[key] = crypto.randomUUID())
           keys.push(key)
           const created = await execute<Task>('agent.assign', { ...args, requestId })
           started.push(created)
@@ -376,7 +428,7 @@ export default function AgentDesk({
       const failures = outcomes.flatMap((r) => (r.status === 'rejected' ? [message(r.reason)] : []))
       // If any assignment failed, remember every request ID so the same draft can be retried.
       if (started.length === draft.roleIds.length) {
-        keys.forEach((k) => delete intent.current[k])
+        keys.forEach((k) => delete requestIds[k])
         setDrafts((old) => (old[id] === draft ? { ...old, [id]: empty(matter) } : old))
       }
       await reload()
@@ -493,6 +545,7 @@ export default function AgentDesk({
     )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, query ? 30 : 5)
+  if (shownWorkspace !== workspaceKey) return <div role="status">{tr('正在切换工作区…')}</div>
   return (
     <section className="ag-desk" aria-label={tr('岗位助理')}>
       <header className="ag-header">
@@ -944,13 +997,38 @@ export default function AgentDesk({
                   <p className="ag-detail-label">
                     {tr('执行方式 · ')}
                     {task.status === 'queued'
-                      ? tr('尚未执行')
+                      ? tr('等待执行，或上次发送结果待核')
                       : task.engine === 'local'
                         ? tr('本地规则工具')
                         : task.engine?.startsWith('ollama/')
                           ? tr('本机模型 {model}', { model: task.engine.slice(7) })
-                          : task.engine || tr('尚未执行')}
+                          : task.engine || tr('等待执行，或上次发送结果待核')}
                   </p>
+                  {workspaceScope && taskPending && (
+                    <p role="status">
+                      {tr(
+                        taskPending.stage === 'pending'
+                          ? '等待答复…'
+                          : taskPending.stage === 'not-issued'
+                            ? '来源核对未通过，本次发送未发出。'
+                            : '上次发送结果待核，请核对原任务与服务记录，系统不会自动重发。',
+                      )}{' '}
+                      {taskPending.requestId} · {task.taskId} · {taskPending.approvalId}{' '}
+                      <button
+                        type="button"
+                        disabled={taskPending.stage === 'pending'}
+                        onClick={() =>
+                          workspaceScope.acknowledgeSend(
+                            task.taskId,
+                            taskPending.attemptId,
+                            taskPending.approvalId,
+                          )
+                        }
+                      >
+                        {tr('我已核对发送记录')}
+                      </button>
+                    </p>
+                  )}
                   {task.output && (
                     <>
                       <p className="ag-detail-label">{tr('实际产出')}</p>
