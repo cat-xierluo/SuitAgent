@@ -5,9 +5,13 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 const requireDependency = createRequire(import.meta.url)
 const dep = (name) =>
-  requireDependency(process.env.SEARCH_COVERAGE_MODULES ? resolve(process.env.SEARCH_COVERAGE_MODULES, name) : name)
+  requireDependency(
+    process.env.SEARCH_COVERAGE_MODULES ? resolve(process.env.SEARCH_COVERAGE_MODULES, name) : name,
+  )
 if (!process.env.SEARCH_COVERAGE_LINKEDOM || !process.env.SEARCH_COVERAGE_BUNDLE)
-  throw Error('Set SEARCH_COVERAGE_LINKEDOM to an existing ESM entry and SEARCH_COVERAGE_BUNDLE to the offline component bundle.')
+  throw Error(
+    'Set SEARCH_COVERAGE_LINKEDOM to an existing ESM entry and SEARCH_COVERAGE_BUNDLE to the offline component bundle.',
+  )
 const { parseHTML } = await import(pathToFileURL(resolve(process.env.SEARCH_COVERAGE_LINKEDOM)).href)
 const { document, window } = parseHTML(
   '<html><body><div class="sa-view"><div class="sa-read"><div id="root"></div></div></div></body></html>',
