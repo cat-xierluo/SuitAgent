@@ -342,6 +342,11 @@
     "「{role}」の推奨を {choice} に変更しますか？既存のタスクには影響しません。"
   ],
   "确认更改": ["Confirm change", "変更を確認"],
+  "正在核对本机设置…": ["Checking local settings…", "ローカル設定を確認中…"],
+  "无法核对最新的岗位或接入设置。请取消，刷新检测后重新选择。": [
+    "Could not verify the latest role or connection settings. Cancel, run detection again, then reselect.",
+    "最新の役割または接続設定を確認できませんでした。キャンセルして再検出し、選び直してください。"
+  ],
   "保存设置": ["Save settings", "設定を保存"],
   "服务返回型号 {model}": ["Model reported by service: {model}", "サービスの応答モデル：{model}"],
   "将使用 {protocol} · {address}": ["Will use {protocol} · {address}", "使用予定：{protocol} · {address}"],
