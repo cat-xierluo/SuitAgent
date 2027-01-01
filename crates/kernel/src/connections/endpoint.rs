@@ -181,6 +181,11 @@ pub(super) fn inspect(p: &Value) -> Reply {
             "api.anthropic.com" => "anthropic",
             "generativelanguage.googleapis.com" => "gemini",
             "api.openai.com" => "responses",
+            "api.minimax.cn" | "api.minimax.io" | "api-us.minimax.io"
+                if path == "/anthropic/v1" && u.port().is_none() =>
+            {
+                "anthropic"
+            }
             _ if path.ends_with("/v1beta") => "gemini",
             _ if path.ends_with("/anthropic") => "anthropic",
             _ => "chat",
