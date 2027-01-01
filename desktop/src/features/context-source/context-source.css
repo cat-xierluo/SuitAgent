@@ -1,0 +1,94 @@
+.ctx-source {
+  width: min(100%, 980px);
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--ink);
+}
+.ctx-source h1 {
+  margin: 0 0 8px;
+}
+.ctx-source p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.ctx-source-card {
+  border: 1px solid var(--dm-edge, var(--line));
+  border-radius: var(--dm-radius, 14px);
+  background: var(--paper, #fff);
+  padding: 18px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.ctx-source-controls,
+.ctx-source-selection,
+.ctx-source-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+}
+.ctx-source-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ctx-source-pick span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ctx-source-pick input {
+  max-width: 100%;
+  min-width: 0;
+}
+.ctx-source-name {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.ctx-source-name span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ctx-source-card > label {
+  display: block;
+  margin: 12px 0 6px;
+}
+.ctx-source textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--dm-paper, var(--paper, #fff));
+  border: 1px solid var(--dm-edge, var(--line));
+  border-radius: 8px;
+  padding: 12px;
+}
+.ctx-source .ctx-source-error {
+  color: var(--danger, #a23535);
+}
+.ctx-source :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--dm-focus, var(--accent));
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .ctx-source {
+    padding: 12px;
+  }
+  .ctx-source-card {
+    padding: 12px;
+  }
+}
