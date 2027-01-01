@@ -84,10 +84,19 @@ export function Adoption({
                 <dd className="dm-context">
                   {tr('{n} 处来源', { n: sources.length })}
                   {sources.map((s, i) => (
-                    <small key={i}>
-                      {s.path}
-                      {s.page ? tr(' · 第 {page} 页', { page: s.page }) : ''}
-                    </small>
+                    <section key={i}>
+                      <p style={{ overflowWrap: 'anywhere' }}>{s.path}</p>
+                      <p>{s.page ? tr('物理第 {page} 页', { page: s.page }) : tr('未提供物理页码')}</p>
+                      <p style={{ overflowWrap: 'anywhere' }}>
+                        {tr('记录的来源版本')}：{s.version || tr('未提供来源版本')}
+                      </p>
+                      <blockquote
+                        className="ag-quote"
+                        style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
+                      >
+                        {s.quote || tr('未提供来源摘录')}
+                      </blockquote>
+                    </section>
                   ))}
                 </dd>
               </div>
@@ -104,7 +113,10 @@ export function Adoption({
               <p>{tr('只登记建议和依据，工作稿保持原样。本人改稿并保存后，再回这项任务核对改动。')}</p>
             </>
           ) : (
-            <p>{tr('将结果和来源登记到此程序。案情或来源变化时，需要退回重跑。')}</p>
+            <>
+              <p>{tr('以上是任务记录的来源快照，并非当前原文；请返回任务详情核对原件。')}</p>
+              <p>{tr('将结果和来源登记到此程序。案情或来源变化时，需要退回重跑。')}</p>
+            </>
           )}
           {output && (
             <details>

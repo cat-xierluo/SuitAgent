@@ -348,5 +348,14 @@
     "Cannot verify the material version. Select a source in the reader.",
     "資料の版を確認できません。閲覧画面から出典を選択してください"
   ],
-  "复制失败：{error}": ["Copy failed: {error}", "コピーに失敗しました：{error}"]
+  "复制失败：{error}": ["Copy failed: {error}", "コピーに失敗しました：{error}"],
+  "物理第 {page} 页": ["Physical page {page}", "物理ページ {page}"],
+  "未提供物理页码": ["Physical page not provided", "物理ページ番号は提供されていません"],
+  "记录的来源版本": ["Recorded source version", "記録された出典の版"],
+  "未提供来源版本": ["Source version not provided", "出典の版は提供されていません"],
+  "未提供来源摘录": ["Source excerpt not provided", "出典の抜粋は提供されていません"],
+  "以上是任务记录的来源快照，并非当前原文；请返回任务详情核对原件。": [
+    "These are source snapshots recorded with the task, not the current originals. Return to task details to check the originals.",
+    "上記はタスクに記録された出典のスナップショットであり、現在の原文ではありません。タスク詳細に戻って原本を確認してください。"
+  ]
 }
