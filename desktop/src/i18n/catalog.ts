@@ -11,6 +11,7 @@ import onboarding from './catalog/onboarding.json' with { type: 'json' }
 import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
 import library from './catalog/library.json' with { type: 'json' }
 import legalToolbox from './catalog/legalToolbox.json' with { type: 'json' }
+import lostIncome from './catalog/lostIncome.json' with { type: 'json' }
 import quickTools from './catalog/quickTools.json' with { type: 'json' }
 import matters from './catalog/matters.json' with { type: 'json' }
 import modelCapabilities from './catalog/model-capabilities.json' with { type: 'json' }
@@ -36,6 +37,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   interfaceText,
   library,
   legalToolbox,
+  lostIncome,
   quickTools,
   matters,
   modelCapabilities,
