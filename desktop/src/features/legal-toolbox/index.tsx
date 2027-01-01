@@ -12,6 +12,7 @@ import {
   type PeriodUnit,
   type InterestBasis,
 } from './calculator.ts'
+import { legalTools, type LegalToolId } from './quickToolPreferences'
 import './toolbox.css'
 
 const errorKeys = {
@@ -602,8 +603,20 @@ function DelayedPerformance() {
   )
 }
 
+export function LegalTool({ tool }: { tool: LegalToolId }) {
+  return tool === 'fee' ? (
+    <Fee />
+  ) : tool === 'period' ? (
+    <Period />
+  ) : tool === 'interest' ? (
+    <Interest />
+  ) : (
+    <DelayedPerformance />
+  )
+}
+
 export default function LegalToolbox() {
-  const [tool, setTool] = useState<'fee' | 'period' | 'interest' | 'delay'>('fee')
+  const [tool, setTool] = useState<LegalToolId>('fee')
   return (
     <main className="lt-workbench sa-scroll">
       <h1>{t('法律工具箱')}</h1>
@@ -611,28 +624,13 @@ export default function LegalToolbox() {
         {t('独立本机计算，不读取案件、不保存输入、不登记日历，也不发送数据。结果仅供核对。')}
       </p>
       <nav className="lt-nav" aria-label={t('法律工具箱')}>
-        <button aria-pressed={tool === 'fee'} onClick={() => setTool('fee')}>
-          {t('法院费用估算')}
-        </button>
-        <button aria-pressed={tool === 'period'} onClick={() => setTool('period')}>
-          {t('期间日期估算')}
-        </button>
-        <button aria-pressed={tool === 'interest'} onClick={() => setTool('interest')}>
-          {t('普通单利估算')}
-        </button>
-        <button aria-pressed={tool === 'delay'} onClick={() => setTool('delay')}>
-          {t('迟延履行加倍部分债务利息估算')}
-        </button>
+        {legalTools.map(({ id, label }) => (
+          <button key={id} aria-pressed={tool === id} onClick={() => setTool(id)}>
+            {t(label)}
+          </button>
+        ))}
       </nav>
-      {tool === 'fee' ? (
-        <Fee />
-      ) : tool === 'period' ? (
-        <Period />
-      ) : tool === 'interest' ? (
-        <Interest />
-      ) : (
-        <DelayedPerformance />
-      )}
+      <LegalTool key={tool} tool={tool} />
     </main>
   )
 }
