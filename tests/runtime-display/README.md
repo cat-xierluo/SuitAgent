@@ -11,3 +11,5 @@ node --test --test-concurrency=1 tests/runtime-display/*.test.mjs
 ```
 
 The tests exercise the real React components with a synthetic DOM. The App fixture reads and mutates two fictional workspaces through the real CLI. A simulated desktop bridge supplies delayed and failed reads, display collisions, and a name containing a fictional private path. The fixture does not exercise native layout, accessibility technology, desktop IPC or a service endpoint.
+
+The same offline bundle also supports `preview-expiry.mjs`: run it with `RUNTIME_LABEL_BUNDLE`, `LINKEDOM_ENTRY` and a language argument (zh-CN/en-US/ja-JP). It uses the real RunConnection and WorkspaceScope with a synthetic bridge and two clocks, testing ordinary confirmation, cancellation, changed revisions, delayed previews, expired confirmation, pre-issuance expiry, issued success/unknown results and invalid deadline. No real provider request is made.

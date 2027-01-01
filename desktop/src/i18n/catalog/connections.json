@@ -308,6 +308,14 @@
   "系统指令": ["System instruction", "システム指示"],
   "任务与案情原文": ["Task and case text", "タスクと案件の原文"],
   "查看完整请求正文": ["View full request", "リクエスト全文を見る"],
+  "本次预览已过期或期限无法核对，请重新预览。": [
+    "This preview has expired or its deadline cannot be verified. Create a new preview.",
+    "プレビューの有効期限が切れたか、期限を確認できません。再プレビューしてください。"
+  ],
+  "本次预览有效期至 {time}，交回后由你复核。": [
+    "Preview valid until {time}; review the returned result yourself.",
+    "プレビューは {time} まで有効です。返答はご自身で確認してください。"
+  ],
   "已提交，请等待答复…": ["Sent. Waiting for response…", "送信済み。応答を待機中…"],
   "仅本次有效 · 交回后由你复核": [
     "This request only · review the response yourself",
