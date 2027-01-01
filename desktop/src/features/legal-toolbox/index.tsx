@@ -13,6 +13,7 @@ import {
   type InterestBasis,
 } from './calculator.ts'
 import { legalTools, type LegalToolId } from './quickToolPreferences'
+import { LprReference } from './LprReference'
 import './toolbox.css'
 
 const errorKeys = {
@@ -610,8 +611,10 @@ export function LegalTool({ tool }: { tool: LegalToolId }) {
     <Period />
   ) : tool === 'interest' ? (
     <Interest />
-  ) : (
+  ) : tool === 'delay' ? (
     <DelayedPerformance />
+  ) : (
+    <LprReference />
   )
 }
 

@@ -111,6 +111,11 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.lt-lpr-note {
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+}
 .lt-error {
   color: var(--danger);
 }

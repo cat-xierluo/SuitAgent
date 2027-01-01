@@ -69,3 +69,14 @@ test('个人和演示固定项分离，写入失败仍可在当前窗口使用',
     globalThis.window = prior
   }
 })
+
+test('LPR 历史查询新增但不改变旧固定项，显式固定后仅保存 ID', () => {
+  const old = ['delay', 'fee', 'period', 'interest']
+  assert.equal(legalTools.find(({ id }) => id === 'lpr')?.label, 'LPR 历史查询')
+  assert.deepEqual(readPins(null), ['period', 'fee', 'interest', 'delay'])
+  assert.deepEqual(readPins(JSON.stringify(old)), old)
+  assert.deepEqual(readPins('[]'), [])
+  assert.deepEqual(togglePin(old, 'lpr'), [...old, 'lpr'])
+  assert.deepEqual(togglePin([...old, 'lpr'], 'lpr'), old)
+  assert.deepEqual(readPins('["delay","lpr", "lpr", {"date":"2026-12-31"}]'), ['delay', 'lpr'])
+})
