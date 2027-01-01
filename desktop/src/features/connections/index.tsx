@@ -6,6 +6,7 @@ import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol, RuntimeIdentity } from './types'
 import { Sheet } from './RunConnection'
 import { ModelPicker } from './ModelPicker'
+import { connectionLabel, connectionLabelConflict } from './displayLabel'
 import { RoleRoutes } from './RoleRoutes'
 import { ready } from './types'
 import { createScanGate, runtimeStatus } from './runtimeStatus'
@@ -140,6 +141,7 @@ export default function ConnectionsPage({
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
   const data = dataState?.source === execute ? dataState.value : null
   const dataRef = useRef<Connections | null>(null)
+  const hasConflict = (profile: Profile) => connectionLabelConflict(profile, dataRef.current?.profiles ?? [])
   const [detectedState, setDetected] = useState<Detected[]>([])
   const [runtime, setRuntime] = useState<RuntimeIdentity[]>([])
   const [invalidated, setInvalidated] = useState<Set<string>>(new Set())
@@ -203,6 +205,7 @@ export default function ConnectionsPage({
       modelOrigin.current?.key !== scopeKey || value !== data?.profiles.find((p) => p.id === id)?.model,
   )
   const updateModelDraft = (profile: Profile, model: string) => {
+    if (hasConflict(profile)) return
     if (modelOrigin.current && modelOrigin.current.identity !== scopeIdentity) return
     if (
       modelRevisions.current[profile.id] !== undefined &&
@@ -500,6 +503,7 @@ export default function ConnectionsPage({
         (p.keyMode === 'none' ? '' : t('使用已配置的密钥。')) +
         t('不会发送案情。'),
       () => {
+        if (hasConflict(p)) return
         void perform(async () => {
           await execute<Profile>('connection.models', { id: p.id, revision: p.revision, confirm: true })
           await refresh(t('模型目录已读取，请核对选中的模型。可通过试答检查连通性。'), current)
@@ -508,6 +512,7 @@ export default function ConnectionsPage({
     )
   }
   const select = (p: Profile, model: string) => {
+    if (hasConflict(p)) return
     if (!modelCurrent || (modelOrigin.current && modelOrigin.current.key !== scopeKey)) return
     if (modelRevisions.current[p.id] !== undefined && modelRevisions.current[p.id] !== p.revision) return
     if (!model.trim()) {
@@ -537,7 +542,7 @@ export default function ConnectionsPage({
     confirmStep(
       t('确认试答'),
       [
-        p.name + ' · ' + (p.model || t('程序默认模型')),
+        connectionLabel(p, dataRef.current?.profiles ?? []) + ' · ' + (p.model || t('程序默认模型')),
         p.kind === 'harness' ? p.path : p.baseUrl,
         p.kind === 'harness' ? t(p.detail || '') : '',
         t('仅发送“仅回复 OK”的连接测试，不包含案情，可能产生费用。'),
@@ -545,7 +550,7 @@ export default function ConnectionsPage({
         .filter(Boolean)
         .join('\n'),
       () => {
-        if (busy) return
+        if (busy || hasConflict(p)) return
         const isHarness = p.kind === 'harness'
         const busyOwner = beginBusy()
         if (!busyOwner) return
@@ -718,8 +723,11 @@ export default function ConnectionsPage({
   const remove = (p: Profile) =>
     confirmStep(
       t('确认移除'),
-      t('将移除「{name}」和关联凭据。已交回的历史结果保留。', { name: p.name }),
+      t('将移除「{name}」和关联凭据。已交回的历史结果保留。', {
+        name: connectionLabel(p, dataRef.current?.profiles ?? []),
+      }),
       () => {
+        if (hasConflict(p)) return
         void perform(async () => {
           await execute('connection.remove', { id: p.id, revision: p.revision, confirm: true })
           await refresh(t('已移除。'))
@@ -840,189 +848,224 @@ export default function ConnectionsPage({
               </button>
             </div>
           )}
-          {data?.profiles.map((p) => (
-            <article className="cn-row" key={p.id}>
-              <div className="cn-row-main">
-                <div className="cn-row-title">
-                  <strong>{p.name}</strong>
-                  <span className={'cn-badge cn-' + p.status}>
-                    {p.status === 'verified'
-                      ? p.kind === 'harness'
-                        ? t('历史试答成功')
-                        : t('试答成功')
-                      : p.status === 'listed'
-                        ? t('目录可用')
-                        : t('已保存')}
-                  </span>
-                  <span className="cn-kind">
-                    {p.kind === 'api' ? t(protocolNames[p.protocol as Protocol]) : t('本机助理')}
-                  </span>
-                  {p.kind === 'api' && (
-                    <span className="cn-kind">
-                      {p.keyMode === 'system'
-                        ? t('系统凭据 · 调用时读取')
-                        : p.keyMode === 'session'
-                          ? t('当前会话')
-                          : t('无密钥')}
+          {data?.profiles.map((p) => {
+            const label = connectionLabel(p, data.profiles)
+            const conflict = connectionLabelConflict(p, data.profiles)
+            const actionLabel = (action: string) => t('{action} · {name}', { action: t(action), name: label })
+            return (
+              <article className="cn-row" key={p.id}>
+                <div className="cn-row-main">
+                  <div className="cn-row-title">
+                    <strong>{label}</strong>
+                    <span className={'cn-badge cn-' + p.status}>
+                      {p.status === 'verified'
+                        ? p.kind === 'harness'
+                          ? t('历史试答成功')
+                          : t('试答成功')
+                        : p.status === 'listed'
+                          ? t('目录可用')
+                          : t('已保存')}
                     </span>
-                  )}
-                </div>
-                <div className="cn-meta">
-                  {p.kind === 'api' ? p.baseUrl : p.path || t(p.detail || '本机程序')}
-                  {p.model
-                    ? ` · ${p.model}`
-                    : p.kind === 'harness'
-                      ? t(' · 使用默认模型')
-                      : t(' · 尚未选择模型')}
-                </div>
-                {p.kind === 'harness' && (
-                  <div className="cn-warning" role="status">
-                    {t(
-                      {
-                        checking: '正在检测本机助理，当前可用性待核。',
-                        failed: '检测失败，当前可用性待核。请刷新检测。',
-                        missing: '本次未发现原助理，配置和历史仍保留。请刷新检测。',
-                        changed: '程序路径或内容已变化，请核对后重新启用。',
-                        recheckRequired: '程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。',
-                        unavailable: '发现的程序目前不可启用，请核对后重新检测。',
-                        matched: '本次已核对程序身份；调用仍需逐次确认。',
-                        identityUnknown: '当前无法核验程序身份，请刷新检测。',
-                      }[localStatus(p)],
+                    <span className="cn-kind">
+                      {p.kind === 'api' ? t(protocolNames[p.protocol as Protocol]) : t('本机助理')}
+                    </span>
+                    {p.kind === 'api' && (
+                      <span className="cn-kind">
+                        {p.keyMode === 'system'
+                          ? t('系统凭据 · 调用时读取')
+                          : p.keyMode === 'session'
+                            ? t('当前会话')
+                            : t('无密钥')}
+                      </span>
                     )}
                   </div>
-                )}
-                {shared?.trialPending(p.id) !== undefined && (
-                  <div className="cn-warning" role="status">
-                    {trialMessage(shared.trialStage(p.id))} {p.id} · {shared.trialPending(p.id)}{' '}
-                    <button
-                      type="button"
-                      disabled={shared.trialStage(p.id) === 'pending'}
-                      onClick={((token) => () => {
-                        if (token) shared.acknowledgeTrial(p.id, token)
-                      })(shared.trialToken(p.id))}
-                    >
-                      {t('我已核对试答记录')}
-                    </button>
+                  <div className="cn-meta">
+                    {p.kind === 'api' ? t('列表隐藏服务地址') : t('列表隐藏程序路径')}
+                    {p.model
+                      ? t(' · 已选择模型')
+                      : p.kind === 'harness'
+                        ? t(' · 使用默认模型')
+                        : t(' · 尚未选择模型')}
                   </div>
-                )}
-                {p.servedModel && (
-                  <div className="cn-meta">{t('服务返回型号 {model}', { model: p.servedModel })}</div>
-                )}
-                {p.kind === 'api' && p.keyState === 'missing' && (
-                  <div className="cn-warning">{t('密钥不可用，请编辑并重新填写。')}</div>
-                )}
-                {p.kind === 'api' && (
-                  <div className="cn-model">
-                    <label htmlFor={`model-${p.id}`}>{t('模型')}</label>
-                    <input
-                      disabled={
-                        busy ||
-                        !modelCurrent ||
-                        (modelRevisions.current[p.id] !== undefined &&
-                          modelRevisions.current[p.id] !== p.revision)
-                      }
-                      id={`model-${p.id}`}
-                      list={`models-${p.id}`}
-                      value={visibleModels[p.id] ?? p.model}
-                      placeholder={t('输入或选择模型名称')}
-                      onChange={(e) => updateModelDraft(p, e.target.value)}
-                    />
-                    <datalist id={`models-${p.id}`}>
-                      {p.models.map((m) => (
-                        <option key={m} value={m} />
-                      ))}
-                    </datalist>
-                    <button
-                      disabled={
-                        busy ||
-                        !modelCurrent ||
-                        (modelRevisions.current[p.id] !== undefined &&
-                          modelRevisions.current[p.id] !== p.revision) ||
-                        (visibleModels[p.id] ?? p.model).trim() === p.model
-                      }
-                      onClick={() => select(p, visibleModels[p.id] ?? p.model)}
-                    >
-                      {t('保存模型')}
-                    </button>
-                  </div>
-                )}
-                {p.kind === 'api' && p.models.length > 0 && (
-                  <details className="cn-catalog">
-                    <summary>{t('浏览模型目录')}</summary>
-                    <ModelPicker
-                      profile={p}
-                      value={visibleModels[p.id] ?? p.model}
-                      disabled={
-                        busy ||
-                        !modelCurrent ||
-                        (modelRevisions.current[p.id] !== undefined &&
-                          modelRevisions.current[p.id] !== p.revision)
-                      }
-                      onChange={(model) => updateModelDraft(p, model)}
-                    />
-                  </details>
-                )}
-              </div>
-              <div className="cn-actions">
-                <button
-                  className="cn-use"
-                  disabled={
-                    busy ||
-                    (p.kind === 'harness' && localStatus(p) !== 'matched') ||
-                    !ready(p) ||
-                    (visibleModels[p.id] ?? p.model) !== p.model
-                  }
-                  onClick={() => {
-                    leave(() => {
-                      if (
-                        dataRef.current?.profiles.some(
-                          (current) => current.id === p.id && current.revision === p.revision,
-                        )
-                      )
-                        onChoose(p)
-                    })
-                  }}
-                >
-                  {t('本次在首页使用')}
-                </button>
-                {p.kind === 'api' && (
+                  {conflict && (
+                    <div className="cn-warning" role="status">
+                      {t('接入标记冲突，请先核对设置。')}
+                    </div>
+                  )}
+                  {p.kind === 'harness' && (
+                    <div className="cn-warning" role="status">
+                      {t(
+                        {
+                          checking: '正在检测本机助理，当前可用性待核。',
+                          failed: '检测失败，当前可用性待核。请刷新检测。',
+                          missing: '本次未发现原助理，配置和历史仍保留。请刷新检测。',
+                          changed: '程序路径或内容已变化，请核对后重新启用。',
+                          recheckRequired: '程序身份需要重新核对，请主动刷新检测；若程序已变化，请重新启用。',
+                          unavailable: '发现的程序目前不可启用，请核对后重新检测。',
+                          matched: '本次已核对程序身份；调用仍需逐次确认。',
+                          identityUnknown: '当前无法核验程序身份，请刷新检测。',
+                        }[localStatus(p)],
+                      )}
+                    </div>
+                  )}
+                  {shared?.trialPending(p.id) !== undefined && (
+                    <div className="cn-warning" role="status">
+                      {trialMessage(shared.trialStage(p.id))} {label} · {shared.trialPending(p.id)}{' '}
+                      <button
+                        type="button"
+                        disabled={shared.trialStage(p.id) === 'pending'}
+                        onClick={((token) => () => {
+                          if (token) shared.acknowledgeTrial(p.id, token)
+                        })(shared.trialToken(p.id))}
+                      >
+                        {t('我已核对试答记录')}
+                      </button>
+                    </div>
+                  )}
+                  {p.servedModel && (
+                    <div className="cn-meta">{t('服务返回型号 {model}', { model: p.servedModel })}</div>
+                  )}
+                  {p.kind === 'api' && p.keyState === 'missing' && (
+                    <div className="cn-warning">{t('密钥不可用，请编辑并重新填写。')}</div>
+                  )}
+                  {p.kind === 'api' && (
+                    <div className="cn-model">
+                      <label htmlFor={`model-${p.id}`}>{t('模型')}</label>
+                      <input
+                        disabled={
+                          busy ||
+                          conflict ||
+                          !modelCurrent ||
+                          (modelRevisions.current[p.id] !== undefined &&
+                            modelRevisions.current[p.id] !== p.revision)
+                        }
+                        id={`model-${p.id}`}
+                        list={`models-${p.id}`}
+                        value={visibleModels[p.id] ?? p.model}
+                        placeholder={t('输入或选择模型名称')}
+                        onChange={(e) => updateModelDraft(p, e.target.value)}
+                      />
+                      <datalist id={`models-${p.id}`}>
+                        {p.models.map((m) => (
+                          <option key={m} value={m} />
+                        ))}
+                      </datalist>
+                      <button
+                        disabled={
+                          busy ||
+                          conflict ||
+                          !modelCurrent ||
+                          (modelRevisions.current[p.id] !== undefined &&
+                            modelRevisions.current[p.id] !== p.revision) ||
+                          (visibleModels[p.id] ?? p.model).trim() === p.model
+                        }
+                        onClick={() => select(p, visibleModels[p.id] ?? p.model)}
+                      >
+                        {t('保存模型')}
+                      </button>
+                    </div>
+                  )}
+                  {p.kind === 'api' && p.models.length > 0 && (
+                    <details className="cn-catalog">
+                      <summary>{t('浏览模型目录')}</summary>
+                      <ModelPicker
+                        profile={p}
+                        value={visibleModels[p.id] ?? p.model}
+                        disabled={
+                          busy ||
+                          conflict ||
+                          !modelCurrent ||
+                          (modelRevisions.current[p.id] !== undefined &&
+                            modelRevisions.current[p.id] !== p.revision)
+                        }
+                        onChange={(model) => updateModelDraft(p, model)}
+                      />
+                    </details>
+                  )}
+                </div>
+                <div className="cn-actions">
                   <button
-                    disabled={busy || (p.keyMode !== 'none' && !p.hasKey) || hasModelDraft}
-                    onClick={() => models(p)}
+                    className="cn-use"
+                    aria-label={actionLabel('本次在首页使用')}
+                    disabled={
+                      busy ||
+                      conflict ||
+                      (p.kind === 'harness' && localStatus(p) !== 'matched') ||
+                      !ready(p) ||
+                      (visibleModels[p.id] ?? p.model) !== p.model
+                    }
+                    onClick={() => {
+                      if (hasConflict(p)) return
+                      leave(() => {
+                        if (
+                          !hasConflict(p) &&
+                          dataRef.current?.profiles.some(
+                            (current) => current.id === p.id && current.revision === p.revision,
+                          )
+                        )
+                          onChoose(p)
+                      })
+                    }}
                   >
-                    {t('读取模型')}
+                    {t('本次在首页使用')}
                   </button>
-                )}
-                <button
-                  disabled={
-                    busy ||
-                    shared?.trialStage(p.id) === 'pending' ||
-                    (p.kind === 'harness' && localStatus(p) !== 'matched') ||
-                    !ready(p) ||
-                    (visibleModels[p.id] ?? p.model) !== p.model
-                  }
-                  onClick={() => {
-                    const token = shared?.trialToken(p.id)
-                    const stage = shared?.trialStage(p.id)
-                    if (stage === 'pending') return
-                    if (token && shared) {
-                      confirmStep(t('我已核对试答记录'), trialMessage(stage), () =>
-                        shared.acknowledgeTrial(p.id, token),
-                      )
-                    } else test(p)
-                  }}
-                >
-                  {t('试答')}
-                </button>
-                <button disabled={busy} onClick={() => open(editForm(p))}>
-                  {t('编辑')}
-                </button>
-                <button disabled={busy} onClick={() => remove(p)}>
-                  {t('移除')}
-                </button>
-              </div>
-            </article>
-          ))}
+                  {p.kind === 'api' && (
+                    <button
+                      aria-label={actionLabel('读取模型')}
+                      disabled={busy || conflict || (p.keyMode !== 'none' && !p.hasKey) || hasModelDraft}
+                      onClick={() => {
+                        if (!hasConflict(p)) models(p)
+                      }}
+                    >
+                      {t('读取模型')}
+                    </button>
+                  )}
+                  <button
+                    aria-label={actionLabel('试答')}
+                    disabled={
+                      busy ||
+                      conflict ||
+                      shared?.trialStage(p.id) === 'pending' ||
+                      (p.kind === 'harness' && localStatus(p) !== 'matched') ||
+                      !ready(p) ||
+                      (visibleModels[p.id] ?? p.model) !== p.model
+                    }
+                    onClick={() => {
+                      if (hasConflict(p)) return
+                      const token = shared?.trialToken(p.id)
+                      const stage = shared?.trialStage(p.id)
+                      if (stage === 'pending') return
+                      if (token && shared) {
+                        confirmStep(t('我已核对试答记录'), trialMessage(stage), () =>
+                          shared.acknowledgeTrial(p.id, token),
+                        )
+                      } else test(p)
+                    }}
+                  >
+                    {t('试答')}
+                  </button>
+                  <button
+                    aria-label={actionLabel('编辑')}
+                    disabled={busy || conflict}
+                    onClick={() => {
+                      if (!hasConflict(p)) open(editForm(p))
+                    }}
+                  >
+                    {t('编辑')}
+                  </button>
+                  <button
+                    aria-label={actionLabel('移除')}
+                    disabled={busy || conflict}
+                    onClick={() => {
+                      if (!hasConflict(p)) remove(p)
+                    }}
+                  >
+                    {t('移除')}
+                  </button>
+                </div>
+              </article>
+            )
+          })}
         </section>
         <section className="cn-section" inert={routeDirty}>
           <div className="cn-section-head">

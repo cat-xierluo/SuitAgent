@@ -48,8 +48,11 @@ export function usable(p?: Profile, model = p?.model || '') {
 export function selectable(p: Profile) {
   return usable(p, p.model || p.models[0] || '')
 }
+export type ProfileRead = 'loading' | 'ready' | 'failed'
+
 export interface ConnectionOptions {
   profiles: Profile[]
+  profileRead?: ProfileRead
   onConnections: () => void
   reloadProfiles: () => Promise<void>
   requestState: (sending: boolean) => void
