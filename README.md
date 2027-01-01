@@ -114,6 +114,8 @@ npm run desktop
 
 ## 验证
 
+修改桌面界面前请参阅[界面设计规范](DESIGN.md)，其中包含主题与组件的选用原则，以及设置页选中标记的无头验证方法。
+
 ```sh
 npm run format:check
 npm run icons

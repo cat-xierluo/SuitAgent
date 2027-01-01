@@ -103,13 +103,21 @@
   border-color: var(--line);
   font-weight: 650;
 }
-.st-tabs button[aria-selected='true']::after {
+/* Only the arriving tab transitions. Hide the previous mark in the same frame. */
+.st-tabs button::after {
   content: '';
   position: absolute;
+  pointer-events: none;
   width: 3px;
   border-radius: 0 3px 3px 0;
   inset: 22% auto 22% 0;
   background: var(--accent);
+  visibility: hidden;
+  transform: scaleY(0.6);
+}
+.st-tabs button[aria-selected='true']::after {
+  visibility: visible;
+  transform: none;
 }
 .st-panel {
   scroll-padding: 16px;
@@ -247,8 +255,14 @@
   .st-panel:not([hidden]) .st-body {
     animation: st-enter 0.18s var(--motion);
   }
+  :where([data-motion='brief'], [data-motion='loop']) .st-tabs button[aria-selected='true']::after {
+    transition: transform 140ms var(--motion);
+  }
+}
+@media (forced-colors: active) {
   .st-tabs button[aria-selected='true']::after {
-    animation: st-line 0.18s var(--motion);
+    border-inline-start: 3px solid ButtonText;
+    transition: none;
   }
 }
 @keyframes st-enter {
@@ -259,16 +273,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-@keyframes st-line {
-  from {
-    transform: scaleY(0.28);
-    opacity: 0.5;
-  }
-  to {
-    transform: scaleY(1);
-    opacity: 1;
   }
 }
 
