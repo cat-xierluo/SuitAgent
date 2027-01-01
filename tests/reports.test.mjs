@@ -338,52 +338,173 @@ test('清册与冻结报送的显示表头唯一，系统列和自定义字段�
   assert.deepEqual(readFileSync(store), revisedBytes)
 })
 
-test(
-  '清册和冻结报送仅发布完整工作簿，写入失败后原文件名可重试且不覆盖同名',
-  { skip: process.platform === 'win32' && 'synthetic child file-size limit requires Unix' },
-  async (t) => {
-    const c = client(t, false)
-    const { req, home, parallel } = c
-    const out = join(home, 'exports')
-    mkdirSync(out)
-    const unrelated = join(out, '.suitagent-export-unrelated-fixture.tmp')
-    writeFileSync(unrelated, '虚构已有临时文件')
-    // Deterministic incompressible-enough fixture, not a real case or disk fill.
-    const rows = Array.from({ length: 50 }, (_, i) => ({
-      id: 'r' + i,
-      code: String(i).padStart(4, '0'),
-      name: '虚构标题',
-      matterId: '',
-      closed: false,
-      values: {
-        data: Array.from({ length: 16 }, (_, j) =>
-          createHash('sha256')
-            .update('fixture-' + i + '-' + j)
-            .digest('hex'),
-        ).join(''),
+function publicationFixture(t) {
+  const c = client(t, false)
+  const { req, home, parallel } = c
+  const out = join(home, 'exports')
+  mkdirSync(out)
+  const unrelated = join(out, '.suitagent-export-unrelated-fixture.tmp')
+  writeFileSync(unrelated, '虚构已有临时文件')
+  // Deterministic incompressible-enough fixture, not a real case or disk fill.
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    id: 'r' + i,
+    code: String(i).padStart(4, '0'),
+    name: '虚构标题',
+    matterId: '',
+    closed: false,
+    values: {
+      data: Array.from({ length: 16 }, (_, j) =>
+        createHash('sha256')
+          .update('fixture-' + i + '-' + j)
+          .digest('hex'),
+      ).join(''),
+    },
+  }))
+  const p = req('project.create', {
+    requestId: 'output-integrity-fixture',
+    name: '虚构清册',
+    client: '',
+    kind: '',
+    category: '',
+    fields: [{ id: 'data', name: '合成数据', type: 'text' }],
+    rows,
+  })
+  const selectionArgs = { id: p.id, revision: p.revision, rowIds: rows.map((r) => r.id) }
+  const plan = req('project.report.preview', {
+    ...selectionArgs,
+    fieldIds: ['data'],
+    recipient: '虚构接收方',
+    deadline: '2030-01-01',
+  })
+  const frozen = req('project.report.confirm', { previewId: plan.previewId })
+  const store = join(home, 'personal', 'projects.sqlite')
+  const saved = readFileSync(store)
+  const read = (path) =>
+    req('project.preview', { base64: readFileSync(path).toString('base64'), sheet: '专项清册' }).table
+  const operations = [
+    ['project.export', selectionArgs],
+    ['project.report.export', { id: p.id, reportId: frozen.id }],
+  ]
+  return {
+    req,
+    home,
+    parallel,
+    out,
+    unrelated,
+    rows,
+    p,
+    selectionArgs,
+    frozen,
+    store,
+    saved,
+    read,
+    operations,
+  }
+}
+
+test('清册和冻结报送完整读回，拒绝已有目标，并发发布不覆盖同名', async (t) => {
+  const { req, parallel, out, unrelated, rows, p, selectionArgs, frozen, store, saved, read, operations } =
+    publicationFixture(t)
+  for (const [op, args] of operations) {
+    const good = join(out, op + '-complete.xlsx')
+    req(op, { ...args, path: good })
+    const bytes = readFileSync(good)
+    assert.ok(bytes.length > 8192)
+    const table = read(good)
+    const report = op === 'project.report.export'
+    assert.deepEqual(
+      table.headers,
+      report ? ['编号', '标题', '合成数据', '缺卷状态'] : ['编号', '标题', '合成数据'],
+    )
+    assert.deepEqual(
+      table.rows,
+      rows.map((r) => [r.code, r.name, r.values.data, ...(report ? ['缺卷'] : [])]),
+    )
+    assert.equal(readFileSync(unrelated, 'utf8'), '虚构已有临时文件')
+    req(op, { ...args, path: good }, undefined, true)
+    assert.deepEqual(readFileSync(good), bytes)
+    const missingParent = join(out, op + '-absent-parent')
+    req(op, { ...args, path: join(missingParent, 'not-created.xlsx') }, undefined, true)
+    assert.ok(!existsSync(missingParent))
+    const dir = join(out, op + '-directory.xlsx')
+    mkdirSync(dir)
+    req(op, { ...args, path: dir }, undefined, true)
+    assert.ok(statSync(dir).isDirectory())
+  }
+  assert.deepEqual(req('project.get', { id: p.id }), p)
+  assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
+  assert.deepEqual(readFileSync(store), saved)
+  // Different workspaces have independent write queues. The chosen filename
+  // must still be occupied by exactly one complete workbook.
+  const other = client(t, false)
+  const q = other.req('project.create', {
+    requestId: 'other-output-fixture',
+    name: '另一虚构清册',
+    client: '',
+    kind: '',
+    category: '',
+    fields: [{ id: 'data', name: '合成数据', type: 'text' }],
+    rows: [
+      {
+        id: 'r1',
+        code: 'OTHER',
+        name: '另一虚构标题',
+        matterId: '',
+        values: { data: '另一虚构值' },
+        closed: false,
       },
-    }))
-    const p = req('project.create', {
-      requestId: 'output-integrity-fixture',
-      name: '虚构清册',
-      client: '',
-      kind: '',
-      category: '',
-      fields: [{ id: 'data', name: '合成数据', type: 'text' }],
-      rows,
-    })
-    const selectionArgs = { id: p.id, revision: p.revision, rowIds: rows.map((r) => r.id) }
-    const plan = req('project.report.preview', {
-      ...selectionArgs,
-      fieldIds: ['data'],
-      recipient: '虚构接收方',
-      deadline: '2030-01-01',
-    })
-    const frozen = req('project.report.confirm', { previewId: plan.previewId })
-    const store = join(home, 'personal', 'projects.sqlite')
-    const saved = readFileSync(store)
-    const read = (path) =>
-      req('project.preview', { base64: readFileSync(path).toString('base64'), sheet: '专项清册' }).table
+    ],
+  })
+  const qDraft = other.req('project.report.preview', {
+    id: q.id,
+    revision: q.revision,
+    rowIds: ['r1'],
+    fieldIds: ['data'],
+    recipient: '虚构接收方',
+    deadline: '2030-01-01',
+  })
+  const qReport = other.req('project.report.confirm', { previewId: qDraft.previewId })
+  const otherStore = join(other.home, 'personal', 'projects.sqlite')
+  const otherBytes = readFileSync(otherStore)
+  const race = join(out, 'same-destination.xlsx')
+  const results = await Promise.allSettled([
+    parallel('project.export', { ...selectionArgs, path: race }),
+    other.parallel('project.report.export', { id: q.id, reportId: qReport.id, path: race }),
+  ])
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+  const winner = read(race)
+  if (results[0].status === 'fulfilled') {
+    assert.deepEqual(winner.headers, ['编号', '标题', '合成数据'])
+    assert.deepEqual(
+      winner.rows,
+      rows.map((r) => [r.code, r.name, r.values.data]),
+    )
+  } else {
+    assert.deepEqual(winner.headers, ['编号', '标题', '合成数据', '缺卷状态'])
+    assert.deepEqual(winner.rows, [['OTHER', '另一虚构标题', '另一虚构值', '缺卷']])
+  }
+  const raceBytes = readFileSync(race)
+  req('project.export', { ...selectionArgs, path: race }, undefined, true)
+  assert.deepEqual(readFileSync(race), raceBytes)
+  assert.deepEqual(req('project.get', { id: p.id }), p)
+  assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
+  assert.deepEqual(readFileSync(store), saved)
+  assert.deepEqual(other.req('project.report.get', { id: q.id, reportId: qReport.id }), qReport)
+  assert.deepEqual(readFileSync(otherStore), otherBytes)
+  assert.deepEqual(
+    readdirSync(out).filter((n) => n.endsWith('.tmp')),
+    ['.suitagent-export-unrelated-fixture.tmp'],
+  )
+})
+
+test(
+  '清册和冻结报送写入失败不发布半成品，原路径可重试并保留私有权限',
+  {
+    skip:
+      process.platform === 'win32' && 'synthetic child file-size limit and POSIX permissions require Unix',
+  },
+  (t) => {
+    const { req, home, out, unrelated, p, frozen, store, saved, read, operations } = publicationFixture(t)
     function limited(op, args) {
       const env = { ...process.env, SUITAGENT_HOME: home }
       delete env.SUITAGENT_GRANT
@@ -406,10 +527,7 @@ os.execv(sys.argv[1],[sys.argv[1],sys.argv[2],"-"])
       assert.equal(r.stdout, '')
       assert.match(JSON.parse(r.stderr).error, /完整|准备|保存/)
     }
-    for (const [op, args] of [
-      ['project.export', selectionArgs],
-      ['project.report.export', { id: p.id, reportId: frozen.id }],
-    ]) {
+    for (const [op, args] of operations) {
       const good = join(out, op + '-complete.xlsx')
       req(op, { ...args, path: good })
       const bytes = readFileSync(good)
@@ -425,83 +543,43 @@ os.execv(sys.argv[1],[sys.argv[1],sys.argv[2],"-"])
       req(op, { ...args, path: failed })
       assert.deepEqual(read(failed), read(good))
       assert.equal(statSync(failed).mode & 0o777, 0o600)
-      req(op, { ...args, path: good }, undefined, true)
-      assert.deepEqual(readFileSync(good), bytes)
+    }
+    assert.deepEqual(req('project.get', { id: p.id }), p)
+    assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
+    assert.deepEqual(readFileSync(store), saved)
+    assert.deepEqual(
+      readdirSync(out).filter((n) => n.endsWith('.tmp')),
+      ['.suitagent-export-unrelated-fixture.tmp'],
+    )
+  },
+)
+
+test(
+  '清册和冻结报送拒绝已有及悬空符号链接',
+  { skip: process.platform === 'win32' && 'creating file symlinks may require Windows-specific privileges' },
+  (t) => {
+    const { req, out, unrelated, p, frozen, store, saved, operations } = publicationFixture(t)
+    for (const [op, args] of operations) {
+      const good = join(out, op + '-complete.xlsx')
+      req(op, { ...args, path: good })
+      const bytes = readFileSync(good)
+      assert.ok(bytes.length > 8192)
       const link = join(out, op + '-link.xlsx')
       symlinkSync(good, link)
       req(op, { ...args, path: link }, undefined, true)
       assert.ok(lstatSync(link).isSymbolicLink())
       assert.deepEqual(readFileSync(good), bytes)
-      const missingParent = join(out, op + '-absent-parent')
-      req(op, { ...args, path: join(missingParent, 'not-created.xlsx') }, undefined, true)
-      assert.ok(!existsSync(missingParent))
       const missing = join(out, op + '-missing-target.xlsx')
       const dangling = join(out, op + '-dangling.xlsx')
       symlinkSync(missing, dangling)
       req(op, { ...args, path: dangling }, undefined, true)
       assert.ok(lstatSync(dangling).isSymbolicLink())
       assert.ok(!existsSync(missing))
-      const dir = join(out, op + '-directory.xlsx')
-      mkdirSync(dir)
-      req(op, { ...args, path: dir }, undefined, true)
-      assert.ok(statSync(dir).isDirectory())
+      assert.equal(readFileSync(unrelated, 'utf8'), '虚构已有临时文件')
     }
     assert.deepEqual(req('project.get', { id: p.id }), p)
     assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
     assert.deepEqual(readFileSync(store), saved)
-    // Different workspaces have independent write queues. The chosen filename
-    // must still be occupied by exactly one complete workbook.
-    const other = client(t, false)
-    const q = other.req('project.create', {
-      requestId: 'other-output-fixture',
-      name: '另一虚构清册',
-      client: '',
-      kind: '',
-      category: '',
-      fields: [{ id: 'data', name: '合成数据', type: 'text' }],
-      rows: [
-        {
-          id: 'r1',
-          code: 'OTHER',
-          name: '另一虚构标题',
-          matterId: '',
-          values: { data: '另一虚构值' },
-          closed: false,
-        },
-      ],
-    })
-    const qDraft = other.req('project.report.preview', {
-      id: q.id,
-      revision: q.revision,
-      rowIds: ['r1'],
-      fieldIds: ['data'],
-      recipient: '虚构接收方',
-      deadline: '2030-01-01',
-    })
-    const qReport = other.req('project.report.confirm', { previewId: qDraft.previewId })
-    const otherStore = join(other.home, 'personal', 'projects.sqlite')
-    const otherBytes = readFileSync(otherStore)
-    const race = join(out, 'same-destination.xlsx')
-    const results = await Promise.allSettled([
-      parallel('project.export', { ...selectionArgs, path: race }),
-      other.parallel('project.report.export', { id: q.id, reportId: qReport.id, path: race }),
-    ])
-    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
-    const winner = read(race)
-    if (results[0].status === 'fulfilled')
-      assert.deepEqual(
-        winner.rows.map((r) => r[0]),
-        rows.map((r) => r.code),
-      )
-    else assert.deepEqual(winner.rows, [['OTHER', '另一虚构标题', '另一虚构值', '缺卷']])
-    const raceBytes = readFileSync(race)
-    req('project.export', { ...selectionArgs, path: race }, undefined, true)
-    assert.deepEqual(readFileSync(race), raceBytes)
-    assert.deepEqual(req('project.get', { id: p.id }), p)
-    assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
-    assert.deepEqual(readFileSync(store), saved)
-    assert.deepEqual(other.req('project.report.get', { id: q.id, reportId: qReport.id }), qReport)
-    assert.deepEqual(readFileSync(otherStore), otherBytes)
     assert.deepEqual(
       readdirSync(out).filter((n) => n.endsWith('.tmp')),
       ['.suitagent-export-unrelated-fixture.tmp'],
