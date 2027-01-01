@@ -14,6 +14,7 @@ import {
 } from './calculator.ts'
 import { legalTools, type LegalToolId } from './quickToolPreferences'
 import { LprReference } from './LprReference'
+import { LibertyCompensation } from './LibertyCompensation'
 import './toolbox.css'
 
 const errorKeys = {
@@ -613,8 +614,10 @@ export function LegalTool({ tool }: { tool: LegalToolId }) {
     <Interest />
   ) : tool === 'delay' ? (
     <DelayedPerformance />
-  ) : (
+  ) : tool === 'lpr' ? (
     <LprReference />
+  ) : (
+    <LibertyCompensation />
   )
 }
 

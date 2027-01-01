@@ -80,3 +80,15 @@ test('LPR 历史查询新增但不改变旧固定项，显式固定后仅保存 
   assert.deepEqual(togglePin([...old, 'lpr'], 'lpr'), old)
   assert.deepEqual(readPins('["delay","lpr", "lpr", {"date":"2026-12-31"}]'), ['delay', 'lpr'])
 })
+
+test('国家赔偿工具可显式固定，保持既有默认和 LPR 固定偏好', () => {
+  const old = ['delay', 'fee', 'lpr']
+  assert.deepEqual(readPins(null), ['period', 'fee', 'interest', 'delay'])
+  assert.deepEqual(readPins(JSON.stringify(old)), old)
+  assert.equal(legalTools.find(({ id }) => id === 'liberty-compensation')?.label, '国家赔偿人身自由估算')
+  assert.deepEqual(togglePin(old, 'liberty-compensation'), [...old, 'liberty-compensation'])
+  assert.deepEqual(readPins('["liberty-compensation","lpr","liberty-compensation",{"date":"2026-12-31"}]'), [
+    'liberty-compensation',
+    'lpr',
+  ])
+})
