@@ -1,0 +1,19 @@
+{
+  "快捷工具": ["Quick tools", "クイックツール"],
+  "收起快捷工具": ["Hide quick tools", "クイックツールを閉じる"],
+  "固定常用工具，收起后可随时重新打开。只保存固定顺序，不保存计算输入。": [
+    "Pin frequently used tools and reopen at any time. Only pin order is saved, never calculation inputs.",
+    "よく使うツールを固定し、いつでも開き直せます。固定順序のみを保存し、計算入力は保存しません。"
+  ],
+  "已固定工具": ["Pinned tools", "固定ツール"],
+  "尚未固定工具，请打开管理固定。": [
+    "No pinned tools. Open manage pins.",
+    "固定ツールはありません。固定の管理を開いてください。"
+  ],
+  "管理固定": ["Manage pins", "固定を管理"],
+  "其他工具": ["Other tools", "その他のツール"],
+  "上移工具 {name}": ["Move {name} up", "{name} を上へ"],
+  "下移工具 {name}": ["Move {name} down", "{name} を下へ"],
+  "取消固定 {name}": ["Unpin {name}", "{name} の固定を解除"],
+  "固定工具 {name}": ["Pin {name}", "{name} を固定"]
+}

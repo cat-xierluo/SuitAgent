@@ -1,0 +1,14 @@
+{
+  "上次目录公告停用日期：{date}": [
+    "Last catalog announced shutdown date: {date}",
+    "前回の一覧で告知された停止日：{date}"
+  ],
+  "上次目录明确未公布停用日期": [
+    "Last catalog explicitly reports no announced shutdown date",
+    "前回の一覧では停止日の告知なしと明示"
+  ],
+  "仅为历史公告，不代表当前状态、可用性或权限；不会自动禁用或替换模型。": [
+    "Historical announcement, not current status, availability or access; does not automatically disable or replace models.",
+    "過去の告知であり、現在の状態を示すものではありません。利用可否や権限も示さず、自動的なモデルの無効化や置換は行いません。"
+  ]
+}

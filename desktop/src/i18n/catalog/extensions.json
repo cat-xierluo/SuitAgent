@@ -12,6 +12,10 @@
   ],
   "序号": ["Serial", "シリアル番号"],
   "内置目录": ["Bundled catalog", "内蔵カタログ"],
+  "最近一次成功读取使用内置目录，当时本机缓存槽无记录。": [
+    "The last successful read used the bundled catalog; no local cache entry existed at that time.",
+    "前回の読み込み成功時は内蔵カタログを使用し、その時点でローカルキャッシュの記録はありませんでした。"
+  ],
   "本机缓存": ["Local cache", "ローカルキャッシュ"],
   "目录已过期": ["Catalog expired", "カタログの有効期限切れ"],
   "正在处理…": ["Working…", "処理中…"],

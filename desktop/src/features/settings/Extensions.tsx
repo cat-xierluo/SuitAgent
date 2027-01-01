@@ -36,6 +36,7 @@ const labels: Record<Action, string> = {
 export default function Extensions({ execute, demo }: Pick<Features, 'execute'> & { demo: boolean }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [busy, setBusy] = useState(false)
+  const [reading, setReading] = useState(false)
   const lock = useRef(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -47,6 +48,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
   const [plan, setPlan] = useState<{ action: Action; item: Item; value: Plan } | null>(null)
   const [document, setDocument] = useState<Document | null>(null)
   const generation = useRef(0)
+  const importGeneration = useRef(0)
   const review = useRef<HTMLElement>(null)
   const items = (catalog?.items ?? []).filter(
     (entry) =>
@@ -62,6 +64,8 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
     if (plan || document) review.current?.scrollIntoView({ block: 'nearest' })
   }, [plan, document])
   function clearSelection() {
+    importGeneration.current++
+    setReading(false)
     setSelected(null)
     setPlan(null)
     setVersion('')
@@ -71,6 +75,8 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
   }
   async function run<T>(operation: () => Promise<T>, done: (result: T) => void) {
     if (lock.current) return
+    importGeneration.current++
+    setReading(false)
     lock.current = true
     setBusy(true)
     setError('')
@@ -92,6 +98,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
     void run(() => execute<Catalog>('extensions.list', {}), setCatalog)
     return () => {
       generation.current++
+      importGeneration.current++
       lock.current = false
     }
     // The component is remounted when its workspace or active section changes.
@@ -118,20 +125,37 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || lock.current) return
+    const current = ++importGeneration.current
     setVersion('')
     setDocument(null)
     setPlan(null)
+    setError('')
+    setNotice('')
     if (file.size > 1024 * 1024) {
+      setReading(false)
       setError(t('文件超过 1 MiB，未导入。'))
       return
     }
-    void run(
-      async () => execute<Catalog>('extensions.import', { bundle: await file.text() }),
-      (value) => {
-        setCatalog(value)
-        setNotice(t('本机签名目录已导入。'))
-      },
-    )
+    setReading(true)
+    void (async () => {
+      try {
+        const bundle = await file.text()
+        if (current !== importGeneration.current || lock.current) return
+        setReading(false)
+        void run(
+          () => execute<Catalog>('extensions.import', { bundle }),
+          (value) => {
+            setCatalog(value)
+            setNotice(t('本机签名目录已导入。'))
+          },
+        )
+      } catch (e) {
+        if (current === importGeneration.current) {
+          setReading(false)
+          setError(errorText(e))
+        }
+      }
+    })()
   }
   function prepare(action: Action) {
     if (!item || item.kind !== 'skill' || (item.example && !demo)) return
@@ -196,14 +220,14 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
   const unavailable = !item || item.kind !== 'skill'
   const cannotInstall = unavailable || !item.installable || (item.example && !demo)
   return (
-    <section className="ext" data-testid="extensions" aria-labelledby="ext-title" aria-busy={busy}>
+    <section className="ext" data-testid="extensions" aria-labelledby="ext-title" aria-busy={busy || reading}>
       <header className="ext-header">
         <div>
           <h2 id="ext-title">{t('扩展中心')}</h2>
           <p>{t('发现文档技能，核对权限后在当前工作区使用。')}</p>
         </div>
         <div className="ext-actions">
-          <button type="button" className="sa-btn" disabled={busy} onClick={refresh}>
+          <button type="button" className="sa-btn" disabled={busy || reading} onClick={refresh}>
             {t('刷新本机目录')}
           </button>
           <label className={'sa-btn ext-import' + (busy ? ' disabled' : '')}>
@@ -221,15 +245,18 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
           {catalog.expired && <strong> · {t('目录已过期')}</strong>}
         </p>
       )}
+      {catalog?.origin === 'bundled' && (
+        <p className="ext-hint">{t('最近一次成功读取使用内置目录，当时本机缓存槽无记录。')}</p>
+      )}
       {catalog && !catalog.items.some((entry) => !entry.example) && (
         <p className="ext-demo">{t('暂无正式条目。示例仅在演示工作区可安装。')}</p>
       )}
-      {busy && <p role="status">{t('正在处理…')}</p>}
+      {(busy || reading) && <p role="status">{t('正在处理…')}</p>}
       {error && (
         <div className="ext-error" role="alert">
           {t('操作未完成')}：{error}{' '}
           {!catalog && (
-            <button type="button" className="sa-link" disabled={busy} onClick={load}>
+            <button type="button" className="sa-link" disabled={busy || reading} onClick={load}>
               {t('重试')}
             </button>
           )}
@@ -250,7 +277,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                 type="button"
                 key={id}
                 aria-pressed={tab === id}
-                disabled={busy}
+                disabled={busy || reading}
                 onClick={() => {
                   if (tab !== id) clearSelection()
                   setTab(id)
@@ -266,7 +293,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
               <input
                 type="search"
                 value={query}
-                disabled={busy}
+                disabled={busy || reading}
                 onChange={(e) => {
                   clearSelection()
                   setQuery(e.target.value)
@@ -278,7 +305,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
               <span>{t('类型')}</span>
               <select
                 value={kind}
-                disabled={busy}
+                disabled={busy || reading}
                 onChange={(e) => {
                   clearSelection()
                   setKind(e.target.value)
@@ -298,7 +325,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                 <button
                   type="button"
                   key={entry.id}
-                  disabled={busy}
+                  disabled={busy || reading}
                   data-extension-id={entry.id}
                   className={'ext-row' + (selected === entry.id ? ' selected' : '')}
                   aria-pressed={selected === entry.id}
@@ -386,7 +413,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                       <select
                         data-ext-version
                         value={version || item.version}
-                        disabled={busy || cannotInstall}
+                        disabled={busy || reading || cannotInstall}
                         onChange={(e) => {
                           setPlan(null)
                           setVersion(e.target.value)
@@ -407,7 +434,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                           type="button"
                           className="sa-btn primary"
                           data-ext-action="install"
-                          disabled={busy || cannotInstall}
+                          disabled={busy || reading || cannotInstall}
                           onClick={() => prepare('install')}
                         >
                           {t('安装')}
@@ -418,7 +445,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                             type="button"
                             className="sa-btn"
                             data-ext-action={item.enabled ? 'disable' : 'enable'}
-                            disabled={busy || (item.example && !demo)}
+                            disabled={busy || reading || (item.example && !demo)}
                             onClick={() => prepare(item.enabled ? 'disable' : 'enable')}
                           >
                             {t(item.enabled ? '停用' : '启用')}
@@ -427,7 +454,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                             type="button"
                             className="sa-btn"
                             data-ext-action="use"
-                            disabled={busy || !item.enabled || (item.example && !demo)}
+                            disabled={busy || reading || !item.enabled || (item.example && !demo)}
                             onClick={use}
                           >
                             {t('打开技能正文')}
@@ -436,7 +463,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                             type="button"
                             className="sa-btn"
                             data-ext-action="update"
-                            disabled={busy || !item.canUpdate || (item.example && !demo)}
+                            disabled={busy || reading || !item.canUpdate || (item.example && !demo)}
                             onClick={() => prepare('update')}
                           >
                             {t('更新')}
@@ -445,7 +472,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                             type="button"
                             className="sa-btn"
                             data-ext-action="rollback"
-                            disabled={busy || !item.previous || (item.example && !demo)}
+                            disabled={busy || reading || !item.previous || (item.example && !demo)}
                             onClick={() => prepare('rollback')}
                           >
                             {t('回退')}
@@ -454,7 +481,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                             type="button"
                             className="sa-btn"
                             data-ext-action="uninstall"
-                            disabled={busy || (item.example && !demo)}
+                            disabled={busy || reading || (item.example && !demo)}
                             onClick={() => prepare('uninstall')}
                           >
                             {t('卸载')}
@@ -499,7 +526,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                         <button
                           type="button"
                           className="sa-btn"
-                          disabled={busy}
+                          disabled={busy || reading}
                           onClick={() => setPlan(null)}
                         >
                           {t('取消')}
@@ -508,7 +535,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                           type="button"
                           className="sa-btn primary"
                           data-ext-action="confirm"
-                          disabled={busy}
+                          disabled={busy || reading}
                           onClick={confirm}
                         >
                           {t('确认')}
@@ -523,7 +550,7 @@ export default function Extensions({ execute, demo }: Pick<Features, 'execute'> 
                       </h4>
                       <p>{t('正文可复制到任务中。')}</p>
                       <pre tabIndex={0}>{document.content}</pre>
-                      <button type="button" className="sa-btn" disabled={busy} onClick={copy}>
+                      <button type="button" className="sa-btn" disabled={busy || reading} onClick={copy}>
                         {t('复制正文')}
                       </button>
                     </section>

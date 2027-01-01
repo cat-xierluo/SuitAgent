@@ -524,6 +524,66 @@ pub(super) fn dispatch(
         "connection.inspect" => endpoint::inspect(&p),
         "connection.discover" if p["includeRuntime"] == true => discover_with_runtime(root),
         "connection.discover" => Ok(json!({"items":harness::discover()})),
+        "connection.update.inspect" => {
+            confirm(&p)?;
+            if p.as_object().is_none_or(|fields| {
+                fields.keys().any(|key| {
+                    !["id", "revision", "confirm", "checkLatest"].contains(&key.as_str())
+                })
+            }) {
+                return Err(
+                    "版本更新核对仅接受已启用接入、修订号、本人确认与是否查询官方参考。".into(),
+                );
+            }
+            let check_latest = match p.get("checkLatest") {
+                None => false,
+                Some(value) => value.as_bool().ok_or("请明确是否查询官方参考版本。")?,
+            };
+            let v = current(&db(root)?, &p, false)?;
+            if !v.harness() {
+                return Err("仅已启用的本机助理支持程序更新核对。".into());
+            }
+            drop(guard);
+            let result =
+                harness::update::inspect(&v.harness_id, &v.path, &v.fingerprint, check_latest);
+            let _settle = ws.gate()?;
+            if current(&db(root)?, &p, false)? != v {
+                return Err(CHANGED.into());
+            }
+            Ok(json!({
+                "profileId":v.id, "revision":v.revision, "harnessId":v.harness_id,
+                "state":result.state, "current":result.current,
+                "sourceHint":result.source_hint, "sourceVerified":false, "managedUpdate":false,
+                "referenceChannel":result.channel, "referenceSource":result.reference_source,
+                "officialReferenceVersion":result.reference,
+                "checkedAt":chrono::Utc::now().to_rfc3339(),
+            }))
+        }
+        "connection.version" => {
+            confirm(&p)?;
+            if p.as_object().is_none_or(|fields| {
+                fields
+                    .keys()
+                    .any(|key| !["id", "revision", "confirm"].contains(&key.as_str()))
+            }) {
+                return Err("版本读取仅接受已启用接入、修订号与本人确认。".into());
+            }
+            let v = current(&db(root)?, &p, false)?;
+            if !v.harness() {
+                return Err("仅已启用的本机助理支持读取程序版本。".into());
+            }
+            drop(guard);
+            let result = harness::version::read(&v.harness_id, &v.path, &v.fingerprint);
+            let _settle = ws.gate()?;
+            if current(&db(root)?, &p, false)? != v {
+                return Err(CHANGED.into());
+            }
+            Ok(json!({
+                "profileId": v.id, "revision": v.revision, "harnessId": v.harness_id,
+                "state": result.state, "version": result.version,
+                "checkedAt": chrono::Utc::now().to_rfc3339(),
+            }))
+        }
         "connection.save" => save(root, p),
         "connection.select" => {
             let c = db(root)?;

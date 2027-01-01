@@ -61,6 +61,38 @@
     "プレビューしたファイル名のみから提案します。資料の種類、案件、タスクを確認してください。"
   ],
   "文件名或类型待核对": ["Check filename or type", "ファイル名または種類を要確認"],
+  "休息一下 · 游戏选择": ["Take a break · Games", "ひと休み · ゲーム"],
+  "休息一下": ["Take a break", "ひと休み"],
+  "选一个小游戏，随时返回工作台。": [
+    "Pick a game and return to your workspace anytime.",
+    "ゲームを選んで、いつでも作業に戻れます。"
+  ],
+  "空当接龙": ["FreeCell", "フリーセル"],
+  "52 张牌，四个空格，四组收牌。": [
+    "52 cards, four free cells, four foundations.",
+    "52枚のカード、4つの空きセルと4つの組札。"
+  ],
+  "按花色从 A 到 K 收齐四组牌。": [
+    "Build all four suits from A to K.",
+    "4つのスートを A から K までそろえます。"
+  ],
+  "空格": ["Free cells", "空きセル"],
+  "空格 {n}": ["Free cell {n}", "空きセル {n}"],
+  "收牌区": ["Foundations", "組札"],
+  "收牌区 {suit}": ["Foundation {suit}", "組札 {suit}"],
+  "牌列": ["Tableau", "場札"],
+  "牌列 {n}": ["Column {n}", "列 {n}"],
+  "四组牌全部收齐，完成！": ["All four foundations complete!", "4つの組札が完成しました！"],
+  "已选择 {card}，点击可放置的位置。": [
+    "Selected {card}. Choose an available destination.",
+    "{card} を選択中。移動できる場所を選んでください。"
+  ],
+  "点选列底或空格的牌，再点目标；红黑交替、点数递减，每次移动一张。": [
+    "Choose an exposed card or free cell, then its destination. Alternate colors in descending rank; move one card at a time.",
+    "列の末尾または空きセルのカードを選び、移動先を選択します。赤黒交互に数字を下げ、1枚ずつ移動します。"
+  ],
+  "新牌局": ["New deal", "新しい配札"],
+  "返回游戏选择": ["Back to games", "ゲーム選択に戻る"],
   "外观与动效": ["Appearance & motion", "外観と動き"],
   "在这里试一试，完成后保存在本机。": [
     "Preview here, then save on this device.",
@@ -589,6 +621,10 @@
   "正在核对技能…": ["Checking skills…", "スキルを確認中…"],
   "目录已过期，请核对": ["Catalog expired; please check", "カタログの有効期限切れ。ご確認ください"],
   "当前没有已启用的技能。": ["No skills are currently enabled.", "現在、有効なスキルはありません。"],
+  "目录中的演示技能仅在演示工作区提供。": [
+    "The demo skill in this catalog is available only in the demo workspace.",
+    "このカタログのデモスキルはデモワークスペースでのみ利用できます。"
+  ],
   "带入输入框": ["Add to input", "入力欄に追加"],
   "复制完整指引": ["Copy full instructions", "指示全文をコピー"]
 }

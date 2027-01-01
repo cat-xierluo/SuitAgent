@@ -408,3 +408,17 @@ dialog.cn-sheet.cn-dialog {
   cursor: pointer;
   color: var(--accent);
 }
+
+.cn-guidance {
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cn-guidance p {
+  margin: 4px 0;
+}
+.cn-guidance a {
+  color: var(--accent);
+}

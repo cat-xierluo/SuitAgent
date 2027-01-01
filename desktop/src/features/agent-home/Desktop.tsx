@@ -44,6 +44,7 @@ import {
   type Tile,
   type TileId,
 } from './layout'
+import { AgentOnboarding } from './AgentOnboarding'
 import './desk.css'
 
 type Props = {
@@ -297,6 +298,7 @@ export default function Desktop(p: Props) {
   const empty = !p.data.matters.length && !p.data.demo
   return (
     <>
+      <AgentOnboarding key={key} demo={p.data.demo} hidden={p.compact || p.arranging || !p.data.workspace} />
       <div className={'dt-grid' + (p.compact ? ' dt-focus' : '')} data-testid="my-desk">
         {current.map((t) =>
           t.id === 'agent' ? (

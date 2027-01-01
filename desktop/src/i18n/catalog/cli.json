@@ -1,4 +1,28 @@
 {
+  "读取已启用的本机助理程序版本": [
+    "Read the enabled local assistant program version",
+    "有効なローカルアシスタントのプログラム版を読み取る"
+  ],
+  "含 profileId、revision、harnessId、state、version（未读取时为 null）与 checkedAt。state 为 read、missing、changed、unavailable 或 unknown。": [
+    "Includes profileId, revision, harnessId, state, version (null if unread) and checkedAt. State is read, missing, changed, unavailable or unknown.",
+    "profileId、revision、harnessId、state、version（未読の場合は null）、checkedAt を含みます。state は read、missing、changed、unavailable、unknown のいずれかです。"
+  ],
+  "仅本人确认后，对已启用且身份匹配的 Codex 或 Claude 固定运行 --version；不传案情，SuitAgent 不读取登录凭据、不请求模型或更新。版本可读不等同于模型可用；不支持的输出、超时或执行失败返回 unknown。外部程序拥有独立权限。": [
+    "Only after personal confirmation, run fixed --version for an enabled, identity-matched Codex or Claude. No case data, sign-in credential reads by SuitAgent, model requests or updates. A readable version does not prove model availability. Unsupported output, timeout or execution failure returns unknown. The external program has independent permissions.",
+    "本人の確認後にのみ、有効かつ識別が一致する Codex または Claude で固定の --version を実行します。案件情報の送信、SuitAgent によるログイン認証情報の読み取り、モデル要求、更新は行いません。バージョンを読み取れてもモデルの利用可能性は保証しません。未対応の出力、タイムアウト、実行失敗は unknown を返します。外部プログラムは独自の権限を持ちます。"
+  ],
+  "核对已启用本机助理与官方参考版本": [
+    "Compare the enabled local assistant with the official reference version",
+    "有効なローカルアシスタントと公式参考版を比較する"
+  ],
+  "含 profileId、revision、harnessId、state、current、sourceHint、sourceVerified、managedUpdate、referenceChannel、referenceSource、officialReferenceVersion、checkedAt。": [
+    "Includes profileId, revision, harnessId, state, current, sourceHint, sourceVerified, managedUpdate, referenceChannel, referenceSource, officialReferenceVersion and checkedAt.",
+    "profileId、revision、harnessId、state、current、sourceHint、sourceVerified、managedUpdate、referenceChannel、referenceSource、officialReferenceVersion、checkedAt を含みます。"
+  ],
+  "默认只读取已启用程序版本；checkLatest=true 才查询固定厂商 latest 参考。state 为 notRequested、referenceHigher、referenceEqual、referenceLower、missing、changed、unavailable 或 unknown。来源提示不等于安装渠道验证；managedUpdate=false。上游参考版本不证明该安装可升级，不自动更新、不请求模型。外部程序有独立权限。": [
+    "By default, read only the enabled program version; checkLatest=true queries the fixed vendor latest reference. State is notRequested, referenceHigher, referenceEqual, referenceLower, missing, changed, unavailable or unknown. Source hints do not verify the installation channel; managedUpdate=false. The upstream reference does not prove this installation can be upgraded; no auto-update or model request. External programs retain independent permissions.",
+    "既定では有効なプログラムのバージョンだけを読み取り、checkLatest=true の場合のみ固定された提供元 latest の参考版を照会します。state は notRequested、referenceHigher、referenceEqual、referenceLower、missing、changed、unavailable、unknown のいずれかです。出所のヒントはインストール経路を検証するものではなく、managedUpdate=false です。上流の参考版はこの環境で更新できる証明ではありません。自動更新やモデル要求は行わず、外部プログラムは独自の権限を持ちます。"
+  ],
   "向岗位助理交办任务": ["Assign a task to a role assistant", "役割アシスタントにタスクを依頼"],
   "新建或重试返回的任务对象，含 taskId、status 与 revision。": [
     "The new or retried task object, including taskId, status and revision.",

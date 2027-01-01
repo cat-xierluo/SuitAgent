@@ -1,0 +1,91 @@
+{
+  "你好，我是你的法律工作助理": [
+    "Hello, I’m your legal work assistant",
+    "こんにちは。あなたの法律業務アシスタントです"
+  ],
+  "你决定我能做什么": ["You decide what I can do", "できることはあなたが決めます"],
+  "选择适合你的执行方式": ["Choose how you want to work", "自分に合った実行方法を選ぶ"],
+  "先预览，再确认": ["Preview before you confirm", "確認する前にプレビュー"],
+  "成果交给你复核": ["Results are yours to review", "成果はあなたがレビューします"],
+  "用现有规则处理工作记录与交办，不必先连接外部模型。": [
+    "Handle work records and tasks using built-in rules, without connecting an external model first.",
+    "外部モデルを先に接続せず、組み込みルールで業務記録と依頼を処理します。"
+  ],
+  "已安装的本机助理": ["Installed local assistant", "インストール済みのローカルアシスタント"],
+  "在设置中核对可信程序并启用；正式请求仍由你逐次确认。": [
+    "Verify and enable a trusted program in Settings. Confirm each real request yourself.",
+    "設定で信頼できるプログラムを確認して有効化します。実際のリクエストは毎回あなたが確認します。"
+  ],
+  "外接模型服务": ["External model service", "外部モデルサービス"],
+  "自行选择服务和模型，在真正发送前核对目标与内容。": [
+    "Choose a service and model, then check the destination and contents before sending.",
+    "サービスとモデルを選び、実際に送信する前に宛先と内容を確認します。"
+  ],
+  "重看 Agent 引导": ["Review Agent guide", "Agent ガイドをもう一度見る"],
+  "继续 Agent 引导": ["Continue Agent guide", "Agent ガイドを続ける"],
+  "已完成本地练习": ["Local practice complete", "ローカル練習完了"],
+  "认识 SuitAgent": ["Meet SuitAgent", "SuitAgent を知る"],
+  "稍后体验": ["Try later", "後で試す"],
+  "引导 {step}/{total}": ["Guide {step}/{total}", "ガイド {step}/{total}"],
+  "我可以陪你整理案卷、核对材料和准备文书。最后的事实判断与决定，始终由你作出。": [
+    "I can help organize cases, check materials, and prepare documents. You always make the final factual judgments and decisions.",
+    "案件の整理、資料の確認、文書の準備をお手伝いします。最終的な事実判断と決定は常にあなたが行います。"
+  ],
+  "从当前案卷和选定材料开始，先明确交办目标，再核对实际要使用的内容。": [
+    "Start with the current case and selected materials. Define the task, then check exactly what will be used.",
+    "現在の案件と選んだ資料から始めます。依頼の目的を決め、実際に使用する内容を確認します。"
+  ],
+  "选择案卷与材料，由你控制。": [
+    "You control which cases and materials are selected.",
+    "案件と資料の選択はあなたが管理します。"
+  ],
+  "外接请求在明确确认后才会发送。": [
+    "External requests are sent only after explicit confirmation.",
+    "外部リクエストは明示的な確認後にのみ送信します。"
+  ],
+  "助理提出建议，正式成果仍由你复核。": [
+    "The assistant offers suggestions; you review the formal results.",
+    "アシスタントは提案し、正式な成果はあなたがレビューします。"
+  ],
+  "先了解三种方式。这里的选择仅用于说明，不改变任何接入设置。": [
+    "Explore three ways to work. Your choice here is illustrative and does not change any connection settings.",
+    "3つの方法を確認しましょう。ここでの選択は説明のためだけで、接続設定は変更されません。"
+  ],
+  "了解执行方式": ["Explore execution modes", "実行方法を確認"],
+  "这是一项完全虚构的本地练习。先查看交办内容，再决定是否演练确认。": [
+    "This is a completely fictional local exercise. Preview the task, then decide whether to practice confirming it.",
+    "架空のデータだけを使うローカル練習です。依頼内容を確認してから、確認操作を練習するか決めます。"
+  ],
+  "练习预览": ["Practice preview", "練習プレビュー"],
+  "不会发送": ["Nothing will be sent", "送信は行いません"],
+  "示例目标": ["Example objective", "例の目的"],
+  "列出虚构案卷还需补齐的材料。": [
+    "List the missing materials for a fictitious case.",
+    "架空案件で不足している資料を挙げる。"
+  ],
+  "示例材料": ["Example materials", "例の資料"],
+  "已收到申请说明，尚未收到签字页。": [
+    "The application summary was received; the signed page is missing.",
+    "申請説明書は受領済みですが、署名ページは未受領です。"
+  ],
+  "本次去向": ["Destination", "送信先"],
+  "仅此页面的模拟练习": ["Simulated exercise on this page only", "このページ内だけの模擬練習"],
+  "你已演练确认。下面是预设的示例答复，不是实际模型生成的结果。": [
+    "You have practiced confirming. The following is a preset example, not an actual model-generated response.",
+    "確認操作を練習しました。以下は用意された例で、実際のモデルが生成した結果ではありません。"
+  ],
+  "练习结果": ["Practice result", "練習結果"],
+  "待补材料：签字页。请先核对原材料是否已经包含签字页，再决定后续办理。": [
+    "Missing material: signed page. Check whether the originals already contain it before deciding what to do next.",
+    "不足資料：署名ページ。まず原資料に署名ページが含まれていないか確認し、その後の対応を決めてください。"
+  ],
+  "这一步没有写入案卷、创建任务或运行模型。": [
+    "This step did not edit a case, create a task, or run a model.",
+    "この操作で案件への書き込み、タスクの作成、モデルの実行は行っていません。"
+  ],
+  "上一步引导": ["Previous guide step", "前のガイドへ"],
+  "开始了解": ["Get started", "はじめる"],
+  "确认模拟交办": ["Confirm practice task", "模擬依頼を確認"],
+  "完成练习并返回工作台": ["Finish practice and return to desk", "練習を終えて作業台に戻る"],
+  "继续引导": ["Continue guide", "ガイドを続ける"]
+}

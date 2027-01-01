@@ -47,6 +47,8 @@ import AgentHome from './features/agent-home'
 import { PetPanel, PetToggle } from './features/pet'
 import { createPetIntakeHandoff, intakeDialogOpen, type PetIntakeTicket } from './features/pet/handoff'
 import Projects from './features/projects'
+import LegalToolbox from './features/legal-toolbox'
+import { QuickTools } from './features/legal-toolbox/QuickTools'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
 import StarBreak from './features/appearance/StarBreak'
@@ -856,6 +858,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
             </button>
           )}
           <PetToggle open={petOpen} toggle={togglePet} />
+          <QuickTools demo={demo} />
           <AppearanceButton />
           <ReminderButton state={reminders} open={() => openSettings('workspace')} />
           <button
@@ -986,6 +989,9 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                 onNew={create}
               />
             )}
+          </div>
+          <div className="sa-view" hidden={active !== 'legal-tools'}>
+            {active === 'legal-tools' && <LegalToolbox />}
           </div>
           <div className="sa-view" hidden={active !== 'today'}>
             {matters.length || data.events.length || data.exchangePending || data.exchangeProblem ? (

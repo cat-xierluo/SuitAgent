@@ -1,5 +1,19 @@
 export type Protocol = 'chat' | 'responses' | 'anthropic' | 'gemini'
 export type KeyMode = 'none' | 'session' | 'system'
+export type ModelLifecycle = 'active' | 'deprecated' | 'retired' | 'unknown'
+export interface ModelCapabilities {
+  contextWindow?: number
+  supportsImageInput?: boolean
+  supportsVideoInput?: boolean
+  supportsReasoning?: boolean
+  inputTokenLimit?: number
+  outputTokenLimit?: number
+  supportsThinking?: boolean
+  generationMethods?: string[]
+  maxOutputTokensParameter?: number
+  supportsPdfInput?: boolean
+  supportsStructuredOutputs?: boolean
+}
 export interface Preset {
   id: string
   name: string
@@ -27,6 +41,10 @@ export interface Profile {
   keyState: 'none' | 'systemReference' | 'session' | 'missing'
   model: string
   models: string[]
+  modelLifecycle?: Record<string, ModelLifecycle>
+  modelShutdownDates?: Record<string, string | null>
+  modelCapabilities?: Record<string, ModelCapabilities>
+  modelsReadAt?: string
   status: 'saved' | 'listed' | 'verified'
   verifiedAt?: string | null
   harnessId?: string
