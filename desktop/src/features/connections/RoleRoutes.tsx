@@ -6,6 +6,7 @@ import type { Role } from '../agents'
 import { ModelPicker } from './ModelPicker'
 import { selectable, usable, type Profile, type Route, type Routes } from './types'
 import { useWorkspaceScope } from './WorkspaceScope'
+import { connectionLabel, connectionMarker } from './displayLabel'
 
 type Draft = {
   roleId: Role['roleId']
@@ -38,6 +39,17 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const sequence = useRef(0)
+  const displayName = (profile: Profile) => {
+    const valid = profiles.filter((p) => typeof p.id === 'string' && !!p.id.trim())
+    if (typeof profile.id !== 'string' || !profile.id.trim()) return t('历史接入说明待核')
+    if (valid.filter((p) => p.id === profile.id).length !== 1) return t('历史接入说明待核')
+    const peers = valid.filter((p) => connectionMarker(p.id) === connectionMarker(profile.id))
+    if (new Set(peers.map((p) => p.id)).size !== peers.length) return t('历史接入说明待核')
+    const label = connectionLabel(profile, valid)
+    if (peers.length < 2) return label
+    const order = peers.map((p) => p.id).sort()
+    return `${label} · ${t('同标记第 {number} 项（仅当前集合）', { number: order.indexOf(profile.id) + 1 })}`
+  }
   useEffect(() => {
     onDirty(!!draft || busy)
   }, [draft, busy, onDirty])
@@ -131,6 +143,13 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
       )}
       {roles.map((role) => {
         const route = routes?.routes.find((item) => item.roleId === role.roleId)
+        const routeProfile =
+          route &&
+          typeof route.profileId === 'string' &&
+          route.profileId.trim() &&
+          Number.isSafeInteger(route.profileRevision)
+            ? profiles.find((p) => p.id === route.profileId && p.revision === route.profileRevision)
+            : undefined
         return (
           <article className="cn-route" key={role.roleId}>
             <div>
@@ -138,7 +157,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
               <p>
                 {route
                   ? t('{v0} · {v1} · {v2}', {
-                      v0: route.name,
+                      v0: routeProfile ? displayName(routeProfile) : t('历史接入说明待核'),
                       v1: route.model || t('程序默认模型'),
                       v2: route.protocol,
                     })
@@ -214,7 +233,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
               </option>
               {profiles.map((p) => (
                 <option key={p.id} value={p.id} disabled={!selectable(p)}>
-                  {p.name} · {p.kind === 'api' ? p.protocol : t('本机助理')}
+                  {displayName(p)} · {p.kind === 'api' ? p.protocol : t('本机助理')}
                   {selectable(p) ? '' : t('（不可用）')}
                 </option>
               ))}
@@ -248,7 +267,7 @@ export function RoleRoutes({ execute, active, profiles, blocked, onDirty }: Prop
                   draft.roleId,
                 ),
                 choice: profile
-                  ? `${profile.name} · ${profile.kind === 'api' ? draft.model : profile.model || t('程序默认模型')}`
+                  ? `${displayName(profile)} · ${profile.kind === 'api' ? draft.model : profile.model || t('程序默认模型')}`
                   : routes?.routes.some((x) => x.roleId === draft.roleId)
                     ? t('清除推荐')
                     : t('不设置'),
