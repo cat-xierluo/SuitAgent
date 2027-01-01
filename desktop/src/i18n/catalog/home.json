@@ -1,4 +1,54 @@
 {
+  "日程": ["Event", "予定"],
+  "查看近期条目": ["Show upcoming items", "直近の予定・期限を表示"],
+  "关闭近期条目": ["Hide upcoming items", "直近の予定・期限を非表示"],
+  "未来七天没有已登记的日程、期限或回看。": [
+    "No recorded events, deadlines or follow-ups in the next seven days.",
+    "今後7日間に登録済みの予定、期限、再確認はありません。"
+  ],
+  "另有 {n} 项，请打开日历。": ["{n} more; open the calendar.", "ほか {n} 件。カレンダーを開いてください。"],
+  "另有 {n} 份材料": ["{n} more materials", "ほか資料 {n} 件"],
+  "近期条目": ["Upcoming items", "直近の予定・期限"],
+  "桌面助理 Pet": ["Desktop Pet assistant", "デスクトップ Pet アシスタント"],
+  "部分数据待核对": ["Some data needs checking", "一部データは要確認"],
+  "数据暂不可用": ["Data temporarily unavailable", "データを取得できません"],
+  "日程 {event} · 期限 {due} · 回看 {review}": [
+    "Events {event} · deadlines {due} · follow-ups {review}",
+    "予定 {event} · 期限 {due} · 再確認 {review}"
+  ],
+  "上次读取已过期或刷新失败，请核对工作台。": [
+    "Last read is stale or refresh failed; check the workspace.",
+    "前回の取得情報が古いか更新に失敗しました。ワークスペースをご確認ください。"
+  ],
+  "当前工作区数据暂不可用。": [
+    "Current workspace data is unavailable.",
+    "現在のワークスペースのデータを取得できません。"
+  ],
+  "当前工作区 · 最近读取": ["Current workspace · recently read", "現在のワークスペース · 最近取得"],
+  "接收材料": ["Receive materials", "資料を受け取る"],
+  "进入 Agent 首页拖入材料": ["Drop files on Agent Home", "Agent ホームで資料をドロップ"],
+  "材料建议待本人确认": ["Material suggestions need your confirmation", "資料の提案は本人の確認が必要です"],
+  "未来七天（含今天）": ["Next seven days (including today)", "今後7日間（本日を含む）"],
+  "优先关注": ["Priority attention", "優先確認"],
+  "{n} 项待关注": ["{n} requiring attention", "要確認 {n} 件"],
+  "待执行 {queued} · 待复核 {review} · 已退回 {returned}": [
+    "Queued {queued} · review {review} · returned {returned}",
+    "実行待ち {queued} · レビュー待ち {review} · 差し戻し {returned}"
+  ],
+  "核对合同条款": ["Review contract terms", "契約条項を確認"],
+  "提取庭期候选": ["Identify possible hearing dates", "期日候補を抽出"],
+  "核对送达与期限": ["Check service and deadlines", "送達と期限を確認"],
+  "整理事实与证据": ["Organize facts and evidence", "事実と証拠を整理"],
+  "核对文书草稿": ["Review draft documents", "文書の下書きを確認"],
+  "核对专项清册": ["Check project rosters", "案件一覧を確認"],
+  "仅整理材料": ["Organize materials only", "資料整理のみ"],
+  "识别材料性质": ["Identify material type", "資料の種類を確認"],
+  "Pet 材料建议": ["Pet material suggestions", "Pet の資料提案"],
+  "仅按已预览的文件名提出建议，材料性质、案卷、任务均需核对。": [
+    "Suggestions use only previewed filenames. Confirm the material type, matter and task.",
+    "プレビューしたファイル名のみから提案します。資料の種類、案件、タスクを確認してください。"
+  ],
+  "文件名或类型待核对": ["Check filename or type", "ファイル名または種類を要確認"],
   "外观与动效": ["Appearance & motion", "外観と動き"],
   "在这里试一试，完成后保存在本机。": [
     "Preview here, then save on this device.",

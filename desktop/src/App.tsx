@@ -44,6 +44,7 @@ import type { Connections, Profile } from './features/connections'
 import SettingsView, { type Section } from './features/settings'
 import { destinations, SideMenu, useSidebar } from './features/settings/navigation'
 import AgentHome from './features/agent-home'
+import { PetPanel, PetToggle } from './features/pet'
 import Projects from './features/projects'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
@@ -72,6 +73,10 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   const { locale: language } = useLanguage()
   const execute = useMemo(() => backend(demo), [demo])
   const [snapshot, setData] = useState<Snapshot | null>(null)
+  const [snapshotRead, setSnapshotRead] = useState({ fetchedAt: 0, failed: false })
+  const [petWorkspace, setPetWorkspace] = useState<string>()
+  const petOpen = !!snapshot && petWorkspace === snapshot.workspace
+  useEffect(() => setPetWorkspace(undefined), [snapshot?.workspace])
   const reminders = useReminders(snapshot, demo, execute)
   const data = reminders.data
   const [fatal, setFatal] = useState('')
@@ -147,18 +152,28 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
     if (restoring) return
     setRestoring(true)
     const started = navigationSerial.current
+    const readId = ++updateId.current
+    let readComplete = false
     try {
       const fresh = await execute<Snapshot>('app.snapshot')
+      readComplete = true
       if (started !== navigationSerial.current) {
         notify(t('当前工作已有变化，上次工作未覆盖当前标签。'), 'info')
         return
       }
       const result = resume.restore(fresh.matters)
-      setData(fresh)
-      last.current = JSON.stringify(fresh)
+      // Resume and polling share the same read generation. A superseded
+      // response may restore tabs, but cannot publish data or freshness.
+      if (readId === updateId.current) {
+        setData(fresh)
+        setSnapshotRead({ fetchedAt: Date.now(), failed: false })
+        setFatal('')
+        last.current = JSON.stringify(fresh)
+      }
       setTabs(result.tabs)
       if (result.active) go(result.active)
     } catch {
+      if (!readComplete && readId === updateId.current) setSnapshotRead((prev) => ({ ...prev, failed: true }))
       notify(t('工作区暂时无法核对，请稍后重试。'), 'error')
     } finally {
       setRestoring(false)
@@ -193,9 +208,13 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
           last.current = signature
           setData(result)
         }
+        setSnapshotRead({ fetchedAt: Date.now(), failed: false })
         setFatal('')
       } catch (e) {
-        if (id === updateId.current) setFatal(errorText(e))
+        if (id === updateId.current) {
+          setSnapshotRead((prev) => ({ ...prev, failed: true }))
+          setFatal(errorText(e))
+        }
         if (required) throw e
       }
     },
@@ -774,6 +793,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
               </span>
             </button>
           )}
+          <PetToggle open={petOpen} toggle={() => setPetWorkspace(petOpen ? undefined : data.workspace)} />
           <AppearanceButton />
           <ReminderButton state={reminders} open={() => openSettings('workspace')} />
           <button
@@ -789,6 +809,16 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
             {t('新建事项')}
           </button>
         </div>
+        <PetPanel
+          open={petOpen}
+          snapshot={snapshot}
+          workspace={data.workspace}
+          demo={demo}
+          fetchedAt={snapshotRead.fetchedAt}
+          refreshFailed={snapshotRead.failed || !!fatal}
+          now={new Date()}
+          visit={go}
+        />
         {fatal && (
           <div className="sa-error" role="alert">
             {t('刷新失败。下方为上次读取的内容。')}
@@ -822,6 +852,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
               data={data}
               actions={items}
               active={active === 'home'}
+              petHints={petOpen}
               onOpen={open}
               onPeek={a.peek}
               onFiles={openFiles}

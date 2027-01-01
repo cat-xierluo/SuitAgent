@@ -3,6 +3,7 @@ import { t as tr, locale } from '../../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DotMark, HomeArt } from '../appearance'
 import Desktop from './Desktop'
+import { PetIntakeHints } from '../pet'
 import SkillPicker from './SkillPicker'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open as pick } from '@tauri-apps/plugin-dialog'
@@ -60,6 +61,7 @@ type Props = Features & {
   rolesRevision: number
   data: Snapshot
   active: boolean
+  petHints?: boolean
   actions: Action[]
   onCases: () => void
   onCalendar: () => void
@@ -757,6 +759,7 @@ export default function AgentHome(props: Props) {
               </div>
             ))}
           </div>
+          {props.petHints && <PetIntakeHints sources={sources} />}
           <div className="ah-footnote">
             {havePdf && (
               <label>
