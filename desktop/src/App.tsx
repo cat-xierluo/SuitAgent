@@ -46,6 +46,7 @@ import { destinations, SideMenu, useSidebar } from './features/settings/navigati
 import AgentHome from './features/agent-home'
 import Projects from './features/projects'
 import LegalToolbox from './features/legal-toolbox'
+import { QuickTools } from './features/legal-toolbox/QuickTools'
 import type { ProjectProps } from './features/projects/types'
 import './polish.css'
 import StarBreak from './features/appearance/StarBreak'
@@ -775,6 +776,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
               </span>
             </button>
           )}
+          <QuickTools demo={demo} />
           <AppearanceButton />
           <ReminderButton state={reminders} open={() => openSettings('workspace')} />
           <button
