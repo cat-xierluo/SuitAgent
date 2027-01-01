@@ -7,7 +7,64 @@ import { notIssued } from '../connections/scopedInvoke'
 
 type Source = { source: string; name: string; size: number; version: string }
 type Entry = { name: string; path: string; isDir: boolean }
-type Listing = { entries: Entry[]; total: number; skipped: number; truncated: boolean }
+type Listing = {
+  entries: Entry[]
+  total: number
+  offset: number
+  limit: number
+  skipped: number
+  truncated: boolean
+}
+
+async function listDirectory(
+  scope: NonNullable<ReturnType<typeof useWorkspaceScope>>,
+  id: string,
+  path: string,
+  isCurrent: () => boolean,
+) {
+  const limit = 200
+  const entries: Entry[] = []
+  const paths = new Set<string>()
+  let total: number | undefined
+  for (let offset = 0; ; offset += limit) {
+    const page = await scope.executeTracked<Listing>(
+      'file.list',
+      { id, path, offset, limit },
+      () => {},
+      isCurrent,
+    )
+    if (!isCurrent()) return
+    total ??= page.total
+    if (
+      page.skipped !== 0 ||
+      page.truncated !== false ||
+      page.offset !== offset ||
+      page.limit !== limit ||
+      !Number.isSafeInteger(total) ||
+      total < 0 ||
+      page.total !== total ||
+      !Array.isArray(page.entries) ||
+      page.entries.length !== Math.min(limit, total - offset)
+    )
+      throw new Error('Incomplete directory listing')
+
+    for (const entry of page.entries) {
+      if (
+        typeof entry.path !== 'string' ||
+        !entry.path ||
+        typeof entry.name !== 'string' ||
+        !entry.name ||
+        typeof entry.isDir !== 'boolean' ||
+        paths.has(entry.path)
+      )
+        throw new Error('Invalid or overlapping directory entries')
+      paths.add(entry.path)
+      entries.push(entry)
+    }
+    if (entries.length === total) return entries
+  }
+}
+
 type Preview = {
   item: Source
   id: string
@@ -452,36 +509,18 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         return
       }
       const item = result.items[0]
-      const root = await s.executeTracked<Listing>(
-        'file.list',
-        { id: m.id, path: '', limit: 200 },
-        () => {},
-        isCurrent,
-      )
-      if (!isCurrent()) return
-      if (root.skipped || root.truncated || root.total !== root.entries.length) {
-        setMessage(tr('unknown'))
-        return
-      }
-      const folder = root.entries.find((x) => x.name === '00 收件')
+      const root = await listDirectory(s, m.id, '', isCurrent)
+      if (!root || !isCurrent()) return
+      const folder = root.find((x) => x.name === '00 收件')
       let status: Preview['status'] = 'new'
       if (folder) {
         if (!folder.isDir) {
           setMessage(tr('unknown'))
           return
         }
-        const list = await s.executeTracked<Listing>(
-          'file.list',
-          { id: m.id, path: folder.path, limit: 200 },
-          () => {},
-          isCurrent,
-        )
-        if (!isCurrent()) return
-        if (list.skipped || list.truncated || list.total !== list.entries.length) {
-          setMessage(tr('unknown'))
-          return
-        }
-        const matches = list.entries.filter(
+        const list = await listDirectory(s, m.id, folder.path, isCurrent)
+        if (!list || !isCurrent()) return
+        const matches = list.filter(
           (x) => x.name.normalize('NFC').toLowerCase() === item.name.normalize('NFC').toLowerCase(),
         )
         if (matches.length > 1 || matches.some((x) => x.isDir || x.name !== item.name)) {

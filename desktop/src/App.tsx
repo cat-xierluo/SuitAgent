@@ -491,7 +491,12 @@ function Workspace({
         notify(t('正在等候助理答复，请稍后再切换工作区或退出。'), 'error')
         return true
       }
-      if (!key && homeDirty.current) {
+      // Leave the current home input in place, otherwise return to the unsaved role when both exist.
+      if (
+        !key &&
+        homeDirty.current &&
+        (!roleDirty.current || document.activeElement?.closest('.sa-home:not([hidden]) .ah-compose'))
+      ) {
         setActive('home')
         notify(t('首页还有未完成的交办，请先处理后再切换工作区。'), 'error')
         return true
