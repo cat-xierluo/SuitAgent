@@ -95,11 +95,6 @@ def check(browser, look, timing, language, reduced=False, forced=False, narrow=F
         expect(selected).to_be_focused()
         expect(tabs.locator('[tabindex="0"]')).to_have_count(1)
         expect(page.locator(".st-panel:visible")).to_have_id(selected.get_attribute("aria-controls"))
-        assert tabs.evaluate("""el => [...el.querySelectorAll('[role=tab]')].every(tab => {
-          const mark = getComputedStyle(tab, '::after')
-          return (mark.visibility === 'visible') === (tab.getAttribute('aria-selected') === 'true') &&
-            mark.pointerEvents === 'none' && mark.opacity === '1'
-        })""")
     assert selected.evaluate("el => parseFloat(getComputedStyle(el).outlineWidth) > 0")
     page.locator("#st-tab-roles").click()
     draft = page.locator("#st-panel-roles textarea")
@@ -108,8 +103,40 @@ def check(browser, look, timing, language, reduced=False, forced=False, narrow=F
     page.locator("#st-tab-roles").click()
     expect(draft).to_have_value("Draft")
     moving = timing != "still" and not reduced and not forced
+    # Switch before the previous transition finishes, without a round trip per frame.
+    interrupted = tabs.evaluate("""async list => {
+      const tabs = [...list.querySelectorAll('[role=tab]')]
+      const frame = () => new Promise(requestAnimationFrame)
+      const check = target => {
+        const panels = document.querySelectorAll('.st-panel:not([hidden])')
+        if (panels.length !== 1 || panels[0].id !== target.getAttribute('aria-controls'))
+          throw Error('Panel does not match the last selection')
+        for (const tab of tabs) {
+          const mark = getComputedStyle(tab, '::after')
+          if ((tab === target) !== (tab.getAttribute('aria-selected') === 'true') ||
+              (tab === target) !== (mark.visibility === 'visible') ||
+              mark.pointerEvents !== 'none' || mark.opacity !== '1')
+            throw Error('Unexpected marker on ' + tab.id)
+        }
+      }
+      let interrupted = false
+      await frame()
+      for (const target of [tabs.at(-1), tabs[0], tabs[1], tabs[0]]) {
+        const current = list.querySelector('[aria-selected=true]')
+        interrupted ||= getComputedStyle(current, '::after').transform !== 'none'
+        target.click()
+        await frame()
+        check(target)
+      }
+      const end = performance.now() + 200
+      do {
+        await frame()
+        check(tabs[0])
+      } while (performance.now() < end)
+      return interrupted
+    }""")
     if moving:
-        page.wait_for_function("transitions.length > 0")
+        assert interrupted, "No in-progress marker observed during rapid switching"
     else:
         assert selected.evaluate("""el => {
           const mark = getComputedStyle(el, '::after')
