@@ -143,12 +143,14 @@ export default function ConnectionsPage({
   formRef.current = form
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
-  // Each opening and active execution scope has an independent advisory receipt.
-  // The already-rendered value disappears synchronously when its form changes.
+  // Each opening and workspace view has an independent advisory receipt.
+  // The already-rendered value disappears synchronously when its form or workspace changes.
   const formGeneration = useRef(0)
   const formInspectionOrigin = useRef<{ execute: Execute; demo: boolean; workspace: string } | null>(null)
   const formInInspectionWorkspace =
     formInspectionOrigin.current?.execute === execute && formInspectionOrigin.current.demo === demo
+  const formInAdvisoryWorkspace =
+    formInInspectionWorkspace && formInspectionOrigin.current?.workspace === workspace
   const inspectionScopeRef = useRef({ execute, active, demo })
   if (
     inspectionScopeRef.current.execute !== execute ||
@@ -201,7 +203,7 @@ export default function ConnectionsPage({
   const generation = formGeneration.current
   const [inspectionState, setInspectionState] = useState<{
     value: Inspection | null
-    scope: typeof inspectionScope
+    scope: typeof presetScope
     generation: number
     id?: string
     revision?: number
@@ -211,9 +213,9 @@ export default function ConnectionsPage({
   } | null>(null)
   const currentInspection =
     active &&
-    formInInspectionWorkspace &&
+    formInAdvisoryWorkspace &&
     form?.kind === 'api' &&
-    inspectionState?.scope === inspectionScope &&
+    inspectionState?.scope === presetScope &&
     inspectionState.generation === generation &&
     inspectionState.id === form.id &&
     inspectionState.revision === form.revision &&
@@ -303,19 +305,19 @@ export default function ConnectionsPage({
   useEffect(() => {
     const version = ++inspectVersion.current
     setInspectionState(null)
-    if (!active || !formInInspectionWorkspace || !form || form.kind !== 'api' || !validAddress(form.baseUrl))
+    if (!active || !formInAdvisoryWorkspace || !form || form.kind !== 'api' || !validAddress(form.baseUrl))
       return
     const { id, revision, protocol, preset } = form
     const address = form.baseUrl.trim()
     const current = () =>
       version === inspectVersion.current &&
       formGeneration.current === generation &&
-      inspectionScopeRef.current === inspectionScope
+      presetScopeRef.current === presetScope
     const publish = (value: Inspection | null) => {
       if (current())
         setInspectionState({
           value,
-          scope: inspectionScope,
+          scope: presetScope,
           generation,
           id,
           revision,
@@ -336,9 +338,9 @@ export default function ConnectionsPage({
   }, [
     execute,
     active,
-    inspectionScope,
+    presetScope,
     generation,
-    formInInspectionWorkspace,
+    formInAdvisoryWorkspace,
     form?.kind,
     form?.id,
     form?.revision,
