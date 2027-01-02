@@ -74,10 +74,169 @@ type Preview = {
   generation: number
   status: 'new' | 'same' | 'conflict'
 }
-type Result = { saved: { path: string; created: boolean }[]; rejected: { name: string; reason: string }[] }
-// An uncertain reply remains attached to its original workspace and case for this app session.
-type Pending = { name: string; source: string; settled: boolean }
+type Result = {
+  saved: { path: string; created: boolean; size: number; version: string }[]
+  rejected: { name: string; reason: string }[]
+}
+type HistoryEntry = {
+  requestId: string
+  state: 'pending' | 'completed'
+  intent: { workspace: string; id: string; revision: number; sources: string[]; expected: Source[] }
+  result: Result | null
+}
+function validResult(result: Result, item: Source): boolean {
+  if (
+    !result ||
+    !Array.isArray(result.saved) ||
+    !Array.isArray(result.rejected) ||
+    result.saved.length + result.rejected.length !== 1
+  )
+    return false
+  if (result.saved.length) {
+    const saved = result.saved[0]
+    return (
+      saved.path === '00 收件/' + item.name &&
+      saved.version === item.version &&
+      saved.size === item.size &&
+      typeof saved.created === 'boolean'
+    )
+  }
+  const rejected = result.rejected[0]
+  return rejected.name === item.name && typeof rejected.reason === 'string' && !!rejected.reason
+}
+// The confirmation snapshot is saved before dispatch, including across app restarts.
+type Pending = {
+  name: string
+  source: string
+  settled: boolean
+  requestId: string
+  workspace: string
+  id: string
+  revision: number
+  item: Source
+  reviewed?: boolean
+}
+type Receipt = {
+  intakeProtocol?: number
+  state?: string
+  requestId?: string
+  intent?: { workspace?: string; id?: string; revision?: number; sources?: string[]; expected?: Source[] }
+  result?: Result
+}
+function matchesReceipt(reply: Receipt, marker: Pending, workspace: string): boolean {
+  const item = reply.intent?.expected?.[0]
+  return (
+    reply.intakeProtocol === 1 &&
+    reply.state === 'completed' &&
+    reply.requestId === marker.requestId &&
+    reply.intent?.workspace === workspace &&
+    reply.intent?.id === marker.id &&
+    reply.intent?.revision === marker.revision &&
+    reply.intent?.sources?.length === 1 &&
+    reply.intent.sources[0] === marker.source &&
+    reply.intent?.expected?.length === 1 &&
+    item?.source === marker.item.source &&
+    item?.name === marker.item.name &&
+    item?.size === marker.item.size &&
+    item?.version === marker.item.version &&
+    !!reply.result &&
+    validResult(reply.result, marker.item)
+  )
+}
 const uncertain = new Map<string, Pending>()
+const storagePrefix = 'suitagent.intake.pending.v1:'
+function storageKey(key: string, requestId: string) {
+  return storagePrefix + encodeURIComponent(key) + ':' + requestId
+}
+function parsePending(key: string, raw: string): Pending {
+  const p = JSON.parse(raw) as Pending
+  if (
+    !p ||
+    typeof p.name !== 'string' ||
+    typeof p.source !== 'string' ||
+    typeof p.requestId !== 'string' ||
+    !p.requestId.startsWith('intake-') ||
+    typeof p.workspace !== 'string' ||
+    typeof p.id !== 'string' ||
+    !Number.isInteger(p.revision) ||
+    !p.item ||
+    p.item.source !== p.source ||
+    typeof p.item.version !== 'string' ||
+    typeof p.item.size !== 'number' ||
+    typeof p.item.name !== 'string' ||
+    (p.reviewed !== undefined && typeof p.reviewed !== 'boolean') ||
+    JSON.stringify([p.workspace, p.id]) !== key
+  )
+    throw Error('invalid intake state')
+  return { ...p, settled: true }
+}
+function readAllPending(key: string): Pending[] {
+  const prefix = storagePrefix + encodeURIComponent(key) + ':'
+  const keys: string[] = []
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const name = window.localStorage.key(i)
+    if (name?.startsWith(prefix)) keys.push(name)
+  }
+  keys.sort()
+  return keys.map((name) => {
+    const raw = window.localStorage.getItem(name)
+    if (raw === null) throw Error('intake state changed')
+    const pending = parsePending(key, raw)
+    if (name !== storageKey(key, pending.requestId)) throw Error('invalid intake state key')
+    return pending
+  })
+}
+function readPending(key: string): Pending | undefined {
+  const all = readAllPending(key)
+  return all.find((entry) => !entry.reviewed) ?? all[0]
+}
+function writePending(key: string, p: Pending) {
+  const raw = JSON.stringify(p)
+  const name = storageKey(key, p.requestId)
+  if (window.localStorage.getItem(name) !== null) throw Error('intake request already exists')
+  window.localStorage.setItem(name, raw)
+  if (window.localStorage.getItem(name) !== raw) throw Error('intake state not saved')
+}
+function removePending(key: string, p: Pending) {
+  const name = storageKey(key, p.requestId)
+  const raw = window.localStorage.getItem(name)
+  if (raw === null || parsePending(key, raw).requestId !== p.requestId) throw Error('intake state changed')
+  window.localStorage.removeItem(name)
+  if (window.localStorage.getItem(name) !== null) throw Error('intake state not removed')
+}
+function updatePending(key: string, p: Pending) {
+  const name = storageKey(key, p.requestId)
+  const old = window.localStorage.getItem(name)
+  if (old === null || parsePending(key, old).requestId !== p.requestId) throw Error('intake state changed')
+  const raw = JSON.stringify(p)
+  window.localStorage.setItem(name, raw)
+  if (window.localStorage.getItem(name) !== raw) throw Error('intake state not saved')
+}
+function mayOverlap(a: Source, b: Source): boolean {
+  const key = (name: string): string | undefined => {
+    const lower = name.toLowerCase()
+    if (!/^[\x00-\x7f\u3041-\u3096\u3099-\u309a\u30a1-\u30fa\u4e00-\u9fff]*$/u.test(lower)) return undefined
+    return lower.normalize('NFD')
+  }
+  const aKey = key(a.name)
+  const bKey = key(b.name)
+  return (
+    a.source === b.source ||
+    aKey === undefined ||
+    bKey === undefined ||
+    aKey === bKey ||
+    a.version === b.version
+  )
+}
+function finishPending(key: string, p: Pending) {
+  removePending(key, p)
+  if (uncertain.get(key) === p) {
+    const next = readPending(key)
+    if (next) uncertain.set(key, next)
+    else uncertain.delete(key)
+  }
+  notifyPending()
+}
 const pendingListeners = new Set<() => void>()
 function notifyPending() {
   for (const listener of pendingListeners) listener()
@@ -142,20 +301,87 @@ const words = {
     '結果は未確認です。元の案件を確認してください。自動再送はしていません。',
   ],
   pendingGuidance: [
-    '退出应用后此提示不会保留。文件可能已收到或仍会写入；请在本页重新扫描并进入原案，按文件名打开文件，与来源核对内容版本。未查到不代表旧请求未执行，请勿直接重新收取。',
-    'This notice will not be retained after quitting the app. The file may already have been received or may still be written. Rescan here, open the original case and compare the file name and content version with the source. Not finding it does not prove the earlier request was not executed; do not receive it again without checking.',
-    'アプリを終了すると、この通知は残りません。ファイルは既に受領済み、または後から書き込まれる可能性があります。この画面で再スキャンして元の案件を開き、ファイル名と内容の版を出所と照合してください。見つからなくても前の要求が未実行とは限りません。確認せずに再受領しないでください。',
+    '本机保留了本次确认信息。重开后选择同一工作区和原案，查询本次回执；查不到不代表未写，文件可能仍会写入，请勿自动重收。',
+    'This confirmation is stored locally. After reopening, select the same workspace and case and check this receipt. Missing records do not prove no write; the file may still be written. Do not resend automatically.',
+    '今回の確認情報はこの端末に保存されています。再起動後に同じワークスペースと案件を選び、今回の記録を確認してください。記録がなくても未書込とは限らず、後から書き込まれる可能性があります。自動再送しないでください。',
   ],
+  storageProblem: [
+    '无法安全读取或保存本机待核信息，不能收件。',
+    'Local pending information is unavailable; receipt is disabled.',
+    '端末の確認待ち情報を安全に読み書きできないため、受領できません。',
+  ],
+  checkReceipt: ['查询本次回执', 'Check this receipt', '今回の記録を確認'],
+  history: ['查询本案收件记录', 'Check this case’s receipts', 'この案件の受領記録を確認'],
+  historyEmpty: [
+    '没有可见收件记录；这不证明没有仍在途的请求。',
+    'No receipt is visible; this does not prove that no request is in flight.',
+    '受領記録は表示されません。処理中の要求がないことを意味しません。',
+  ],
+  historyTruncated: [
+    '仅显示最近 100 条，请勿据此推断更早记录不存在。',
+    'Only the latest 100 are shown; earlier records may exist.',
+    '直近100件のみ表示しています。以前の記録がないとは限りません。',
+  ],
+  historyPending: ['原请求结果未明', 'Original request unconfirmed', '元の要求の結果は未確認'],
+  selectPending: ['选择待核记录', 'Select a receipt to check', '確認する受領記録を選択'],
+  priorPending: [
+    '本案有相同来源或可能相同目标的未明收件，请先查询原请求；本次未发送。',
+    'This case has an unconfirmed receipt for the same source or a potentially identical destination. Check the original request; this attempt was not sent.',
+    'この案件には同じ出所または同じ可能性のある保存先の未確認の受領があります。元の要求を確認してください。今回は送信していません。',
+  ],
+  priorRejected: [
+    '本案有相关拒绝回执；请查询本案收件记录并人工核对收件目录（可能有未完成文件）。本次未发送，请勿重发。',
+    'This case has a related rejected receipt. Check the case receipts and manually inspect the intake folder for possible incomplete files. This attempt was not sent; do not resend.',
+    'この案件には関連する拒否記録があります。案件の受領記録と受領フォルダ（未完了ファイルが残る可能性）を手動で確認してください。今回は送信していません。再送しないでください。',
+  ],
+  priorDuplicate: [
+    '本案有相同版本的收件记录，请先核对历史和当前文件；本次未发送。',
+    'This case has a receipt for the same version. Check its history and current file; this attempt was not sent.',
+    'この案件には同じ版の受領記録があります。履歴と現在のファイルを確認してください。今回は送信していません。',
+  ],
+  reviewedUnknown: [
+    '已核对原案，但原请求仍未明；相同来源或可能相同目标不可重发，其他材料可重新选择。',
+    'The case was checked, but the original request is still unconfirmed. The same source or potentially identical destination cannot be resent; other files may be selected.',
+    '案件を確認しましたが元の要求は未確認です。同じ出所や同じ可能性のある保存先には再送できません。他のファイルは選択できます。',
+  ],
+  historyUnavailable: [
+    '无法完整核对本案收件记录，本次未发送。',
+    'This case’s receipt history could not be checked fully; this attempt was not sent.',
+    'この案件の受領記録を完全に確認できないため、今回は送信していません。',
+  ],
+  historyCompleted: [
+    '已记录当时结果，当前文件须另核',
+    'Historical result recorded; check the current file separately',
+    '当時の結果を記録済みです。現在のファイルは別途確認',
+  ],
+  historyRejected: [
+    '已记录拒绝，当前文件状态须人工另核（可能有未完成文件）',
+    'Rejection recorded; manually check the current file for possible incomplete data',
+    '拒否結果を記録済みです。未完了ファイルの可能性があるため、現状を手動で確認してください',
+  ],
+  receiptPending: [
+    '本次结果仍未明，请核对原案，不要重发。',
+    'This result is still unconfirmed. Check the original case; do not resend.',
+    '今回の結果は未確認です。元の案件を確認し、再送しないでください。',
+  ],
+  receiptDone: [
+    '已查到本次回执，以下是当时结果，当前文件状态须另行核对。',
+    'This receipt records the result at that time. Check the current file separately.',
+    '今回の記録は当時の結果です。現在のファイル状態は別途確認してください。',
+  ],
+  receiptRejected: [
+    '已记录收件拒绝。请人工核对原案收件目录，可能留有未完成文件。请勿重发。',
+    'Intake rejection recorded. Manually check the original case’s intake folder for possible incomplete files. Do not resend.',
+    '受領の拒否が記録されています。未完了のファイルが残っている可能性があるため、元の案件の受領フォルダーを手動で確認してください。再送しないでください。',
+  ],
+  receiptCreated: ['回执记载当时创建', 'Receipt records creation', '記録上は作成'],
+  receiptKept: ['回执记载当时未复制', 'Receipt records no copy', '記録上はコピーなし'],
   waiting: [
     '原请求仍在等待返回。',
     'The original request is still awaiting a response.',
     '元の要求はまだ応答を待っています。',
   ],
-  closePending: [
-    '已核对原案，结束本次待核',
-    'I checked the original case; end this review',
-    '元の案件を確認し、今回の保留を終了',
-  ],
+  closePending: ['已核对原案，继续处理', 'I checked the original case; continue', '元の案件を確認して続行'],
   closedPending: [
     '已结束本次待核，结果未作判断；旧请求仍可能稍后写入原案。请先重新扫描并进入原案，按文件名与内容版本核对来源，勿直接重收；需要继续时重新选择并预览。',
     'Review ended without deciding the result; the earlier request may still write to the original case. First rescan and open that case, compare the file name and content version with the source, and do not receive it again without checking. Choose and preview again only if you need to continue.',
@@ -180,6 +406,9 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
   const [preview, setPreview] = useState<Preview>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [storageState, setStorageState] = useState({ key: '', ok: false })
+  const [history, setHistory] = useState<{ rows: HistoryEntry[]; truncated: boolean }>()
+  const [knownRejection, setKnownRejection] = useState<{ marker: Pending; reason: string }>()
   const [, redrawPending] = useState(0)
   const busyRef = useRef<object | null>(null)
   const generation = useRef(0)
@@ -188,7 +417,21 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
   const selected = matters.find((m) => m.id === id)
   const key = scope && id ? JSON.stringify([scope.key, id]) : ''
   const pending = key ? uncertain.get(key) : undefined
-  const valid = !!scope && active && !!selected && selected.writable && selected.status === 'active'
+  const rejection = knownRejection?.marker === pending ? knownRejection : undefined
+  let pendingChoices: Pending[] = []
+  try {
+    if (key) pendingChoices = readAllPending(key)
+  } catch {
+    // The existing storage error state prevents operations if the list is unreadable.
+  }
+  const valid =
+    !!scope &&
+    active &&
+    !!selected &&
+    selected.writable &&
+    selected.status === 'active' &&
+    storageState.key === key &&
+    storageState.ok
   const currentPreview =
     preview &&
     valid &&
@@ -201,7 +444,23 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
     generation.current++
     setPreview(undefined)
     setMessage('')
+    setHistory(undefined)
   }, [scope?.identity, id, selected?.revision, active])
+  useEffect(() => {
+    if (!key) {
+      setStorageState({ key: '', ok: false })
+      return
+    }
+    try {
+      const saved = readPending(key)
+      if (saved && !uncertain.has(key)) uncertain.set(key, saved)
+      if (!saved && uncertain.has(key)) throw Error('intake state missing')
+      setStorageState({ key, ok: true })
+      notifyPending()
+    } catch {
+      setStorageState({ key, ok: false })
+    }
+  }, [key])
   useEffect(() => {
     const listener = () => redrawPending((v) => v + 1)
     pendingListeners.add(listener)
@@ -247,7 +506,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
     )
   }
   async function selectFile() {
-    if (!scope || !selected || !valid || pending || busyRef.current) return
+    if (!scope || !selected || !valid || (pending && !pending.reviewed) || busyRef.current) return
     invalidate()
     const n = generation.current
     const s = scope
@@ -316,6 +575,8 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
     }
   }
   async function confirm() {
+    const livePending =
+      scope && selected ? uncertain.get(JSON.stringify([scope.key, selected.id])) : undefined
     if (
       !scope ||
       !selected ||
@@ -323,8 +584,8 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
       currentPreview.status !== 'new' ||
       currentPreview.generation !== generation.current ||
       !current(generation.current, scope, selected) ||
-      uncertain.has(JSON.stringify([scope.key, selected.id])) ||
-      pending ||
+      (livePending && !livePending.reviewed) ||
+      (pending && !pending.reviewed) ||
       busyRef.current
     )
       return
@@ -334,22 +595,89 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
     const n = generation.current
     const isCurrent = () => current(n, s, m)
     const operationKey = JSON.stringify([s.key, m.id])
-    const marker: Pending = { name: m.name, source: p.item.source, settled: false }
+    const marker: Pending = {
+      name: m.name,
+      source: p.item.source,
+      settled: false,
+      requestId: 'intake-' + crypto.randomUUID(),
+      workspace: s.key,
+      id: m.id,
+      revision: m.revision,
+      item: p.item,
+    }
     const busyToken = beginBusy()
+    let sent = false
+    let persisted = false
+    let blockedPrior = false
+    let blockedDuplicate = false
+    let blockedRejected = false
+    let checkingHistory = false
     try {
+      // Do not issue any file write unless the exact user-confirmed snapshot survives reread.
+      const previous = readAllPending(operationKey)
+      if (previous.some((entry) => !entry.reviewed || mayOverlap(entry.item, p.item))) {
+        blockedPrior = true
+        throw Error('pending intake exists')
+      }
+      writePending(operationKey, marker)
+      persisted = true
+      uncertain.set(operationKey, marker)
+      notifyPending()
+      const support = await s.executeTracked<{ intakeProtocol?: number; state?: string }>(
+        'receipt.get',
+        { requestId: marker.requestId, intakeMatterId: m.id },
+        () => {},
+        isCurrent,
+      )
+      if (support.intakeProtocol !== 1 || support.state !== 'unknown')
+        throw Error('receipt support unavailable')
+      checkingHistory = true
+      const prior = await s.executeTracked<{
+        intakeProtocol?: number
+        state?: string
+        blocked?: boolean
+        reason?: string | null
+      }>(
+        'receipt.get',
+        { requestId: 'intake-check', intakeMatterId: m.id, intakeCandidate: p.item },
+        () => {},
+        isCurrent,
+      )
+      if (
+        prior.intakeProtocol !== 1 ||
+        prior.state !== 'check' ||
+        typeof prior.blocked !== 'boolean' ||
+        (prior.blocked && !['pending', 'rejected', 'duplicate'].includes(prior.reason ?? '')) ||
+        (!prior.blocked && prior.reason != null)
+      )
+        throw Error('receipt history unavailable')
+      if (prior.blocked) {
+        blockedPrior = prior.reason === 'pending'
+        blockedDuplicate = prior.reason === 'duplicate'
+        blockedRejected = prior.reason === 'rejected'
+        throw Error('prior intake requires review')
+      }
+      checkingHistory = false
       const result = await s.executeTracked<Result>(
         'file.import',
-        { id: m.id, revision: m.revision, sources: [p.item.source], expected: [p.item] },
+        {
+          id: m.id,
+          revision: m.revision,
+          sources: [p.item.source],
+          expected: [p.item],
+          requestId: marker.requestId,
+        },
         () => {
+          sent = true
           uncertain.set(operationKey, marker)
           notifyPending()
           endBusy(busyToken)
         },
         isCurrent,
       )
+      if (!validResult(result, p.item)) throw Error('intake result cannot be verified')
       if (uncertain.get(operationKey) === marker) {
-        uncertain.delete(operationKey)
-        notifyPending()
+        finishPending(operationKey, marker)
       }
       if (!isCurrent()) return
       invalidate()
@@ -359,17 +687,128 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         )
       else setMessage(result.saved[0].created ? tr('received') : tr('kept'))
     } catch (e) {
-      if (notIssued(e) && uncertain.get(operationKey) === marker) {
-        uncertain.delete(operationKey)
-        notifyPending()
+      if (!persisted && !blockedPrior) setStorageState({ key: operationKey, ok: false })
+      if ((!sent || notIssued(e)) && uncertain.get(operationKey) === marker) {
+        try {
+          finishPending(operationKey, marker)
+        } catch {
+          /* keep pending */
+        }
       }
       if (isCurrent()) {
         invalidate()
-        setMessage(notIssued(e) ? tr('unavailable') : tr('uncertain'))
+        setMessage(
+          blockedPrior
+            ? tr('priorPending')
+            : blockedRejected
+              ? tr('priorRejected')
+              : blockedDuplicate
+                ? tr('priorDuplicate')
+                : checkingHistory
+                  ? tr('historyUnavailable')
+                  : !sent || notIssued(e)
+                    ? tr('unavailable')
+                    : tr('uncertain'),
+        )
       }
     } finally {
       marker.settled = true
       if (uncertain.get(operationKey) === marker) notifyPending()
+      endBusy(busyToken)
+    }
+  }
+  async function checkReceipt() {
+    if (!scope || !selected || !valid || !scope.isCurrent() || busyRef.current || !pending) return
+    const s = scope,
+      m = selected,
+      marker = pending,
+      operationKey = key,
+      n = generation.current
+    const isCurrent = () => current(n, s, m) && uncertain.get(operationKey) === marker
+    const busyToken = beginBusy()
+    try {
+      const reply = await s.executeTracked<Receipt>(
+        'receipt.get',
+        { requestId: marker.requestId, intakeMatterId: m.id },
+        () => {},
+        isCurrent,
+      )
+      if (!isCurrent()) return
+      setKnownRejection(undefined)
+      if (reply.intakeProtocol !== 1 || reply.state === 'unknown') {
+        setMessage(tr('receiptPending'))
+        return
+      }
+      const expectedWorkspace = JSON.parse(s.key)[0]
+      if (!matchesReceipt(reply, marker, expectedWorkspace) || !reply.result) {
+        setMessage(tr('receiptPending'))
+        return
+      }
+      const r = reply.result
+      if (r.rejected.length) {
+        setKnownRejection({ marker, reason: r.rejected[0].reason })
+        setMessage('')
+        return
+      }
+      setMessage(
+        tr('receiptDone') +
+          ' ' +
+          r.saved.map((x) => x.path + ' · ' + tr(x.created ? 'receiptCreated' : 'receiptKept')).join('；'),
+      )
+    } catch {
+      if (isCurrent()) {
+        setKnownRejection(undefined)
+        setMessage(tr('receiptPending'))
+      }
+    } finally {
+      endBusy(busyToken)
+    }
+  }
+  async function checkHistory() {
+    if (!scope || !selected || !valid || !scope.isCurrent() || busyRef.current) return
+    const s = scope,
+      m = selected,
+      n = generation.current
+    const isCurrent = () => current(n, s, m)
+    const busyToken = beginBusy()
+    try {
+      const reply = await s.executeTracked<{
+        intakeProtocol?: number
+        state?: string
+        records?: HistoryEntry[]
+        truncated?: boolean
+      }>('receipt.get', { requestId: 'intake-list', intakeMatterId: m.id }, () => {}, isCurrent)
+      if (!isCurrent()) return
+      const workspace = JSON.parse(s.key)[0]
+      if (
+        reply.intakeProtocol !== 1 ||
+        reply.state !== 'list' ||
+        !Array.isArray(reply.records) ||
+        typeof reply.truncated !== 'boolean' ||
+        reply.records.some(
+          (r) =>
+            !r ||
+            typeof r.requestId !== 'string' ||
+            r.intent?.workspace !== workspace ||
+            r.intent?.id !== m.id ||
+            !Array.isArray(r.intent?.sources) ||
+            r.intent.sources.length !== 1 ||
+            !Array.isArray(r.intent?.expected) ||
+            r.intent.expected.length !== 1 ||
+            r.intent.expected[0].source !== r.intent.sources[0] ||
+            (r.state === 'completed'
+              ? !r.result || !validResult(r.result, r.intent.expected[0])
+              : r.state !== 'pending' || r.result !== null),
+        )
+      )
+        throw Error('invalid intake history')
+      setHistory({ rows: reply.records, truncated: reply.truncated })
+    } catch {
+      if (isCurrent()) {
+        setHistory(undefined)
+        setMessage(tr('unknown'))
+      }
+    } finally {
       endBusy(busyToken)
     }
   }
@@ -394,10 +833,31 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
         setMessage(tr('unknown'))
         return
       }
-      uncertain.delete(operationKey)
+      const receipt = await s.executeTracked<Receipt>(
+        'receipt.get',
+        { requestId: marker.requestId, intakeMatterId: m.id },
+        () => {},
+        isCurrent,
+      )
+      if (!isCurrent()) return
+      const workspace = JSON.parse(s.key)[0]
+      const result = matchesReceipt(receipt, marker, workspace) ? receipt.result : undefined
+      const knownComplete = result?.saved.length === 1
+      if (knownComplete) finishPending(operationKey, marker)
+      else {
+        const reviewed = { ...marker, reviewed: true }
+        updatePending(operationKey, reviewed)
+        if (uncertain.get(operationKey) === marker) {
+          const next = readPending(operationKey) ?? reviewed
+          uncertain.set(operationKey, next)
+          if (result?.rejected.length && matchesReceipt(receipt, next, workspace)) {
+            setKnownRejection({ marker: next, reason: result.rejected[0].reason })
+          }
+        }
+        notifyPending()
+      }
       invalidate()
-      setMessage(tr('closedPending'))
-      notifyPending()
+      setMessage(knownComplete ? tr('closedPending') : '')
     } catch {
       if (isCurrent()) setMessage(tr('unknown'))
     } finally {
@@ -409,6 +869,7 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
       <h2>{tr('title')}</h2>
       <p>{tr('scope')}</p>
       {!scope && <p role="alert">{tr('unavailable')}</p>}
+      {key && storageState.key === key && !storageState.ok && <p role="alert">{tr('storageProblem')}</p>}
       <label>
         {tr('choose')}{' '}
         <select
@@ -427,16 +888,80 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
           ))}
         </select>
       </label>{' '}
-      <button className="sa-btn" disabled={!valid || !!pending || busy} onClick={() => void selectFile()}>
+      <button
+        className="sa-btn"
+        disabled={!valid || (!!pending && !pending.reviewed) || busy}
+        onClick={() => void selectFile()}
+      >
         {busy ? tr('busy') : tr('file')}
       </button>
+      <button className="sa-btn" disabled={!valid || busy} onClick={() => void checkHistory()}>
+        {tr('history')}
+      </button>
+      {history && (
+        <div>
+          {!history.rows.length && <p>{tr('historyEmpty')}</p>}
+          {history.truncated && <p>{tr('historyTruncated')}</p>}
+          {history.rows.map((r) => (
+            <p key={r.requestId}>
+              {r.intent.expected[0].source} · {r.intent.expected[0].version} · {r.requestId} ·{' '}
+              {tr(
+                r.state === 'completed'
+                  ? r.result?.rejected.length
+                    ? 'historyRejected'
+                    : 'historyCompleted'
+                  : 'historyPending',
+              )}{' '}
+              {r.result?.saved
+                .map((x) => x.path + ' · ' + tr(x.created ? 'receiptCreated' : 'receiptKept'))
+                .join('；')}{' '}
+              {r.result?.rejected.map((x) => x.name + ' · ' + x.reason).join('；')}
+            </p>
+          ))}
+        </div>
+      )}
       {pending && (
         <div role="alert">
+          {pendingChoices.length > 1 && (
+            <div>
+              <p>{tr('selectPending')}</p>
+              {pendingChoices.map((choice) => (
+                <button
+                  key={choice.requestId}
+                  className="sa-btn"
+                  disabled={!valid || busy || choice.requestId === pending.requestId}
+                  onClick={() => {
+                    if (uncertain.get(key)?.requestId !== choice.requestId) {
+                      uncertain.set(key, choice)
+                      invalidate()
+                      notifyPending()
+                    }
+                  }}
+                >
+                  {choice.source} · {choice.item.version} · {choice.requestId}
+                </button>
+              ))}
+            </div>
+          )}
           <p>
-            {tr('uncertain')} {pending.name} · {pending.source}
+            {tr(rejection ? 'receiptRejected' : 'uncertain')} {pending.name} · {pending.source}
           </p>
-          <p>{tr('pendingGuidance')}</p>
-          {!pending.settled && <p>{tr('waiting')}</p>}
+          {rejection ? (
+            <p>{rejection.reason}</p>
+          ) : (
+            <>
+              <p>{tr('pendingGuidance')}</p>
+              {pending.reviewed && <p>{tr('reviewedUnknown')}</p>}
+            </>
+          )}
+          <button
+            className="sa-btn"
+            disabled={!valid || !scope?.isCurrent() || busy}
+            onClick={() => void checkReceipt()}
+          >
+            {tr('checkReceipt')}
+          </button>{' '}
+          {!rejection && !pending.settled && <p>{tr('waiting')}</p>}
           <button
             className="sa-btn"
             disabled={!valid || !scope?.isCurrent() || busy}
@@ -457,7 +982,11 @@ export default function Intake({ matters, active }: { matters: Matter[]; active:
           </p>
           <p>{tr(currentPreview.status === 'new' ? 'fresh' : currentPreview.status)}</p>
           {currentPreview.status === 'new' && (
-            <button className="sa-btn primary" disabled={busy || !!pending} onClick={() => void confirm()}>
+            <button
+              className="sa-btn primary"
+              disabled={busy || (!!pending && !pending.reviewed)}
+              onClick={() => void confirm()}
+            >
               {tr('confirm')}
             </button>
           )}{' '}

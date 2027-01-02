@@ -87,6 +87,7 @@ node sdk/channel-demo.mjs "/absolute/path/to/suitagent"
 - `home` 需为绝对路径，默认沿用 `SUITAGENT_HOME` 或应用缺省目录。只有 `demo=true` 才使用演示区。受托调用在子进程环境设置 `SUITAGENT_GRANT` 并指定 `delegated=true`，授权缺失会失败。不要把授权放进提示词或命令行。
 - `call(op, payload)` 调用 `--protocol 1`，请求体走标准输入，直接返回成功信封中的 `result`。失败的 `SuitAgentError.code` 是进程退出码，`reason` 是识别出的机器错误类别。无法确定时为 Python 的 `None` 或 JS 的 `null`。参数校验也可能直接抛出类型或值错误。不要解析中文提示或记录原始参数。
 - 老 Skill 可继续使用 `matter.get` 或 `matter get`，SDK 一律用点号。读出本案 ID、目标程序和当期修订，写 `work.record` 时给这次意图独立的 `requestId`。若中断，先查 `receipt.get`，同意图重试保留原参数。SDK 不会自动重试。
+- 本人收件查询：`receipt.get` 的 `intake-check` 分支返回 `{intakeProtocol: 1, state: "check", blocked, reason}`。当 `blocked` 为 true 时，`reason` 区分 `pending`（未知写入）、`rejected`（已有拒绝回执，可能留有未完成文件）和 `duplicate`（版本重复）。所有原因均阻止当前收件；多个重合记录中未知写入优先。已记录拒绝不证明未写入，需要人工核对历史与当前收件目录，不自动重发。旧客户端遇到不认识的原因应保守地停止收件。
 - `connection.save` 的密钥字段只经标准输入交给 CLI。命令行仅支持系统凭据或限本机回环的无密钥接入。桌面的临时密钥不能跨进程复用。
 
 ## 需要发送案情时
