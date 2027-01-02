@@ -2,7 +2,7 @@
 //! A process with direct access to the owner's files also has owner privileges.
 use super::{error, field, ledger, Identity, Reply};
 use chrono::{DateTime, Utc};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -174,7 +174,13 @@ impl User {
     }
 }
 fn db(root: &Path) -> Result<Connection, String> {
-    let c = Connection::open(root.join("access.sqlite")).map_err(error)?;
+    let c = Connection::open_with_flags(
+        root.join("access.sqlite"),
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(error)?;
     c.execute_batch("CREATE TABLE IF NOT EXISTS grants(id TEXT PRIMARY KEY,token_hash TEXT UNIQUE NOT NULL,label TEXT NOT NULL,matter TEXT NOT NULL,record INTEGER NOT NULL,expires INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0)").map_err(error)?;
     Ok(c)
 }
@@ -287,5 +293,29 @@ pub(crate) fn manage(root: &Path, op: &str, p: &Value) -> Reply {
             Ok(json!(rows))
         }
         _ => Err("未识别的授权操作".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn db_opens_normal_file() {
+        let dir = tempfile::tempdir().unwrap();
+        db(dir.path()).unwrap();
+        // Reopening the existing database keeps working.
+        db(dir.path()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn db_rejects_symlinked_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("elsewhere.sqlite");
+        std::os::unix::fs::symlink(&target, dir.path().join("access.sqlite")).unwrap();
+        assert!(db(dir.path()).is_err());
+        assert!(!target.exists());
     }
 }
