@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, renameSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { client } from './support.mjs'
@@ -213,4 +213,115 @@ test('冻结内容损坏后摘要校验阻止回读和导出', (t) => {
     true,
   )
   req('project.report.confirm', { previewId: draft.previewId }, undefined, true)
+})
+
+test('清册与冻结报送的显示表头唯一，系统列和自定义字段值完整保留，不改冻结摘要', (t) => {
+  const { req, home } = client(t, false)
+  const fields = [
+    { id: 'custom_code', name: '编号', type: 'text' },
+    { id: 'custom_title', name: ' 标题 ', type: 'text' },
+    { id: 'report_missing', name: '缺卷状态', type: 'text' },
+    { id: 'report_missing_', name: '编号（自定义）', type: 'text' },
+    { id: 'hidden_alias', name: '编号（自定义 2）', type: 'text', hidden: true },
+    { id: 'title_alias', name: '标题（自定义）', type: 'text' },
+    { id: 'notes', name: ' 备注 ', type: 'text' },
+    { id: 'blank', name: '其他', type: 'text' },
+  ]
+  const values = {
+    custom_code: 'CUSTOM-99',
+    custom_title: '自定义标题',
+    report_missing: '自填状态',
+    report_missing_: '已有别名',
+    hidden_alias: '虚构隐藏值',
+    title_alias: '已有标题别名',
+    notes: '=文本,保留',
+  }
+  const p = req('project.create', {
+    requestId: 'column-name-fixture',
+    name: '虚构项目',
+    client: '',
+    kind: '',
+    category: '',
+    fields,
+    rows: [
+      { id: 'r1', code: '0017', name: '系统标题', matterId: '', values, closed: false },
+      { id: 'r2', code: '0019', name: '空值行', matterId: '', values: {}, closed: false },
+    ],
+  })
+  const draft = req('project.report.preview', selection(p, ['r2', 'r1']))
+  const frozen = req('project.report.confirm', { previewId: draft.previewId })
+  const store = join(home, 'personal', 'projects.sqlite')
+  const before = readFileSync(store)
+  const livePath = join(home, 'live.xlsx')
+  const reportPath = join(home, 'frozen.xlsx')
+  const liveArgs = { id: p.id, revision: p.revision, rowIds: ['r2', 'r1'], path: livePath }
+  req('project.export', liveArgs)
+  req('project.report.export', { id: p.id, reportId: frozen.id, path: reportPath })
+  const read = (path, sheet = '专项清册') =>
+    req('project.preview', { base64: readFileSync(path).toString('base64'), sheet }).table
+  const live = read(livePath)
+  const report = read(reportPath)
+  assert.deepEqual(live.headers, [
+    '编号',
+    '标题',
+    '编号（自定义 2）',
+    '标题（自定义 2）',
+    '缺卷状态',
+    '编号（自定义）',
+    '标题（自定义）',
+    ' 备注 ',
+    '其他',
+  ])
+  assert.deepEqual(report.headers, [
+    '编号',
+    '标题',
+    '编号（自定义 2）',
+    '标题（自定义 2）',
+    '缺卷状态（自定义）',
+    '编号（自定义）',
+    '标题（自定义）',
+    ' 备注 ',
+    '其他',
+    '缺卷状态',
+  ])
+  for (const t of [live, report]) {
+    assert.equal(new Set(t.headers.map((h) => h.trim())).size, t.headers.length)
+    assert.ok(!JSON.stringify(t).includes('虚构隐藏值'))
+  }
+  assert.deepEqual(live.rows, [
+    ['0019', '空值行', '', '', '', '', '', '', ''],
+    ['0017', '系统标题', 'CUSTOM-99', '自定义标题', '自填状态', '已有别名', '已有标题别名', '=文本,保留', ''],
+  ])
+  assert.deepEqual(
+    report.rows,
+    live.rows.map((row) => [...row, '缺卷']),
+  )
+  assert.equal(read(reportPath, '报送摘要').rows[0].at(-1), frozen.sha256)
+  assert.deepEqual(req('project.get', { id: p.id }), p)
+  assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
+  assert.deepEqual(readFileSync(store), before)
+  const liveBytes = readFileSync(livePath),
+    reportBytes = readFileSync(reportPath)
+  req('project.export', liveArgs, undefined, true)
+  req('project.report.export', { id: p.id, reportId: frozen.id, path: reportPath }, undefined, true)
+  assert.deepEqual(readFileSync(livePath), liveBytes)
+  assert.deepEqual(readFileSync(reportPath), reportBytes)
+  for (const rowIds of [[], ['r1', 'r1']]) {
+    const path = join(home, 'invalid-' + rowIds.length + '.xlsx')
+    req('project.export', { ...liveArgs, path, rowIds }, undefined, true)
+    assert.ok(!existsSync(path))
+  }
+  const revised = req('project.save', {
+    ...p,
+    requestId: 'fixture-live-revised',
+    fields: p.fields.map((f) => (f.id === 'custom_code' ? { ...f, name: '已修改用户字段' } : f)),
+    rows: p.rows.map((r) => (r.id === 'r1' ? { ...r, values: { ...r.values, custom_code: '后来值' } } : r)),
+  })
+  const reexportPath = join(home, 'frozen-again.xlsx')
+  const revisedBytes = readFileSync(store)
+  req('project.report.export', { id: p.id, reportId: frozen.id, path: reexportPath })
+  assert.deepEqual(read(reexportPath), report)
+  assert.deepEqual(req('project.report.get', { id: p.id, reportId: frozen.id }), frozen)
+  assert.deepEqual(req('project.get', { id: p.id }), revised)
+  assert.deepEqual(readFileSync(store), revisedBytes)
 })

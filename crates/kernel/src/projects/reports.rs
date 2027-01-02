@@ -276,6 +276,7 @@ fn book(report: &Report) -> Result<Vec<u8>, String> {
             ("专项修订", s.revision.to_string()),
             ("快照SHA-256", report.sha256.clone()),
         ]),
+        Some(&key),
     )
 }
 pub(super) fn execute(root: &Path, c: &mut Connection, op: &str, p: &Value) -> Reply {

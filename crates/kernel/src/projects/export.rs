@@ -1,7 +1,7 @@
 //! Build a values-only workbook. Row order and included columns come from
 //! an explicitly selected project revision. No paths, case metadata, macros,
 //! formulas or external relationships are copied from any source workbook.
-use super::{err, get, validate, Project};
+use super::{err, get, validate, Field, Project};
 use crate::Reply;
 use rusqlite::Connection;
 use serde::Deserialize;
@@ -58,13 +58,65 @@ fn escape(s: &str) -> Result<String, String> {
     }
     Ok(text)
 }
+// Excel's first two columns are system values. Frozen reports also append
+// a computed missing-case value, identified by its actual synthetic field ID.
+// Preserve all original names and IDs in storage; disambiguate display labels
+// only, reserving original labels before assigning deterministic suffixes.
+fn display_headers(
+    fields: &[&Field],
+    report_missing_id: Option<&str>,
+) -> Result<Vec<String>, String> {
+    let original: HashSet<_> = fields.iter().map(|f| f.name.trim()).collect();
+    let mut used: HashSet<String> = ["编号", "标题"].into_iter().map(str::to_owned).collect();
+    if let Some(id) = report_missing_id {
+        if fields
+            .iter()
+            .filter(|f| f.id == id && f.name == "缺卷状态")
+            .count()
+            != 1
+            || fields.iter().filter(|f| f.id == id).count() != 1
+        {
+            return Err("冻结报送的系统缺卷列无法核对".into());
+        }
+        used.insert("缺卷状态".into());
+    }
+    let mut headers = vec!["编号".into(), "标题".into()];
+    for field in fields {
+        if report_missing_id == Some(field.id.as_str()) {
+            headers.push("缺卷状态".into());
+            continue;
+        }
+        if used.insert(field.name.trim().to_owned()) {
+            headers.push(field.name.clone());
+            continue;
+        }
+        // Reserve all exported original names before generating aliases.
+        // Hidden fields must not affect even the displayed suffix numbering.
+        let mut n = 1;
+        loop {
+            let label = if n == 1 {
+                format!("{}（自定义）", field.name.trim())
+            } else {
+                format!("{}（自定义 {n}）", field.name.trim())
+            };
+            if !original.contains(label.as_str()) && used.insert(label.clone()) {
+                headers.push(label);
+                break;
+            }
+            n += 1;
+        }
+    }
+    Ok(headers)
+}
+
 pub(super) fn workbook(project: &Project, ids: &[String]) -> Result<Vec<u8>, String> {
-    workbook_with_summary(project, ids, None)
+    workbook_with_summary(project, ids, None, None)
 }
 pub(super) fn workbook_with_summary(
     project: &Project,
     ids: &[String],
     metadata: Option<&[(&str, String)]>,
+    report_missing_id: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     if ids.is_empty() || ids.len() > project.rows.len() {
         return Err("请明确选择至少一行有效的清册数据。".into());
@@ -75,8 +127,7 @@ pub(super) fn workbook_with_summary(
         .iter()
         .filter(|f| f.hidden != Some(true))
         .collect();
-    let mut columns = vec!["编号", "标题"];
-    columns.extend(fields.iter().map(|f| f.name.as_str()));
+    let columns = display_headers(&fields, report_missing_id)?;
     let end = column(columns.len());
     let mut sheet = String::from(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="82" width="22" customWidth="1"/></cols><sheetData>"#,
@@ -85,7 +136,7 @@ pub(super) fn workbook_with_summary(
     for i in 0..=ids.len() {
         let line = i + 1;
         let row = if i == 0 {
-            columns.clone()
+            columns.iter().map(String::as_str).collect()
         } else {
             let id = &ids[i - 1];
             let r = rows.get(id).ok_or("所选行已经不存在")?;
