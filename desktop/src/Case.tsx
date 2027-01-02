@@ -19,12 +19,16 @@ import {
 } from './icons'
 import type { Attention, Tab } from './model'
 import { AttentionPanel } from './AttentionPanel'
+import { CaseContacts } from './features/case-contacts'
 import { errorText, statusNames } from './model'
 import { BranchPanel, Records, Source, Pill, displayDateTime, displayStamp, type CaseActions } from './shared'
 import type { Matter, Features, CalendarEntry, FileRef, LabelDraft } from './types'
 type CaseProps = Features & {
   reviewRefresh: () => Promise<void>
   demo: boolean
+  activeCase: boolean
+  workspace: string
+  caseContactScope?: string | null
   attention: Attention[]
   attentionProblem: boolean
   onAttentionDirty: (branch: string, dirty: boolean) => void
@@ -41,6 +45,9 @@ type CaseProps = Features & {
 }
 export function CaseView({
   demo,
+  activeCase,
+  workspace,
+  caseContactScope,
   attention,
   attentionProblem,
   onAttentionDirty,
@@ -320,6 +327,24 @@ export function CaseView({
               ))}
               {!lines.length && <div className="sa-empty">{t('接管后可以登记程序、进度和回看日')}</div>}
             </section>
+            {!demo && activeCase && section === 'overview' && lines.length > 0 && (
+              <CaseContacts
+                key={JSON.stringify([
+                  workspace,
+                  caseContactScope,
+                  m.id,
+                  m.path,
+                  m.status,
+                  m.error,
+                  m.writable,
+                  lines.map((b) => [b.id, b.done]),
+                ])}
+                m={m}
+                workspace={workspace}
+                scope={caseContactScope}
+                refresh={refresh}
+              />
+            )}
             <section className="sa-sector">
               <header>
                 <h2>

@@ -110,8 +110,39 @@ fn qa_try_close(window: tauri::WebviewWindow) -> Result<(), String> {
     window.close().map_err(|e| e.to_string())
 }
 
+/// This dedicated main-window command is not part of the generic CLI/agent dispatch.
 #[tauri::command]
-async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) -> Reply {
+async fn case_contacts(
+    window: tauri::WebviewWindow,
+    demo: bool,
+    workspace: String,
+    scope: String,
+    action: String,
+    params: Value,
+) -> Reply {
+    if window.label() != "main" || demo {
+        return Err("私人程序信息仅在个人桌面工作区使用。".into());
+    }
+    let pending = (action == "save").then(Pending::begin);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _pending = pending;
+        Workspace::from_env(false, None)
+            .map_err(|_| "私人程序信息不可用，请核对工作区及案卷。".to_string())?
+            .desktop_case_contacts(&workspace, &scope, &action, params)
+    })
+    .await
+    .map_err(|_| "私人程序信息操作未完成，请重新核对。".to_string())?
+}
+
+#[tauri::command]
+async fn dispatch(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    demo: bool,
+    op: String,
+    params: Value,
+) -> Reply {
+    let main_window = window.label() == "main";
     let reconcile = !demo && affects_schedule(&op);
     let pending = (matches!(
         op.as_str(),
@@ -200,7 +231,17 @@ async fn dispatch(app: tauri::AppHandle, demo: bool, op: String, params: Value) 
             open::that_detached(dir).map_err(|e| format!("无法打开文件夹，{e}"))?;
             return Ok(json!({"opened":true}));
         }
-        let saved = ws.call(&Identity::Owner, &op, params)?;
+        // An opaque, desktop-only scope token adds no contact data. Compare
+        // around the normal snapshot read; unavailable identity never blocks case work.
+        let observed = (op == "app.snapshot" && !demo && main_window)
+            .then(|| ws.desktop_case_contact_scope())
+            .flatten();
+        let mut saved = ws.call(&Identity::Owner, &op, params)?;
+        if op == "app.snapshot" && !demo && main_window {
+            let current = ws.desktop_case_contact_scope();
+            saved["caseContactScope"] =
+                json!(observed.filter(|scope| Some(scope) == current.as_ref()));
+        }
         // The business record is already committed. Never turn a notification
         // error into a failed write that would prompt the user to save again.
         if reconcile && ws.root.join("reminder-plan.sqlite").exists() {
@@ -301,6 +342,7 @@ fn main() {
             })
             .invoke_handler(tauri::generate_handler![
                 dispatch,
+                case_contacts,
                 launch_mode,
                 cli_location::cli_location,
                 about::open_author_github,
@@ -314,6 +356,7 @@ fn main() {
     #[cfg(not(feature = "fixture-qa"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         dispatch,
+        case_contacts,
         launch_mode,
         cli_location::cli_location,
         about::open_author_github,
