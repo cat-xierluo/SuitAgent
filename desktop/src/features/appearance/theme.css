@@ -84,12 +84,14 @@
     .sa-btn,
     .sa-quiet,
     .sa-icon,
+    .sa-link,
     .sa-choice,
     .sa-searchbar,
     .sa-opentab,
     .sa-chip,
     .ag-desk button,
     .sa-cal-toolbar button,
+    .sa-cal-primary,
     .pf-button,
     .pr-page button,
     .sa-editor-bar button,
@@ -284,6 +286,9 @@
   --hover: var(--dm-selected);
   --soft: var(--dm-selected);
 }
+:root[data-skin] .sa-shell .sa-side .sa-profile {
+  border-radius: var(--dm-radius);
+}
 :root[data-skin] .sa-shell .sa-side .sa-brand {
   margin-bottom: 5px;
 }
@@ -468,7 +473,7 @@
 :root[data-skin] .sa-shell .ah-rail button.dt-arrange {
   border-color: var(--dm-edge);
   color: var(--accent);
-  background: white;
+  background: var(--paper);
 }
 :root[data-skin] .sa-shell .ah-rail button:enabled:hover {
   background: var(--soft);
@@ -506,7 +511,7 @@
   letter-spacing: 0.08em;
 }
 :root[data-skin] .sa-shell .ah-root .ah-compose {
-  background: white;
+  background: var(--paper);
   border-radius: var(--dm-panel-radius);
   border: 1px solid var(--dm-edge);
   padding: 15px 16px 12px;
@@ -635,7 +640,7 @@
   position: relative;
   gap: 10px;
   justify-content: flex-start;
-  background: white;
+  background: var(--paper);
   min-height: 42px;
   border: 1px solid var(--line);
   border-radius: var(--dm-radius);
@@ -890,13 +895,16 @@
   border: 1px solid var(--dm-edge);
   box-shadow: 0 23px 68px -24px color-mix(in srgb, var(--ink) 50%, transparent);
 }
-:root[data-skin] :is(.sa-dialog-inner > header, .cn-sheet > header) {
-  background: linear-gradient(90deg, #fff 46%, transparent), var(--dm-grid), var(--bg);
+:root[data-skin] :is(.sa-dialog-inner > header, .cn-sheet > header, .cn-dialog-head) {
+  background: linear-gradient(90deg, var(--paper) 54%, transparent), var(--dm-grid), var(--bg);
   border-color: var(--line);
 }
-:root[data-skin] :is(.sa-dialog-inner > header h2, .cn-sheet > header h2) {
+:root[data-skin] :is(.sa-dialog-inner > header h2, .cn-sheet > header h2, .cn-dialog-head h2) {
   color: var(--ink);
   letter-spacing: 0.02em;
+}
+:root[data-skin='seal'] :is(.cn-sheet > header, .cn-dialog-head) h2 {
+  font-family: 'Songti SC', 'STSong', serif;
 }
 :root[data-skin] .sa-dialog-inner > header h2:before {
   display: inline-block;
@@ -930,7 +938,7 @@
 :root[data-skin] .sa-dialog-inner .sa-btn:not(.primary, .danger, .sa-danger) {
   border-color: var(--line);
   color: var(--accent);
-  background: white;
+  background: var(--paper);
 }
 :root[data-skin] .sa-dialog-inner .sa-btn:enabled:hover:not(.primary, .danger, .sa-danger) {
   background: var(--soft);
@@ -1110,7 +1118,7 @@
 :root[data-skin] .dm-menu-head {
   margin-bottom: 3px;
   border-bottom: 1px dashed var(--line);
-  background: linear-gradient(90deg, white 44%, transparent), var(--dm-grid);
+  background: linear-gradient(90deg, var(--paper) 44%, transparent), var(--dm-grid);
 }
 .dm-menu-head small,
 .dm-index {
@@ -1161,10 +1169,11 @@
     .sa-sector,
     .sa-case-head,
     .ag-detail,
+    .ag-compose,
+    .ag-sidebar,
     .pr-panel,
     .pr-card,
     .pf-table-wrap,
-    .cn-section,
     .sa-editor-panel,
     .sr-panel,
     .sa-cal-card,
@@ -1206,6 +1215,7 @@
   :is(.sa-glyph) {
   color: currentColor;
 }
+/* The week picker uses a solid selection with a matching date and event dot. */
 :root[data-skin]
   :is(.sa-view, .cn-root, .sa-modal, .sa-side)
   button:is(
@@ -1215,7 +1225,15 @@
     .ag-selected,
     .pf-active,
     .ct-active
-  ):not(.primary, .ag-primary, .dm-modes *, .sa-editor-engine *, .sa-editor-viewport *, .sb-node) {
+  ):not(
+    .primary,
+    .ag-primary,
+    .dm-modes *,
+    .sa-week *,
+    .sa-editor-engine *,
+    .sa-editor-viewport *,
+    .sb-node
+  ) {
   color: var(--accent);
   border-color: var(--dm-edge);
   background: var(--soft);

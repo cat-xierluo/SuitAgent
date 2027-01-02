@@ -67,8 +67,8 @@
 .ct-controls select {
   height: 35px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: white;
+  border-radius: var(--dm-radius);
+  background: var(--paper);
   padding: 0 11px;
   outline: none;
 }
@@ -80,9 +80,10 @@
 .ct-search:focus-within,
 .ct-controls select:focus-visible {
   border-color: var(--dm-focus);
-  box-shadow: 0 0 0 3px #126b6010;
+  box-shadow: var(--dm-focus-ring);
 }
 .ct-search input {
+  background: transparent;
   flex: 1;
   height: 100%;
   padding: 0 3px;

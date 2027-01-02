@@ -91,7 +91,7 @@
   padding: 9px;
   border: 1px solid var(--line, #ccc);
   border-radius: 7px;
-  background: var(--surface, transparent);
+  background: var(--paper);
   color: inherit;
 }
 .ext-layout {

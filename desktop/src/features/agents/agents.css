@@ -36,7 +36,7 @@
 .ag-desk button {
   cursor: pointer;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   border-radius: 6px;
   padding: 6px 10px;
@@ -58,7 +58,7 @@
 .ag-desk textarea {
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   padding: 8px;
   width: 100%;
@@ -102,7 +102,7 @@
 .ag-detail {
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #fff;
+  background: var(--paper);
 }
 .ag-sidebar {
   padding: 14px;
@@ -236,7 +236,7 @@
   font-weight: 400;
 }
 .ag-role-options input {
-  accent-color: #477453;
+  accent-color: var(--accent);
 }
 .ag-block {
   margin-bottom: 10px;
@@ -497,14 +497,14 @@
 .ag-overlay {
   position: fixed;
   inset: 0;
-  background: #19291f66;
+  background: var(--dm-backdrop);
   display: grid;
   place-items: center;
   z-index: 50;
   padding: 20px;
 }
 .ag-dialog {
-  background: white;
+  background: var(--paper);
   border-radius: 10px;
   width: min(460px, 100%);
   padding: 20px;

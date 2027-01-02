@@ -6,7 +6,7 @@
 .oa-settings section {
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--card, #fff);
+  background: var(--paper);
   padding: 22px 24px;
   min-width: 0;
 }

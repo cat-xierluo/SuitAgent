@@ -143,7 +143,10 @@
   --soft: var(--dm-tint);
   --hover: var(--dm-sub);
   --bg: var(--dm-paper);
-  --paper: #fff;
+  /* Raised UI surfaces sit above the page. Source documents keep their own paper. */
+  --paper: color-mix(in srgb, var(--dm-paper) 45%, white);
+  --dm-backdrop: color-mix(in srgb, var(--dm-navy) 32%, transparent);
+  --dm-focus-ring: 0 0 0 3px color-mix(in srgb, var(--dm-focus) 14%, transparent);
   color: var(--ink);
   accent-color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -304,8 +307,8 @@
 }
 :root[data-skin] .sa-modal::backdrop {
   background:
-    radial-gradient(#14357742 0.8px, transparent 1px) 0 0 / 5px 5px,
-    #14233724;
+    radial-gradient(var(--dm-dot, #14357742) 0.8px, transparent 1px) 0 0 / 5px 5px,
+    var(--dm-backdrop, #14233724);
   backdrop-filter: blur(2px);
 }
 :root[data-skin] .sa-modal {

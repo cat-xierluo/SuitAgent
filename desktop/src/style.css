@@ -344,7 +344,7 @@ kbd {
 .sa-icon:hover,
 .sa-quiet:hover {
   color: var(--ink);
-  background: #e9efed;
+  background: var(--hover);
 }
 .sa-btn {
   height: 32px;
@@ -352,15 +352,15 @@ kbd {
   font-size: 12.5px;
   font-weight: 500;
   gap: 6px;
-  background: #fff;
-  border: 1px solid #dbe2df;
-  color: #324741;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
   box-shadow: 0 1px 1px #1d302402;
   padding: 0 12px;
 }
 .sa-btn:hover:enabled {
-  border-color: #b6cac4;
-  background: #f7faf9;
+  border-color: var(--dm-edge);
+  background: var(--hover);
 }
 .sa-btn.primary {
   background: var(--accent);
@@ -368,8 +368,8 @@ kbd {
   color: white;
 }
 .sa-btn.primary:enabled:hover {
-  background: #0c5b51;
-  border-color: #0c5b51;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .sa-btn.danger {
   background: #aa3e2e;
@@ -383,7 +383,7 @@ kbd {
   gap: 5px;
 }
 .sa-link:hover:enabled {
-  color: #07483f;
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -434,7 +434,7 @@ kbd {
   font-size: 12px;
 }
 .sa-crumb span {
-  color: #b9c2bf;
+  color: var(--dm-edge);
 }
 .sa-opentab {
   flex-shrink: 0;
@@ -463,7 +463,7 @@ kbd {
   text-overflow: ellipsis;
 }
 .sa-x {
-  color: #738983;
+  color: var(--muted);
   display: grid;
   place-items: center;
   width: 19px;
@@ -471,8 +471,8 @@ kbd {
   border-radius: 5px;
 }
 .sa-x:hover {
-  background: #d6e4df;
-  color: #153d34;
+  background: var(--soft);
+  color: var(--accent);
 }
 .sa-main,
 .sa-view,
@@ -644,7 +644,7 @@ kbd {
 .sa-row-summary strong {
   font-weight: 560;
   font-size: 14px;
-  color: #203635;
+  color: var(--ink);
 }
 .sa-line {
   flex-wrap: wrap;
@@ -656,7 +656,7 @@ kbd {
   display: inline-block;
   width: 3px;
   height: 3px;
-  background: #b9c4c1;
+  background: var(--dm-edge);
   border-radius: 4px;
 }
 .sa-endtags,
@@ -677,7 +677,7 @@ kbd {
   flex: none;
   width: 10px;
   height: 10px;
-  border: 2px solid #74a69b;
+  border: 2px solid var(--accent);
   border-radius: 50%;
 }
 .sa-marker.caution {
@@ -691,8 +691,8 @@ kbd {
   gap: 3px;
   font-size: 11px;
   line-height: 1.6;
-  color: #60716c;
-  background: #f0f3f2;
+  color: var(--muted);
+  background: var(--hover);
   font-weight: 500;
   padding: 2px 7px;
   border-radius: 5px;
@@ -734,7 +734,7 @@ kbd {
   min-width: 0;
 }
 .sa-history svg {
-  color: #9aaba8;
+  color: var(--muted);
 }
 .sa-cut {
   white-space: nowrap;
@@ -754,12 +754,12 @@ kbd {
 .sa-week {
   padding: 14px 16px;
   gap: 3px;
-  background: linear-gradient(180deg, #f9fbfa, #fff);
+  background: linear-gradient(180deg, var(--hover), var(--paper));
   border-bottom: 1px solid var(--line2);
 }
 .sa-week button {
   flex-direction: column;
-  border-radius: 9px;
+  border-radius: var(--dm-radius);
   gap: 6px;
   font-size: 11px;
   color: var(--muted);
@@ -775,7 +775,7 @@ kbd {
   font-weight: 550;
 }
 .sa-week button:hover {
-  background: #e9f1ec;
+  background: var(--soft);
 }
 .sa-week button.today {
   color: var(--accent);
@@ -786,19 +786,20 @@ kbd {
   position: absolute;
   bottom: 5px;
   border-radius: 50%;
-  background: #8dbbb1;
+  background: var(--accent);
   width: 4px;
   height: 4px;
 }
+/* The selected day, number and event dot share one high-contrast pair. */
 .sa-week button.selected {
   background: var(--accent);
-  color: #d0f0e9;
-}
-.sa-week button.selected strong {
   color: white;
 }
+.sa-week button.selected strong {
+  color: inherit;
+}
 .sa-week button.selected.dot:after {
-  background: #fff;
+  background: currentColor;
 }
 .sa-appointment,
 .sa-upcoming {
@@ -819,7 +820,7 @@ kbd {
 }
 .sa-appointment > span {
   flex: 1;
-  border-left: 2px solid #619a8f;
+  border-left: 2px solid var(--accent);
   padding-left: 10px;
 }
 .sa-upcoming > span {
@@ -871,17 +872,17 @@ kbd {
 }
 .sa-start-options button {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--dm-panel-radius);
   padding: 20px 23px;
   display: flex;
   align-items: center;
   gap: 16px;
   text-align: left;
-  background: white;
+  background: var(--paper);
 }
 .sa-start-options button:hover {
-  border-color: #9dbfb5;
-  box-shadow: 0 3px 18px #113f3106;
+  border-color: var(--dm-edge);
+  box-shadow: var(--dm-card-raised);
 }
 .sa-start-options button > svg {
   color: var(--accent);

@@ -79,7 +79,7 @@
   border: 1px solid var(--cal-accent);
   background: var(--cal-accent);
   color: #fff;
-  border-radius: 6px;
+  border-radius: var(--dm-radius);
   padding: 8px 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -124,7 +124,7 @@
   display: flex;
   border: 1px solid var(--cal-line);
   background: var(--cal-paper);
-  border-radius: 6px;
+  border-radius: var(--dm-radius);
   padding: 2px;
 }
 .sa-cal-switch button {
@@ -147,7 +147,7 @@
   grid-template-columns: repeat(7, minmax(94px, 1fr));
   min-width: 688px;
   border: 1px solid var(--cal-line);
-  border-radius: 7px;
+  border-radius: var(--dm-panel-radius);
   overflow: hidden;
   background: var(--cal-paper);
   min-height: 430px;
@@ -182,7 +182,7 @@
   color: var(--cal-muted);
   display: flex;
   padding: 4px;
-  border-radius: 4px;
+  border-radius: var(--dm-radius);
 }
 .sa-cal-day-head button:hover {
   background: var(--cal-soft);
@@ -238,7 +238,7 @@
 .sa-cal-agenda {
   min-height: 350px;
   border: 1px solid var(--cal-line);
-  border-radius: 7px;
+  border-radius: var(--dm-panel-radius);
   background: var(--cal-paper);
   padding: 4px 18px;
 }
@@ -281,7 +281,7 @@
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(19, 35, 38, 0.35);
+  background: var(--dm-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -289,7 +289,7 @@
 }
 .sa-cal-dialog {
   background: var(--cal-paper);
-  border-radius: 9px;
+  border-radius: var(--dm-panel-radius);
   width: min(560px, 100%);
   max-height: calc(100vh - 40px);
   overflow: auto;

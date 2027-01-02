@@ -310,7 +310,7 @@ dialog.sa-modal.wide {
 .sa-field select:focus,
 .sa-searchinput:focus-within {
   outline: 0;
-  box-shadow: 0 0 0 3px #14746114;
+  box-shadow: var(--dm-focus-ring);
   border-color: var(--dm-focus);
 }
 .sa-checkbox {
@@ -340,7 +340,7 @@ dialog.sa-modal.wide {
   border-radius: 9px;
 }
 .sa-pick:hover {
-  background: #edf6f3;
+  background: var(--soft);
 }
 .sa-details {
   background: var(--hover);
@@ -369,7 +369,7 @@ dialog.sa-modal.wide {
   padding: 11px 14px;
   border-radius: 8px;
   line-height: 1.75;
-  background: #f3f6f5;
+  background: var(--hover);
   overflow-wrap: anywhere;
 }
 .sa-quote {

@@ -48,8 +48,8 @@
 }
 :root[data-skin] .sa-case-head {
   background:
-    linear-gradient(90deg, #fff 54%, transparent), linear-gradient(0deg, #fff 8%, transparent),
-    var(--dm-grid), #fff;
+    linear-gradient(90deg, var(--paper) 54%, transparent),
+    linear-gradient(0deg, var(--paper) 8%, transparent), var(--dm-grid), var(--paper);
 }
 :root[data-skin] .sa-sectiontabs button.active,
 :root[data-skin] .sa-sectiontabs [aria-selected='true'] {
@@ -106,7 +106,7 @@
     .sa-cal-toolbar button,
     .ct-row button
   ) {
-  border-radius: 6px;
+  border-radius: var(--dm-radius);
 }
 :root[data-skin]
   .sa-shell
@@ -144,7 +144,7 @@
   background-color: var(--dm-side);
 }
 :root[data-skin] :is(.ag-detail, .ag-compose, .ag-sidebar, .pr-card, .pr-panel, .pf-table-wrap) {
-  border-radius: 11px;
+  border-radius: var(--dm-panel-radius);
 }
 :root[data-skin] .ag-desk .ag-sources button {
   color: var(--accent);
@@ -192,7 +192,7 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
 }
 .dm-adoption .dm-hemisphere {
@@ -339,7 +339,7 @@ dialog.sa-modal.wide:has(.dm-passages) {
   -webkit-appearance: none;
   max-width: 100%;
   border: 1px solid var(--dm-edge);
-  background-color: #fff;
+  background-color: var(--paper);
   background-image:
     linear-gradient(45deg, transparent 52%, var(--dm-muted) 52%),
     linear-gradient(135deg, var(--dm-muted) 50%, transparent 50%);
@@ -352,7 +352,7 @@ dialog.sa-modal.wide:has(.dm-passages) {
   background-repeat: no-repeat;
   color: var(--ink);
   padding-right: 26px;
-  border-radius: 6px;
+  border-radius: var(--dm-radius);
   text-overflow: ellipsis;
 }
 :root[data-skin] .sa-shell :is(select:focus-visible, .ah-select:focus-within) {
@@ -360,7 +360,6 @@ dialog.sa-modal.wide:has(.dm-passages) {
   outline-offset: 2px;
 }
 :root[data-skin] .cn-root {
-  background: linear-gradient(180deg, transparent, var(--bg) 156px), var(--dm-grid), var(--bg);
   color: var(--ink);
 }
 :root[data-skin] .cn-root :is(.cn-eyebrow, .cn-kind) {
@@ -436,8 +435,9 @@ dialog.sa-modal.wide:has(.dm-passages) {
 :root[data-skin] .sa-shell :is(.ag-task-selected, .ag-case-active, .ag-picker, .ag-note) {
   border-color: var(--dm-edge);
 }
-:root[data-skin] .sa-shell :is(.ag-desk, .cn-root, .pr-page, .ct-page) input::placeholder,
-:root[data-skin] .sa-shell :is(.ag-desk, .pr-page, .ct-page) textarea::placeholder {
+:root[data-skin]
+  :is(.ag-desk, .sa-settings, .pr-page, .ct-search, .sa-cal-dialog, .sa-field, .sa-searchinput, .sr-search)
+  :is(input, textarea)::placeholder {
   color: var(--muted);
   opacity: 1;
 }
