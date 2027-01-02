@@ -1,4 +1,8 @@
 {
+  "试答结果未确认。请重新读取本机接入配置核对；不会自动重试。": [
+    "The test result is unconfirmed. Reload the saved local connection to check it; there is no automatic retry.",
+    "試行結果を確認できません。本機の保存済み接続設定を再取得して確認してください。自動再試行はしません。"
+  ],
   "上次完整目录将此型号标记为已退役，不能新选。撤销更改后可重新读取目录，或选择其他型号。": [
     "The last complete catalog declared this model retired. It cannot be newly selected. Discard changes to fetch the catalog again, or choose another model.",
     "前回の完全なカタログでこのモデルは退役と表示されており、新たに選択できません。変更を取り消して一覧を再取得するか、別のモデルを選択してください。"
