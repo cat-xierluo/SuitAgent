@@ -1,8 +1,10 @@
 import { roleLabel } from '../../i18n/roles'
 import { t as tr, locale } from '../../i18n'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DotMark, HomeArt } from '../appearance'
 import Desktop from './Desktop'
+import { PetIntakeHints } from '../pet'
+import { intakeDialogOpen, type PetIntakeRequest } from '../pet/handoff'
 import SkillPicker from './SkillPicker'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open as pick } from '@tauri-apps/plugin-dialog'
@@ -60,6 +62,8 @@ type Props = Features & {
   rolesRevision: number
   data: Snapshot
   active: boolean
+  petHints?: boolean
+  petIntake?: PetIntakeRequest
   actions: Action[]
   onCases: () => void
   onCalendar: () => void
@@ -157,6 +161,18 @@ export default function AgentHome(props: Props) {
   const requests = useRef<RequestBook>(new Map())
   const isActive = useRef(active)
   isActive.current = active
+  const materialScope = useRef({ workspace: data.workspace, demo: data.demo })
+  // Hints only project successfully previewed source objects in this exact scope.
+  // A retained draft remains untouched when the workspace changes.
+  const petPreviewScopes = useRef(new WeakMap<Source, object>())
+  const mounted = useRef(false)
+  useLayoutEffect(() => {
+    mounted.current = true
+    materialScope.current = { workspace: data.workspace, demo: data.demo }
+    return () => {
+      mounted.current = false
+    }
+  }, [data.workspace, data.demo])
   const current = matters.find((m) => m.id === id)
   const chooseJob = job || defaultJob(prompt, !!sources.length)
   const chosen = roleLabel(
@@ -261,8 +277,9 @@ export default function AgentHome(props: Props) {
       input.style.height = Math.min(Math.max(input.scrollHeight, 72), 176) + 'px'
     }
   }, [prompt, active])
-  async function receive(paths: string[]) {
-    if (busy.current || !isActive.current || !paths.length) return
+  async function receive(paths: string[], isCurrent?: () => boolean) {
+    if (busy.current || !isActive.current || !paths.length || (isCurrent && !isCurrent())) return
+    const scope = materialScope.current
     if (sources.length + paths.length > 100) {
       warn(tr('一次最多接收 100 份文件，请分批添加。'))
       return
@@ -272,6 +289,11 @@ export default function AgentHome(props: Props) {
     warn('')
     try {
       const r = await execute<Intake>('file.intake', { sources: paths })
+      if (!mounted.current || scope !== materialScope.current) return
+      if (isCurrent && !isCurrent()) {
+        if (isActive.current) notify(tr('办理状态已有变化，请重新选择材料。'), 'info')
+        return
+      }
       const all = [...sources]
       const issues = r.rejected.map((e) => e.name + ' · ' + e.reason)
       for (const item of r.items) {
@@ -289,6 +311,7 @@ export default function AgentHome(props: Props) {
           break
         }
         all.push(item)
+        petPreviewScopes.current.set(item, scope)
       }
       attach(all)
       if (issues.length) warn(issues.join('　'))
@@ -297,10 +320,11 @@ export default function AgentHome(props: Props) {
         setDraft((d) => ({ ...d, name: all[0].name.replace(/\.[^.]+$/, '') }))
       enter()
     } catch (e) {
-      warn(errorText(e))
+      if (mounted.current && scope === materialScope.current && (!isCurrent || isCurrent()))
+        warn(errorText(e))
     } finally {
       busy.current = false
-      progress('')
+      if (mounted.current) progress('')
     }
   }
   const handleDrop = useRef(receive)
@@ -337,14 +361,51 @@ export default function AgentHome(props: Props) {
       window.removeEventListener('blur', clear)
     }
   }, [])
-  async function chooseFiles() {
+  async function chooseFiles(request?: PetIntakeRequest) {
+    const blocked = () => {
+      notify(tr('正在选择或接收材料，请先完成当前操作。'), 'info')
+    }
     try {
-      const paths = await pick({ multiple: true, title: tr('选择要交办的材料') })
-      if (paths?.length) await handleDrop.current(paths)
-    } catch (e) {
-      warn(errorText(e))
+      if (request && !request.current()) return
+      if (busy.current || !isActive.current || intakeDialogOpen()) {
+        if (request) blocked()
+        return
+      }
+      const scope = materialScope.current
+      // A picker is also a pending composer operation. Give it the existing
+      // busy guard, then release it just before the existing intake preview.
+      busy.current = true
+      progress(tr('选择要交办的材料'))
+      let paths: string[] | null
+      try {
+        paths = await pick({ multiple: true, title: tr('选择要交办的材料') })
+      } catch (e) {
+        if (mounted.current && scope === materialScope.current && (!request || request.current()))
+          warn(errorText(e))
+        return
+      } finally {
+        busy.current = false
+        if (mounted.current) progress('')
+      }
+      if (!paths?.length || !mounted.current) return
+      if (scope !== materialScope.current || !isActive.current || (request && !request.current())) {
+        if (request && scope === materialScope.current)
+          notify(tr('办理状态已有变化，请重新选择材料。'), 'info')
+        return
+      }
+      if (intakeDialogOpen()) {
+        if (request) blocked()
+        return
+      }
+      await handleDrop.current(paths, request?.current)
+    } finally {
+      request?.finish()
     }
   }
+  useEffect(() => {
+    const request = props.petIntake
+    if (active && request?.claim()) void chooseFiles(request)
+  }, [active, props.petIntake])
   function hint(s: string, role: Job | '') {
     setPrompt(s)
     setJob(role)
@@ -758,6 +819,15 @@ export default function AgentHome(props: Props) {
               </div>
             ))}
           </div>
+          {props.petHints &&
+            materialScope.current.workspace === data.workspace &&
+            materialScope.current.demo === data.demo && (
+              <PetIntakeHints
+                sources={sources.filter(
+                  (source) => petPreviewScopes.current.get(source) === materialScope.current,
+                )}
+              />
+            )}
           {(havePdf || !newCase) && (
             <div className="ah-footnote">
               {havePdf && (
