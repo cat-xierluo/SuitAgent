@@ -8,7 +8,7 @@ import {
   positionSlot,
   suits,
   transfer,
-} from '../desktop/src/features/appearance/freecell.ts'
+} from '../desktop/src/features/appearance/freecell-rules.ts'
 const column = (index) => ({ kind: 'tableau', index })
 const cell = (index) => ({ kind: 'cell', index })
 const foundation = (index) => ({ kind: 'foundation', index })
