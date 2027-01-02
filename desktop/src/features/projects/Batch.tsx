@@ -3,7 +3,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '../../shared'
 import type { Features } from '../../types'
 import { fieldLabels, type Project, type Row } from './types'
-import { type UiError, SheetError, detectDelimiter, MAX_BYTES, parseSheet, type Table } from './sheet-parser'
+import {
+  type UiError,
+  type Delimiter,
+  type DelimiterSelection,
+  SheetError,
+  delimiterForFile,
+  MAX_BYTES,
+  parseDelimitedSheet,
+  type Table,
+} from './sheet-parser'
 import './sheet.css'
 
 type Change = { rowId: string; name?: string; values: Record<string, string> }
@@ -31,6 +40,8 @@ const encode = (buffer: ArrayBuffer) => {
 export default function Batch({ project, execute, close, apply }: Props) {
   const [mode, setMode] = useState<'compare' | 'update'>('compare')
   const [text, setText] = useState('')
+  const [delimiter, setDelimiter] = useState<DelimiterSelection>('auto')
+  const [fileDelimiter, setFileDelimiter] = useState<Delimiter>()
   const [book, setBook] = useState<{ base64: string; sheets: string[]; name: string }>()
   const [sheet, setSheet] = useState('')
   const [table, setTable] = useState<Table>()
@@ -94,6 +105,8 @@ export default function Batch({ project, execute, close, apply }: Props) {
     setTable(undefined)
     setBook(undefined)
     setText('')
+    setDelimiter('auto')
+    setFileDelimiter(undefined)
     if (file.size > MAX_BYTES || !/\.(xlsx|csv|tsv|txt)$/i.test(file.name)) {
       setError({ key: '请选择不超过 2 MiB 的 XLSX、CSV 或 TSV 文件。' })
       return
@@ -112,7 +125,12 @@ export default function Batch({ project, execute, close, apply }: Props) {
         }
         setBook({ base64, sheets: result.sheets, name: file.name })
         setSheet(result.sheets[0])
-      } else setText(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+      } else {
+        setText(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+        const supplied = delimiterForFile(file.name)
+        setFileDelimiter(supplied === 'auto' ? undefined : supplied)
+        setDelimiter(supplied === 'auto' ? 'auto' : 'file')
+      }
     } catch (e) {
       if (version === fileVersion.current) setError(String(e))
     } finally {
@@ -126,7 +144,7 @@ export default function Batch({ project, execute, close, apply }: Props) {
     try {
       const t = book
         ? (await execute<{ table: Table }>('project.preview', { base64: book.base64, sheet })).table
-        : parseSheet(text, detectDelimiter(text))
+        : parseDelimitedSheet(text, delimiter, fileDelimiter)
       const headers = t.headers.map((h) => h.trim())
       if (headers.some((h) => !h) || new Set(headers).size !== headers.length)
         throw new Error('表头不能为空或重复，请先修正，避免列映射歧义。')
@@ -342,6 +360,31 @@ export default function Batch({ project, execute, close, apply }: Props) {
                   />
                 )}
                 <div className="sa-sheet-actions">
+                  {!book && (
+                    <label>
+                      {t('表格分隔符')}{' '}
+                      <select
+                        aria-label={t('表格分隔符')}
+                        value={delimiter}
+                        onChange={(e) => {
+                          setDelimiter(e.currentTarget.value as DelimiterSelection)
+                          setTable(undefined)
+                          reset()
+                        }}
+                      >
+                        {fileDelimiter && (
+                          <option value="file">
+                            {t('按文件扩展名：{format}', {
+                              format: t(fileDelimiter === ',' ? 'CSV（逗号）' : 'TSV（制表符）'),
+                            })}
+                          </option>
+                        )}
+                        <option value="auto">{t('自动识别')}</option>
+                        <option value=",">{t('CSV（逗号）')}</option>
+                        <option value={'\t'}>{t('TSV（制表符）')}</option>
+                      </select>
+                    </label>
+                  )}
                   <label className="sa-sheet-file">
                     {t('选择 XLSX / CSV / TSV')}
                     <input
@@ -361,6 +404,8 @@ export default function Batch({ project, execute, close, apply }: Props) {
                       type="button"
                       onClick={() => {
                         setBook(undefined)
+                        setDelimiter('auto')
+                        setFileDelimiter(undefined)
                         setTable(undefined)
                         reset()
                       }}
