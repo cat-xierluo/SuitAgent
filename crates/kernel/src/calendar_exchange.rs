@@ -86,7 +86,8 @@ pub(crate) fn parse(input: &str) -> Result<Vec<Change>, String> {
     let mut props = HashMap::new();
     let mut events = Vec::new();
     let mut version = false;
-    let mut method_cancel = false;
+    // RFC 5545 §3.6: METHOD is optional and may occur only once.
+    let mut method_cancel = None;
     for line in lines {
         match (state, line.as_str()) {
             (0, "BEGIN:VCALENDAR") => {
@@ -198,10 +199,12 @@ pub(crate) fn parse(input: &str) -> Result<Vec<Change>, String> {
                 "VERSION" if value == "2.0" && !version => version = true,
                 "PRODID" | "CALSCALE" | "METHOD" | "X-WR-CALNAME" => {
                     if key == "METHOD" {
-                        if !matches!(value, "PUBLISH" | "REQUEST" | "CANCEL") {
+                        if method_cancel.is_some()
+                            || !matches!(value, "PUBLISH" | "REQUEST" | "CANCEL")
+                        {
                             return Err(fail());
                         }
-                        method_cancel = value == "CANCEL";
+                        method_cancel = Some(value == "CANCEL");
                     }
                 }
                 _ if name == "URL" || name == "ATTACH" => {}
@@ -248,7 +251,7 @@ pub(crate) fn parse(input: &str) -> Result<Vec<Change>, String> {
     if state != 3 || !version || events.is_empty() {
         return Err(fail());
     }
-    if method_cancel && events.iter().any(|event| !event.cancelled) {
+    if method_cancel == Some(true) && events.iter().any(|event| !event.cancelled) {
         return Err(fail());
     }
     Ok(events)
@@ -813,6 +816,40 @@ mod tests {
                 parse(&source.replace("END:VEVENT", &format!("{line}\r\nEND:VEVENT"))).is_err()
             );
         }
+    }
+    #[test]
+    fn calendar_method_is_optional_but_must_be_unique() {
+        // RFC 5545 §3.6: calendar-level METHOD is optional and single-valued.
+        // This fixture is only parsed in memory; no calendar or database is opened.
+        let source = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:fictional\r\nX-SUITAGENT-GENERATION:94dbe19e-82c0-4c01-8ada-752b2a213189\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270105T090000\r\nDTEND:20270105T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let with_method =
+            |method: &str| source.replace("BEGIN:VEVENT", &format!("{method}\r\nBEGIN:VEVENT"));
+        let absent = parse(source).unwrap();
+        for method in ["METHOD:PUBLISH", "METHOD:REQUEST"] {
+            assert_eq!(parse(&with_method(method)).unwrap(), absent);
+        }
+        assert!(parse(&with_method("METHOD:REPLY")).is_err());
+        assert!(parse(&with_method("METHOD:CANCEL")).is_err());
+        let cancelled = source.replace(
+            "DTSTART:20270105T090000\r\nDTEND:20270105T100000",
+            "STATUS:CANCELLED",
+        );
+        let cancel_method = cancelled.replace("BEGIN:VEVENT", "METHOD:CANCEL\r\nBEGIN:VEVENT");
+        assert_eq!(parse(&cancel_method).unwrap(), parse(&cancelled).unwrap());
+        for methods in [
+            "METHOD:PUBLISH\r\nMETHOD:PUBLISH",
+            "METHOD:REQUEST\r\nMETHOD:REQUEST",
+            "METHOD:PUBLISH\r\nMETHOD:REQUEST",
+            "METHOD:REQUEST\r\nMETHOD:PUBLISH",
+        ] {
+            assert!(
+                parse(&with_method(methods)).is_err(),
+                "calendar-level METHOD must be unique"
+            );
+        }
+        assert!(
+            parse(&cancel_method.replace("BEGIN:VEVENT", "METHOD:CANCEL\r\nBEGIN:VEVENT")).is_err()
+        );
     }
     #[test]
     fn all_day_end_is_exclusive_and_cancellation_needs_no_dates() {
