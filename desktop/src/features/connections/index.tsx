@@ -106,8 +106,14 @@ export default function ConnectionsPage({
   onChange,
   onChoose,
 }: Props) {
-  const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
-  const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
+  const [question, ask] = useState<{
+    action: string
+    detail: string
+    yes: () => void
+    catalogScope?: object
+  }>()
+  const confirmStep = (action: string, detail: string, yes: () => void, catalogScope?: object) =>
+    ask({ action, detail, yes, catalogScope })
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
   const data = dataState?.source === execute ? dataState.value : null
   const dataRef = useRef<Connections | null>(data)
@@ -117,13 +123,17 @@ export default function ConnectionsPage({
     scopeRef.current = { execute, active }
   const scope = scopeRef.current
   const catalogPending = useRef(false)
+  const catalogDataScopeRef = useRef<object | undefined>(undefined)
   const [catalogStage, setCatalogStage] = useState<{
-    scope: typeof scope
+    scope: object
     id: string
     revision: number
     stage: 'reading' | 'unconfirmed'
   }>()
   const publish = (value: Connections) => {
+    // Catalog actions must be based on a list published in this exact view.
+    // Other settings operations and the displayed data retain their existing contracts.
+    catalogDataScopeRef.current = presetScope
     dataRef.current = value
     setDataState({ value, source: execute })
   }
@@ -147,8 +157,8 @@ export default function ConnectionsPage({
   )
     inspectionScopeRef.current = { execute, active, demo }
   const inspectionScope = inspectionScopeRef.current
-  // Only the provider-choice confirmation is scoped here. The existing form
-  // lifecycle and other operations retain their original contracts.
+  // Provider-choice confirmation and catalog operations are scoped to the exact workspace view.
+  // Other form and operation lifecycles retain their original contracts.
   const presetScopeRef = useRef({ inspectionScope, workspace })
   if (
     presetScopeRef.current.inspectionScope !== inspectionScope ||
@@ -165,6 +175,10 @@ export default function ConnectionsPage({
     [presetScope],
   )
 
+  useLayoutEffect(() => {
+    ask((old) => (old?.catalogScope && old.catalogScope !== presetScope ? undefined : old))
+    setCatalogStage((old) => (old && old.scope !== presetScope ? undefined : old))
+  }, [presetScope])
   type PresetQuestion = {
     form: Form
     data: Connections | null
@@ -482,7 +496,15 @@ export default function ConnectionsPage({
       await refresh(t('已保存。保存不会连接模型服务。'))
     })
   }
-  const models = (p: Profile) =>
+  const catalogUnconfirmed = () => {
+    setNotice('')
+    setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+  }
+  const models = (p: Profile) => {
+    if (catalogDataScopeRef.current !== presetScope) {
+      catalogUnconfirmed()
+      return
+    }
     confirmStep(
       t('确认读取'),
       t('将向 {address} 请求模型目录。', { address: p.baseUrl }) +
@@ -493,18 +515,32 @@ export default function ConnectionsPage({
           Object.entries(draftModelsRef.current).some(
             ([id, value]) => value !== dataRef.current?.profiles.find((profile) => profile.id === id)?.model,
           )
-        if (busy || catalogPending.current || modelDraftPending() || scopeRef.current !== scope || !active)
+        if (
+          busy ||
+          catalogPending.current ||
+          modelDraftPending() ||
+          presetScopeRef.current !== presetScope ||
+          !active
+        )
           return
-        if (!canReadModelCatalog(p) || !currentCatalogProfile(dataRef.current?.profiles, p)) {
-          setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+        if (
+          catalogDataScopeRef.current !== presetScope ||
+          !canReadModelCatalog(p) ||
+          !currentCatalogProfile(dataRef.current?.profiles, p)
+        ) {
+          catalogUnconfirmed()
           return
         }
         catalogPending.current = true
         const version = ++loadVersion.current
-        const viewCurrent = () => scopeRef.current === scope
-        const current = () => viewCurrent() && loadVersion.current === version && !modelDraftPending()
+        const viewCurrent = () => presetScopeRef.current === presetScope
+        const current = () =>
+          viewCurrent() &&
+          catalogDataScopeRef.current === presetScope &&
+          loadVersion.current === version &&
+          !modelDraftPending()
         const stage = (value: 'reading' | 'unconfirmed') =>
-          setCatalogStage({ scope, id: p.id, revision: p.revision, stage: value })
+          setCatalogStage({ scope: presetScope, id: p.id, revision: p.revision, stage: value })
         stage('reading')
         setBusy(true)
         setError('')
@@ -520,7 +556,7 @@ export default function ConnectionsPage({
             if (!viewCurrent()) return
             if (result.kind !== 'confirmed' || !current()) {
               stage('unconfirmed')
-              setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+              catalogUnconfirmed()
               return
             }
             setDraftModels((drafts) => {
@@ -546,7 +582,9 @@ export default function ConnectionsPage({
           }
         })()
       },
+      presetScope,
     )
+  }
   const select = (p: Profile, model: string) => {
     if (!model.trim()) {
       setError(t('请填写模型名称。'))
@@ -840,7 +878,7 @@ export default function ConnectionsPage({
                         {t('原保存型号已退役，保留历史设置，不代表当前可用。')}
                       </div>
                     )}
-                    {catalogStage?.scope === scope &&
+                    {catalogStage?.scope === presetScope &&
                       catalogStage.id === p.id &&
                       catalogStage.revision === p.revision && (
                         <div className="cn-meta" role="status">
@@ -1123,7 +1161,7 @@ export default function ConnectionsPage({
             </footer>
           </Sheet>
         )}
-        {question && (
+        {question && (!question.catalogScope || question.catalogScope === presetScope) && (
           <Sheet className="cn-notice" label={question.action} onCancel={() => ask(undefined)} busy={false}>
             <header>
               <h2>{question.action}</h2>
