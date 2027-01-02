@@ -23,6 +23,7 @@ import {
 import { createPortal } from 'react-dom'
 import { Modal } from '../../shared'
 import { useLibraryDialog } from './dialog'
+import { hasSourceDigest } from './source.ts'
 import type { LabelDraft, LabelEditor, Execute, FileRef, Matter, ReaderProps } from '../../types'
 
 type Item = {
@@ -90,6 +91,7 @@ export default function Library({
   open,
   current,
   opened,
+  citationReadVersion,
   collapsed,
   lockedDoc,
   drafts,
@@ -106,6 +108,7 @@ export default function Library({
   open: (ref: FileRef) => Promise<void>
   current?: string
   opened?: FileRef
+  citationReadVersion?: string | null
   collapsed?: boolean
   lockedDoc?: string
 
@@ -377,6 +380,35 @@ export default function Library({
     return () => document.removeEventListener('keydown', restore)
   }, [hidden, collapsed])
   const cited = matter.records.filter((r) => current && r.reference?.path === current)
+  const scannedCitationVersion =
+    item && ['ok', 'changed'].includes(item.state) && hasSourceDigest({ version: item.version || undefined })
+      ? item.version
+      : undefined
+  function citationVersionLabel(version?: string) {
+    if (!hasSourceDigest({ version })) return t('引文缺少版本摘要')
+    if (citationReadVersion === null) return t('引文版本待核')
+    if (
+      (citationReadVersion && citationReadVersion !== version) ||
+      (scannedCitationVersion && scannedCitationVersion !== version)
+    )
+      return t('版本有差异，请重核')
+    if (citationReadVersion) return t('最近读取时同版')
+    return scannedCitationVersion ? t('上次扫描时同版') : t('引文版本待核')
+  }
+  const citations = cited.length > 0 && (
+    <section className="sr-citations">
+      <strong>{t('工作记录中的引用 · {n}', { n: cited.length })}</strong>
+      {cited.map((r) => (
+        <button key={r.id} title={r.note} onClick={() => void open(r.reference!)}>
+          {r.review?.subject || r.note}
+          <small>
+            {citationVersionLabel(r.reference?.version)}
+            {r.reference?.page ? t(' · 第 {page} 页', { page: r.reference.page }) : ''}
+          </small>
+        </button>
+      ))}
+    </section>
+  )
   const activeCriteria = [
     filter.scope,
     filter.tag && t('标签 {name}', { name: filter.tag }),
@@ -1459,7 +1491,7 @@ export default function Library({
           {t('显示资料栏')}
         </button>
       )}
-      {!collapsed && current && (item || draft) && (
+      {!collapsed && current && (item || draft || cited.length > 0) && (
         <aside className={`sr-inspector ${inspector ? '' : 'closed'}`}>
           <button className="sr-inspector-toggle" onClick={() => setInspector(!inspector)}>
             {inspector ? t('收起标注') : t('整理标注')}
@@ -1471,8 +1503,10 @@ export default function Library({
               <p>{t('暂未找到原件。请恢复文件后刷新，或复制输入再放弃修改。')}</p>
               <textarea readOnly value={[tags, groups, note].join('\n')} rows={6} />
               {discard}
+              {citations}
             </div>
           )}
+          {inspector && !item && !draft && citations && <div className="sr-inspector-body">{citations}</div>}
           {inspector && item && (
             <div className="sr-inspector-body">
               <h3>
@@ -1563,20 +1597,7 @@ export default function Library({
                   {t('确认重定位 / 接受新版')}
                 </button>
               )}
-              {cited.length > 0 && (
-                <section className="sr-citations">
-                  <strong>{t('工作记录中的引用 · {n}', { n: cited.length })}</strong>
-                  {cited.map((r) => (
-                    <button key={r.id} title={r.note} onClick={() => void open(r.reference!)}>
-                      {r.review?.subject || r.note}
-                      <small>
-                        {r.reference?.version === item.version ? t('同一版本') : t('版本待核')}
-                        {r.reference?.page ? t(' · 第 {page} 页', { page: r.reference.page }) : ''}
-                      </small>
-                    </button>
-                  ))}
-                </section>
-              )}
+              {citations}
               <div className="sr-inspector-actions">
                 <button
                   onClick={() => {

@@ -5,22 +5,21 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { FileRef, ReaderProps } from '../../types'
 import Library from './library'
+import { checkMovedSource, hasSourceDigest, readPreview, type ReadFile } from './source.ts'
 import './reader.css'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
-type ReadFile = {
-  path: string
-  name: string
-  extension: string
-  size: number
-  version: string
-  kind: 'pdf' | 'image' | 'text' | 'docx' | 'unsupported'
-  text: string | null
-  base64: string | null
-}
 const err = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+
+function movedSourceNotice(state: Awaited<ReturnType<typeof checkMovedSource>>['state']) {
+  if (state === 'no-digest') return t('此引用未保存原件版本，请打开当前版本后核对。')
+  if (state === 'incomplete') return t('同版材料查找不完整，请重核。')
+  if (state === 'missing') return t('本次查找未发现同案同版材料。')
+  if (state === 'multiple') return t('本次查找到多份同案同版材料，请逐一核对。')
+  return t('同版材料已变化或无法唯一核对，请重新查找。')
+}
 
 function PdfPage({
   file,
@@ -137,8 +136,19 @@ export default function Reader({
   const [scale, setScale] = useState(1)
   const [quote, setQuote] = useState('')
   const [changed, setChanged] = useState(false)
+  const [currentVersion, setCurrentVersion] = useState<FileRef>()
+  const [citationReads, setCitationReads] = useState<{
+    matterId: string
+    versions: Map<string, string | null>
+  }>()
+  const [missingSource, setMissingSource] = useState<FileRef>()
+  const [movedSource, setMovedSource] = useState<FileRef>()
   const [error, setError] = useState('')
+  const [lookupError, setLookupError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [caseVisit, setCaseVisit] = useState(0)
+  const visitSequence = useRef(0)
+  const surface = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const preview = useRef<HTMLDivElement>(null)
   const [width, fit] = useState(612)
@@ -161,37 +171,103 @@ export default function Reader({
   const positionCallback = useRef(onPosition)
   positionCallback.current = onPosition
   const openSequence = useRef(0)
+  useEffect(() => {
+    // Visited cases stay mounted. A pending lookup must not cross a hide/show cycle.
+    const view = surface.current?.closest('.sa-view')
+    if (!view) return
+    const observer = new MutationObserver(() => {
+      setCaseVisit(++visitSequence.current)
+    })
+    observer.observe(view, { attributes: true, attributeFilter: ['hidden'] })
+    return () => observer.disconnect()
+  }, [matter.id])
   const onPages = useCallback((n: number) => setPages(n), [])
   const onPdfError = useCallback((s: string) => setError(s), [])
   const onPdfText = useCallback((hasText: boolean) => setPdfHasText(hasText), [])
   const open = useCallback(
-    async (ref: FileRef) => {
+    async (ref: FileRef, historical?: FileRef) => {
       const seq = ++openSequence.current
+      const visit = visitSequence.current
+      const current = () =>
+        seq === openSequence.current &&
+        (!historical || (visit === visitSequence.current && !surface.current?.closest('.sa-view[hidden]')))
+      const recordCitationRead = (version: string | null) => {
+        if (
+          !current() ||
+          visit !== visitSequence.current ||
+          surface.current?.closest('.sa-view[hidden],.sa-read[hidden]')
+        )
+          return
+        setCitationReads((previous) => {
+          const versions = new Map(previous?.matterId === matter.id ? previous.versions : undefined)
+          versions.set(ref.path, version)
+          return { matterId: matter.id, versions }
+        })
+      }
       positionCallback.current?.(undefined)
       setRequested(ref.path)
       setAnchor(undefined)
       setError('')
+      setLookupError('')
       setBusy(true)
       setFile(null)
       setPages(0)
       setPdfHasText(null)
       setQuote('')
       setChanged(false)
+      setCurrentVersion(undefined)
+      setMissingSource(historical)
+      setMovedSource(undefined)
+      let reading = false
       try {
-        const result = await execute<ReadFile>('file.read', { id: matter.id, path: ref.path })
-        if (seq !== openSequence.current) return
-        const different = !!ref.version && ref.version !== result.version
-        if (different && strictVersion && ref.path === initial?.path && ref.version === initial?.version) {
-          setError(t('原件版本已变化，请从材料列表重新选择并核对。'))
+        if (historical) {
+          const check = await checkMovedSource(execute, matter.id, historical)
+          if (!current()) return
+          if (check.state !== 'found' || check.ref.path !== ref.path) {
+            setLookupError(movedSourceNotice(check.state))
+            return
+          }
+        }
+        if (!current()) return
+        reading = true
+        const strict = strictVersion && ref.path === initial?.path && ref.version === initial?.version
+        const checkReference = historical || strict || ref.page || ref.quote || ref.paragraph || ref.highlight
+        const result = await readPreview(execute, matter.id, checkReference ? ref : { path: ref.path })
+        if (!current()) return
+        const evidence = result.state === 'ready' ? result.file : result.current
+        recordCitationRead(evidence.path === ref.path && hasSourceDigest(evidence) ? evidence.version : null)
+        if (historical && (result.state !== 'ready' || result.file.path !== ref.path)) {
+          setLookupError(t('同版材料已变化或无法唯一核对，请重新查找。'))
           return
         }
-        setFile(result)
+        if (result.state !== 'ready') {
+          if (strict && result.state === 'changed') {
+            setError(t('原件版本已变化，请从材料列表重新选择并核对。'))
+            if (hasSourceDigest(ref)) setMissingSource(ref)
+            return
+          }
+          setError(
+            result.state === 'changed'
+              ? t('原件版本已变化，旧定位已撤销。请打开当前版本后重新选页。')
+              : t('此引用未保存原件版本，请打开当前版本后核对。'),
+          )
+          setCurrentVersion(result.current)
+          if (hasSourceDigest(ref)) setMissingSource(ref)
+          return
+        }
+        setMissingSource(undefined)
+        setFile(result.file)
         setPage(Math.max(1, ref.page || 1))
+        const different = !!ref.version && ref.version !== result.file.version
         setChanged(different)
         setQuote(different ? '' : ref.quote || '')
         if (!different && ref.version) setAnchor(ref.highlight || ref.quote)
       } catch (e) {
-        if (seq === openSequence.current) setError(t('打开文件失败：{error}', { error: err(e) }))
+        if (current()) {
+          if (reading) recordCitationRead(null)
+          setError(t('打开文件失败：{error}', { error: err(e) }))
+          if (hasSourceDigest(historical || ref)) setMissingSource(historical || ref)
+        }
       } finally {
         if (seq === openSequence.current) setBusy(false)
       }
@@ -202,7 +278,15 @@ export default function Reader({
     setFile(null)
     setRequested(undefined)
     setError('')
+    setLookupError('')
+    setCurrentVersion(undefined)
+    setCitationReads(undefined)
+    setMissingSource(undefined)
+    setMovedSource(undefined)
     ++openSequence.current
+    return () => {
+      ++openSequence.current
+    }
   }, [matter.id])
   const initialKey = JSON.stringify(initial ?? null)
   useEffect(() => {
@@ -218,13 +302,22 @@ export default function Reader({
     }
   }, [pages, page])
   useEffect(() => {
-    if (file && !changed)
-      positionCallback.current?.({
-        path: file.path,
-        version: file.version,
-        page: file.kind === 'pdf' ? page : undefined,
-      })
-  }, [file, page, changed])
+    if (
+      !file ||
+      changed ||
+      error ||
+      surface.current?.closest('.sa-view[hidden]') ||
+      (file.kind === 'pdf' && (page > pages || pdfHasText === null))
+    ) {
+      positionCallback.current?.(undefined)
+      return
+    }
+    positionCallback.current?.({
+      path: file.path,
+      version: file.version,
+      page: file.kind === 'pdf' ? page : undefined,
+    })
+  }, [file, page, pages, pdfHasText, error, changed, caseVisit])
   const selectText = () => {
     const selection = window.getSelection()
     if (
@@ -246,8 +339,30 @@ export default function Reader({
       notify(t('复制失败，请检查系统剪贴板权限'), 'error')
     }
   }
+  async function searchMoved(ref: FileRef) {
+    const seq = ++openSequence.current
+    const visit = visitSequence.current
+    const current = () =>
+      seq === openSequence.current &&
+      visit === visitSequence.current &&
+      !surface.current?.closest('.sa-view[hidden]')
+    setBusy(true)
+    setMovedSource(undefined)
+    try {
+      const result = await checkMovedSource(execute, matter.id, ref)
+      if (!current()) return
+      setMovedSource(result.state === 'found' ? result.ref : undefined)
+      setLookupError(result.state === 'found' ? '' : movedSourceNotice(result.state))
+    } catch (e) {
+      if (current()) setLookupError(t('扫描案卷失败：{error}', { error: err(e) }))
+    } finally {
+      if (seq === openSequence.current) setBusy(false)
+    }
+  }
+  const hasHistoricalPage =
+    movedSource?.page !== undefined && Number.isInteger(movedSource.page) && movedSource.page > 0
   return (
-    <section className="sr-reader" aria-label={t('卷宗阅读')}>
+    <section ref={surface} className="sr-reader" aria-label={t('卷宗阅读')}>
       <Library
         matter={matter}
         execute={execute}
@@ -260,6 +375,11 @@ export default function Reader({
         setLabelsPending={setLabelsPending}
         open={open}
         current={requested}
+        citationReadVersion={
+          requested && citationReads?.matterId === matter.id
+            ? citationReads.versions.get(requested)
+            : undefined
+        }
         opened={
           file
             ? {
@@ -283,9 +403,43 @@ export default function Reader({
               <button onClick={() => onEdit(file.path)}>{t('打开编辑')}</button>
             )}
           </div>
-          {error && (
+          {(error || lookupError) && (
             <div className="sr-error" role="alert">
-              {error}
+              {error && <div>{error}</div>}
+              {lookupError && <div>{lookupError}</div>}
+            </div>
+          )}
+          {currentVersion && (
+            <button type="button" className="sr-warning" onClick={() => void open(currentVersion)}>
+              {t('打开当前版本')}
+            </button>
+          )}
+          {missingSource && !movedSource && (
+            <button
+              type="button"
+              className="sr-warning"
+              disabled={busy}
+              onClick={() => void searchMoved(missingSource)}
+            >
+              {t('在本案查找同版材料')}
+            </button>
+          )}
+          {missingSource && movedSource && (
+            <div className="sr-note">
+              <p>{t('唯一同案同版候选，待确认 · {path}', { path: movedSource.path })}</p>
+              <button
+                type="button"
+                onClick={() =>
+                  void open(
+                    hasHistoricalPage
+                      ? movedSource
+                      : { path: movedSource.path, version: movedSource.version },
+                    missingSource,
+                  )
+                }
+              >
+                {hasHistoricalPage ? t('确认打开同版原页') : t('打开')}
+              </button>
             </div>
           )}
           {changed && (
@@ -310,6 +464,7 @@ export default function Reader({
                 aria-label={t('上一页')}
                 disabled={page <= 1}
                 onClick={() => {
+                  setPdfHasText(null)
                   setPage(page - 1)
                   setQuote('')
                 }}
@@ -321,6 +476,7 @@ export default function Reader({
                 aria-label={t('下一页')}
                 disabled={!pages || page >= pages}
                 onClick={() => {
+                  setPdfHasText(null)
                   setPage(page + 1)
                   setQuote('')
                 }}
