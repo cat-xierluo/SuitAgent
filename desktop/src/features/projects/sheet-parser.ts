@@ -14,9 +14,16 @@ export const MAX_BYTES = 2 * 1024 * 1024
 export const MAX_ROWS = 3000
 export const MAX_COLUMNS = 100
 export type Table = { headers: string[]; rows: string[][]; lines: number[] }
+export type Delimiter = ',' | '\t'
+export type DelimiterChoice = Delimiter | 'auto'
+export type DelimiterSelection = DelimiterChoice | 'file'
+
+export function delimiterForFile(name: string): DelimiterChoice {
+  return /\.csv$/i.test(name) ? ',' : /\.tsv$/i.test(name) ? '\t' : 'auto'
+}
 
 /** CSV/TSV: quoted delimiters, doubled quotes and quoted line breaks are preserved. */
-export function parseSheet(input: string, delimiter: ',' | '\t'): Table {
+export function parseSheet(input: string, delimiter: Delimiter): Table {
   if (new TextEncoder().encode(input).length > MAX_BYTES)
     throw new SheetError('内容超过 2 MB，请拆分后导入。')
   const text = input.replace(/^\uFEFF/, '')
@@ -90,20 +97,74 @@ export function parseSheet(input: string, delimiter: ',' | '\t'): Table {
   return { headers, rows: records.slice(1), lines: lines.slice(1) }
 }
 
-export function detectDelimiter(text: string): ',' | '\t' {
+// Use unquoted separators in the first record the parser would retain.
+// Empty physical lines and empty quoted single cells are ignored by parseSheet.
+function headerSeparators(input: string) {
+  let start = input.startsWith('\uFEFF') ? 1 : 0
+  while (start < input.length) {
+    const end = start + (input.startsWith('""', start) ? 2 : 0)
+    if (input[end] !== '\n' && input[end] !== '\r') break
+    start = end + (input[end] === '\r' && input[end + 1] === '\n' ? 2 : 1)
+  }
   let quoted = false,
-    commas = 0,
-    tabs = 0
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
+    commas = false,
+    tabs = false
+  for (let i = start; i < input.length; i++) {
+    const c = input[i]
     if (c === '"') {
-      if (quoted && text[i + 1] === '"') i++
+      if (quoted && input[i + 1] === '"') i++
       else quoted = !quoted
     } else if (!quoted && (c === '\n' || c === '\r')) break
-    else if (!quoted && c === ',') commas++
-    else if (!quoted && c === '\t') tabs++
+    else if (!quoted && c === ',') commas = true
+    else if (!quoted && c === '\t') tabs = true
   }
-  return tabs > commas ? '\t' : ','
+  return { commas, tabs }
+}
+
+export function parseDelimitedSheet(
+  input: string,
+  choice: DelimiterSelection = 'auto',
+  fileDelimiter?: Delimiter,
+): Table {
+  if (new TextEncoder().encode(input).length > MAX_BYTES)
+    throw new SheetError('内容超过 2 MB，请拆分后导入。')
+  if (choice === 'file') {
+    if (!fileDelimiter)
+      throw new SheetError('无法确定表格分隔符，请选择 CSV（逗号）或 TSV（制表符）后重新解析。')
+    const parsed = parseSheet(input, fileDelimiter)
+    if (parsed.headers.length === 1) {
+      const { commas, tabs } = headerSeparators(input)
+      const alternate = fileDelimiter === ',' ? '\t' : ','
+      if (alternate === ',' ? commas : tabs) {
+        let other: Table | undefined
+        try {
+          other = parseSheet(input, alternate)
+        } catch (error) {
+          if (!(error instanceof SheetError)) throw error
+        }
+        if (other && other.headers.length > 1)
+          throw new SheetError(
+            '文件扩展名解析为单列，但表头存在另一种有效的分隔方式。请明确选择 CSV（逗号）或 TSV（制表符）后重新解析。',
+          )
+      }
+    }
+    return parsed
+  }
+  if (choice !== 'auto') return parseSheet(input, choice)
+  const { commas, tabs } = headerSeparators(input)
+  if (!commas || !tabs) return parseSheet(input, tabs ? '\t' : ',')
+  // Mixed unquoted separators can create different valid identifiers. Never
+  // choose by frequency; retain the existing explicit parser and its errors.
+  const candidates = ([',', '\t'] as const).flatMap((delimiter) => {
+    try {
+      return [parseSheet(input, delimiter)]
+    } catch (error) {
+      if (!(error instanceof SheetError)) throw error
+      return []
+    }
+  })
+  if (candidates.length === 1) return candidates[0]
+  throw new SheetError('无法确定表格分隔符，请选择 CSV（逗号）或 TSV（制表符）后重新解析。')
 }
 
 export function validDate(value: string): boolean {
