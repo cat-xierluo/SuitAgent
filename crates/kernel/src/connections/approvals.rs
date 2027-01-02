@@ -39,7 +39,8 @@ pub(super) fn execute(ws: &Workspace, op: &str, p: &Value, guard: Connection) ->
     }
     let original = current(&c, p, true)?;
     let mut v = original.clone();
-    let output = harness::OutputProtocol::requested(p, v.harness() && v.harness_id == "codex")?;
+    let output =
+        harness::OutputProtocol::requested(p, v.harness().then_some(v.harness_id.as_str()))?;
     if let Some(value) = p.get("modelOverride") {
         let model = value.as_str().ok_or("请核对型号格式。")?;
         if v.harness() || (model != v.model && !v.models.iter().any(|m| m == model)) {
