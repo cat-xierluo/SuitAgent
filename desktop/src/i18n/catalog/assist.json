@@ -4,6 +4,10 @@
   "记录的来源版本": ["Recorded source version", "記録された出典の版"],
   "未提供来源版本": ["Source version not provided", "出典の版は提供されていません"],
   "未提供来源摘录": ["Source excerpt not provided", "出典の抜粋は提供されていません"],
+  "此处仅显示任务已记录的来源，不能据此确定交办时的完整选材；缺少摘录也不能判断材料是否被读取。": [
+    "Only sources recorded with the task are shown here. This list does not establish the complete set of materials selected when the task was assigned, and a missing excerpt does not establish whether a material was read.",
+    "ここにはタスクに記録された出典のみが表示されます。この一覧から依頼時に選択された資料の全体を確認することはできず、抜粋がないことだけでは資料が読まれたかどうかも判断できません。"
+  ],
   "任务记录未提供来源快照。": [
     "No source snapshot recorded with the task.",
     "タスクには出典のスナップショットが記録されていません。"
