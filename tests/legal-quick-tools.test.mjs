@@ -92,3 +92,28 @@ test('国家赔偿工具可显式固定，保持既有默认和 LPR 固定偏好
     'lpr',
   ])
 })
+
+test('民事伤残与死亡基础金额可显式固定，既有默认和独立工具不变', () => {
+  const old = ['delay', 'fee', 'lost-income', 'employment-compensation']
+  assert.equal(
+    legalTools.find(({ id }) => id === 'civil-compensation')?.label,
+    '民事人身损害伤残与死亡赔偿基础估算',
+  )
+  assert.deepEqual(readPins(null), ['period', 'fee', 'interest', 'delay'])
+  assert.deepEqual(readPins(JSON.stringify(old)), old)
+  assert.deepEqual(togglePin(old, 'civil-compensation'), [...old, 'civil-compensation'])
+  assert.deepEqual(togglePin([...old, 'civil-compensation'], 'civil-compensation'), old)
+  assert.deepEqual(readPins('["civil-compensation", {"annual":"50000"}, "civil-compensation"]'), [
+    'civil-compensation',
+  ])
+})
+
+test('标准工时加班工资工具显式固定且默认不变', () => {
+  const old = ['delay', 'civil-compensation', 'employment-compensation']
+  assert.equal(legalTools.find(({ id }) => id === 'overtime-pay')?.label, '标准工时加班工资估算')
+  assert.deepEqual(readPins(null), ['period', 'fee', 'interest', 'delay'])
+  assert.deepEqual(readPins(JSON.stringify(old)), old)
+  assert.deepEqual(togglePin(old, 'overtime-pay'), [...old, 'overtime-pay'])
+  assert.deepEqual(togglePin([...old, 'overtime-pay'], 'overtime-pay'), old)
+  assert.deepEqual(readPins('["overtime-pay",{"salary":"17400"},"overtime-pay"]'), ['overtime-pay'])
+})

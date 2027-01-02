@@ -1,6 +1,7 @@
 import { t } from '../../i18n'
 import { useId, useState } from 'react'
 import type { Profile } from './types'
+import { retiredModels } from './modelCatalogReceipt'
 
 /** Select only models already saved for this service; reading a directory is a separate action. */
 export function ModelPicker({
@@ -18,6 +19,8 @@ export function ModelPicker({
 }) {
   const [filter, setFilter] = useState('')
   const id = useId()
+  const retired = retiredModels(profile)
+  const retirementLabel = (model: string) => (retired.has(model) ? t(' · 已退役（历史选择）') : '')
   const models = Array.from(new Set([profile.model, ...profile.models].filter(Boolean)))
   const visible = models.filter((model) => model.toLowerCase().includes(filter.toLowerCase()))
   return (
@@ -38,11 +41,17 @@ export function ModelPicker({
           <option value="" disabled>
             {t('请选择型号')}
           </option>
-          {value && !visible.includes(value) && <option value={value}>{value}</option>}
+          {value && !visible.includes(value) && (
+            <option value={value}>
+              {value}
+              {retirementLabel(value)}
+            </option>
+          )}
           {visible.map((model) => (
             <option key={model} value={model}>
               {model}
               {model === profile.model ? t(' · 服务默认') : ''}
+              {retirementLabel(model)}
             </option>
           ))}
         </select>

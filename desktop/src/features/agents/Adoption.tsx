@@ -83,11 +83,22 @@ export function Adoption({
                 <dt>{tr('来源')}</dt>
                 <dd className="dm-context">
                   {tr('{n} 处来源', { n: sources.length })}
+                  {sources.length === 0 && <p>{tr('任务记录未提供来源快照。')}</p>}
                   {sources.map((s, i) => (
-                    <small key={i}>
-                      {s.path}
-                      {s.page ? tr(' · 第 {page} 页', { page: s.page }) : ''}
-                    </small>
+                    <section className="dm-passage" key={i}>
+                      <small>{s.path}</small>
+                      <p>
+                        {typeof s.page === 'number' && Number.isSafeInteger(s.page) && s.page > 0
+                          ? tr('物理第 {page} 页', { page: s.page })
+                          : tr('未提供物理页码')}
+                      </p>
+                      <p>
+                        {tr('记录的来源版本')}：{s.version?.trim() ? s.version : tr('未提供来源版本')}
+                      </p>
+                      <blockquote className="ag-quote" tabIndex={0} aria-label={tr('来源摘录')}>
+                        {s.quote?.trim() ? s.quote : tr('未提供来源摘录')}
+                      </blockquote>
+                    </section>
                   ))}
                 </dd>
               </div>
@@ -104,7 +115,12 @@ export function Adoption({
               <p>{tr('只登记建议和依据，工作稿保持原样。本人改稿并保存后，再回这项任务核对改动。')}</p>
             </>
           ) : (
-            <p>{tr('将结果和来源登记到此程序。案情或来源变化时，需要退回重跑。')}</p>
+            <>
+              {sources.length > 0 && (
+                <p>{tr('以上是任务记录的来源快照，并非当前原文；请返回任务详情核对原件。')}</p>
+              )}
+              <p>{tr('将结果和来源登记到此程序。案情或来源变化时，需要退回重跑。')}</p>
+            </>
           )}
           {output && (
             <details>

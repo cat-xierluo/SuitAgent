@@ -1,0 +1,113 @@
+{
+  "经济补偿与违法解除赔偿金估算": [
+    "Employment compensation and unlawful termination estimate",
+    "経済補償金・違法な解除の賠償金の概算"
+  ],
+  "请先核实并确认经济补偿或赔偿金的适用范围及计算口径。": [
+    "Verify and confirm the applicable scope and calculation basis first.",
+    "経済補償金または賠償金の適用範囲と計算基準を先に確認してください。"
+  ],
+  "请选择本人已核实的经济补偿或赔偿金口径。": [
+    "Select the compensation basis you have verified.",
+    "確認済みの補償金または賠償金の計算基準を選択してください。"
+  ],
+  "请输入0至99的完整工作年数（整数）。": [
+    "Enter whole years of service as an integer from 0 to 99.",
+    "満勤続年数を0～99の整数で入力してください。"
+  ],
+  "请选择不足一年的剩余工作期间。": [
+    "Select the remaining period of service under one year.",
+    "1年未満の残りの勤続期間を選択してください。"
+  ],
+  "工作期间为零，无实际工作期间；请核实完整年数及剩余期间。": [
+    "The service period is zero. Verify the whole years and remainder of actual service.",
+    "勤続期間がゼロです。実際の満年数と残りの期間を確認してください。"
+  ],
+  "当地最低月工资和上年度职工月平均工资必须大于零；最低工资超过三倍平均工资时请另核。": [
+    "Both local wage figures must be positive. If the minimum exceeds three times the local average, verify the inputs separately.",
+    "地域の最低月額賃金と前年の労働者平均月額賃金は正の値が必要です。最低賃金が平均の3倍を超える場合は別途確認してください。"
+  ],
+  "经济补偿（N）": ["Economic compensation (N)", "経済補償金（N）"],
+  "违法解除或终止赔偿金（2N）": [
+    "Unlawful dismissal or termination compensation (2N)",
+    "違法な解除・終了の賠償金（2N）"
+  ],
+  "无剩余工作期间": ["No remaining period", "残りの勤続期間なし"],
+  "不足六个月（有剩余）": ["Less than six months (nonzero remainder)", "6か月未満（残期間あり）"],
+  "满六个月但不足一年": ["At least six months but less than one year", "6か月以上1年未満"],
+  "本人已核实的计算口径": ["Verified calculation basis", "本人が確認した計算基準"],
+  "请选择计算口径": ["Select calculation basis", "計算基準を選択"],
+  "在本单位完整工作年数": ["Whole years of service with this employer", "当該使用者での満勤続年数"],
+  "不足一年的剩余工作期间": ["Remaining service period under one year", "1年未満の残りの勤続期間"],
+  "请选择剩余期间": ["Select remaining period", "残期間を選択"],
+  "满一年折算一个月工资；剩余满六个月按一年，不满六个月按半年。请本人核对在本单位工作期间，不按日期推算。": [
+    "Each full year counts as one month of wages. A remainder of at least six months counts as one year; a shorter nonzero remainder counts as half. Verify service with this employer yourself; dates are not inferred.",
+    "満1年につき月額賃金1か月分です。残期間が6か月以上なら1年、6か月未満で残期間があれば半年として計算します。当該使用者での勤続期間を本人が確認し、日付から自動算出はしません。"
+  ],
+  "解除或终止前本人应得平均月工资（人民币元）": [
+    "Average monthly wages due before dismissal or termination (CNY)",
+    "解除・終了前の本人の支給されるべき平均月額賃金（人民元）"
+  ],
+  "以解除或终止前12个月应得工资的平均值填写，工作未满12个月使用实际工作月数；包括计时或计件工资、奖金、津贴及补贴等货币收入，不是仅实发工资。": [
+    "Enter the average of wages due over the 12 months before dismissal or termination, or actual months worked if fewer than 12. Include time or piece wages, bonuses, allowances and subsidies in money; not just take-home pay.",
+    "解除・終了前12か月の支給されるべき賃金の平均を入力し、勤続12か月未満なら実際の勤続月数を用います。時間給・出来高給、賞与、手当、補助等の金銭収入を含み、手取り額のみではありません。"
+  ],
+  "本人核实的当地最低月工资（人民币元）": [
+    "Verified local minimum monthly wage (CNY)",
+    "本人が確認した地域の最低月額賃金（人民元）"
+  ],
+  "本人核实的用人单位所在市上年度公布职工月平均工资（人民币元）": [
+    "Verified prior-year published average monthly employee wage in employer’s city (CNY)",
+    "本人が確認した使用者所在地の市の前年公表労働者平均月額賃金（人民元）"
+  ],
+  "按适用的当地最低工资及用人单位所在直辖市、设区的市公布的上年度职工月平均工资核实；不内置地区、年份或工资。月工资高于三倍地方平均工资时才按三倍及最高12年计算；等于三倍时不适用这一上限。": [
+    "Verify the applicable local minimum and the previous-year average monthly employee wage published by the municipality or prefecture-level city with districts where the employer is located. No region, year, or wage is predefined. Only above three times that average are the threefold wage and 12-year limits applied; equality does not trigger the cap.",
+    "適用される地域の最低賃金と、使用者所在地の直轄市または区を設ける市が公表した前年の労働者平均月額賃金を確認します。地域・年・賃金の既定値はありません。賃金が平均の3倍を超える場合に限り、3倍および最高12年の上限を適用します。同額の場合は上限を適用しません。"
+  ],
+  "计算补偿或赔偿参考": ["Calculate compensation reference", "補償金・賠償金の参照額を計算"],
+  "补偿或赔偿参考金额（人民币元）": [
+    "Compensation reference amount (CNY)",
+    "補償金・賠償金の参照額（人民元）"
+  ],
+  "月工资基数 {base} 元 × 折算年限 {payableTenure} × {multiplier}。": [
+    "Monthly wage base {base} CNY × adjusted years {payableTenure} × {multiplier}.",
+    "月額賃金基礎額 {base} 人民元 × 換算年数 {payableTenure} × {multiplier}。"
+  ],
+  "三倍当地平均工资为 {threshold} 元；原折算年限 {tenure}。": [
+    "Three times the local average is {threshold} CNY; original adjusted years: {tenure}.",
+    "地域平均賃金の3倍は {threshold} 人民元、元の換算年数は {tenure}。"
+  ],
+  "本人平均工资低于最低工资，已按最低工资计算。": [
+    "The worker’s average is below the minimum wage; calculation uses the minimum.",
+    "本人の平均賃金が最低賃金を下回るため、最低賃金で計算しました。"
+  ],
+  "高于三倍当地平均工资，适用三倍工资及最高12年上限。": [
+    "Above three times the local average; the threefold wage and 12-year caps apply.",
+    "地域平均賃金の3倍を超えるため、3倍の賃金および最高12年の上限を適用します。"
+  ],
+  "折算年限已限制为12年。": ["Adjusted years have been capped at 12.", "換算年数を12年に制限しました。"],
+  "仅用于中国大陆普通劳动关系：开始于2008年1月1日及以后，解除或终止发生于2008年9月18日及以后（两项法源均已施行），且履行地与用人单位注册地一致。本人核实N或2N适用条件；工具不推算日期或判断解除是否合法、劳动关系、请求权或是否继续履行。": [
+    "Only for ordinary mainland China employment starting on or after January 1, 2008 and dismissed or terminated on or after September 18, 2008 (both sources in force), at the same place of performance and employer registration. Verify eligibility for N or 2N; the tool does not infer dates or determine lawfulness, employment status, entitlement or continued performance.",
+    "中国本土の通常の労働関係で、2008年1月1日以降に開始し、2008年9月18日以降に解除・終了（両法源が施行済み）し、履行地と使用者登録地が一致する場合のみ対象です。Nまたは2Nの適用条件を本人が確認します。日付の推算や解除の適法性、労働関係、請求権、継続履行は判断しません。"
+  ],
+  "不适用2008年前用工、2008年9月18日前解除或终止、履行地与注册地不同、跨单位年限合并、已支付补偿扣除、代通知金（N+1）、欠薪或其他待遇；2N与N择一，不叠加。": [
+    "Excludes pre-2008 employment, dismissal or termination before September 18, 2008, differing performance and registration locations, combining service across employers, prior compensation offsets, pay in lieu of notice (N+1), unpaid wages and other benefits. N and 2N are alternatives, not cumulative.",
+    "2008年以前の雇用、2008年9月18日より前の解除・終了、履行地と登録地が異なる場合、複数の使用者間の勤続年数通算、支払済み補償の控除、解雇予告手当（N+1）、未払賃金その他の給付は対象外です。Nと2Nは択一で、合算しません。"
+  ],
+  "我已核实普通劳动关系于2008年1月1日及以后开始、2008年9月18日及以后解除或终止、履行地与注册地一致，及2N条件（不要求或不能继续履行）、工作年限、应得平均工资及两项地方工资标准。": [
+    "I verified ordinary employment started on or after January 1, 2008 and ended by dismissal or termination on or after September 18, 2008, performance and employer registration locations match, the 2N conditions (continued performance not requested or impossible), actual service, average wages due and both local wage figures.",
+    "通常の労働関係が2008年1月1日以降に開始し2008年9月18日以降に解除・終了し、履行地と登録地が一致すること、2Nの条件（継続履行を求めない、または履行不能）、勤続期間、支給されるべき平均賃金、2つの地域賃金基準を確認しました。"
+  ],
+  "我已核实普通劳动关系于2008年1月1日及以后开始、2008年9月18日及以后解除或终止、履行地与注册地一致，及N条件、工作年限、应得平均工资及两项地方工资标准。": [
+    "I verified ordinary employment started on or after January 1, 2008 and ended by dismissal or termination on or after September 18, 2008, performance and employer registration locations match, the N conditions, actual service, average wages due and both local wage figures.",
+    "通常の労働関係が2008年1月1日以降に開始し2008年9月18日以降に解除・終了し、履行地と登録地が一致すること、Nの条件、勤続期間、支給されるべき平均賃金、2つの地域賃金基準を確認しました。"
+  ],
+  "依据：《中华人民共和国劳动合同法》第46–48、87、97、98条（2008年1月1日起施行）；法源核对日：{checked}。": [
+    "Source: PRC Labor Contract Law, Articles 46–48, 87, 97 and 98 (effective January 1, 2008). Checked {checked}.",
+    "根拠：中国労働契約法第46～48、87、97、98条（2008年1月1日施行）。法源確認日 {checked}。"
+  ],
+  "依据：国务院令535号《中华人民共和国劳动合同法实施条例》第14、25、27、38条（{effective}起施行）。": [
+    "Source: State Council Order No. 535, PRC Labor Contract Law Implementing Regulation, Articles 14, 25, 27 and 38 (effective {effective}).",
+    "根拠：国務院令第535号 中国労働契約法実施条例第14、25、27、38条（{effective}施行）。"
+  ]
+}

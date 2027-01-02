@@ -214,6 +214,7 @@ test('invalidation during actual intake preview prevents appending stale sources
     isActive: { current: true },
     mounted: { current: true },
     materialScope: { current: scope },
+    petPreviewScopes: { current: new WeakMap() },
     sources: [{ name: 'original.pdf', version: 'v1', size: 1 }],
     execute: (op, params) => {
       assert.equal(op, 'file.intake')

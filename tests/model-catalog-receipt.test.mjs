@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   canReadModelCatalog,
+  changedKnownRetiredModel,
   currentCatalogProfile,
   validModelCatalogReceipt,
   readModelCatalog,
@@ -284,4 +285,36 @@ test('acquisition time belongs to matching complete receipt and exact readback, 
   assert.equal((await read(good)).kind, 'failed')
   assert.equal((await read({ ...fresh, modelsReadAt: old.modelsReadAt })).kind, 'failed')
   assert(!currentCatalogProfile([{ ...old, modelsReadAt: fresh.modelsReadAt }], old))
+})
+
+test('changed manual retired model follows validated prior directory and existing trimmed selection rule', () => {
+  const profile = {
+    ...prior,
+    protocol: 'anthropic',
+    model: 'saved-retired',
+    models: ['available', 'other'],
+    modelLifecycle: {
+      'saved-retired': 'retired',
+      'other-retired': 'retired',
+      available: 'active',
+      other: 'unknown',
+    },
+  }
+  assert.equal(changedKnownRetiredModel(profile, 'saved-retired'), false)
+  assert.equal(changedKnownRetiredModel(profile, ' saved-retired '), false)
+  assert.equal(changedKnownRetiredModel(profile, ' other-retired '), true)
+  assert.equal(changedKnownRetiredModel(profile, 'available'), false)
+  assert.equal(changedKnownRetiredModel(profile, 'new-manual'), false)
+  assert.equal(changedKnownRetiredModel(profile, 'OTHER-RETIRED'), false)
+  for (const invalid of [
+    { ...profile, protocol: 'chat' },
+    { ...profile, modelLifecycle: undefined },
+    { ...profile, models: ['available', 'other', 'other-retired'] },
+    {
+      ...profile,
+      modelLifecycle: { 'saved-retired': 'retired', 'other-retired': 'retired', available: 'active' },
+    },
+    { ...profile, kind: 'harness' },
+  ])
+    assert.equal(changedKnownRetiredModel(invalid, 'other-retired'), false)
 })

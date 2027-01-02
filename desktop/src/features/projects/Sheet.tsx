@@ -6,11 +6,13 @@ import type { Field, FieldType, Row, SheetProps, Intake } from './types'
 import {
   type UiError,
   SheetError,
-  detectDelimiter,
+  delimiterForFile,
+  type Delimiter,
+  type DelimiterSelection,
   inferType,
   invalidValue,
   MAX_BYTES,
-  parseSheet,
+  parseDelimitedSheet,
   type Table,
 } from './sheet-parser'
 import './sheet.css'
@@ -44,6 +46,8 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
   const [sheet, chooseSheet] = useState('')
   const [parsing, parse] = useState(false)
   const [text, setText] = useState('')
+  const [delimiter, setDelimiter] = useState<DelimiterSelection>('auto')
+  const [fileDelimiter, setFileDelimiter] = useState<Delimiter>()
   const [table, setTable] = useState<Table | null>(null)
   const [maps, setMaps] = useState<Mapping[]>([])
   const [code, setCode] = useState(0)
@@ -55,12 +59,14 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
   const submitting = useRef(false)
   const submission = useRef<{ data: string; payload: Intake } | undefined>(undefined)
   useEffect(() => setConfirmed(false), [project.id, project.revision])
-  const replaceText = (value: string) => {
+  const replaceText = (value: string, choice: DelimiterSelection = delimiter, resetFile = false) => {
     fileVersion.current++
     setBook(undefined)
     chooseSheet('')
     parse(false)
     setText(value)
+    setDelimiter(choice)
+    if (resetFile) setFileDelimiter(undefined)
     setTable(null)
     setConfirmed(false)
     setError('')
@@ -72,7 +78,7 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
     try {
       const parsed = book
         ? (await execute<{ table: Table }>('project.preview', { base64: book.base64, sheet })).table
-        : parseSheet(text, detectDelimiter(text))
+        : parseDelimitedSheet(text, delimiter, fileDelimiter)
       if (version !== fileVersion.current) return
       if (parsed.headers.length < 2) {
         setTable(null)
@@ -125,6 +131,9 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
     setBook(undefined)
     chooseSheet('')
     setText('')
+    setDelimiter('auto')
+    setFileDelimiter(undefined)
+    parse(false)
     setTable(null)
     setConfirmed(false)
     setError('')
@@ -154,6 +163,9 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
       }
       const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
       setText(content)
+      const supplied = delimiterForFile(file.name)
+      setFileDelimiter(supplied === 'auto' ? undefined : supplied)
+      setDelimiter(supplied === 'auto' ? 'auto' : 'file')
     } catch (e) {
       if (version === fileVersion.current)
         setError(
@@ -296,7 +308,11 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
                   )}
                 </p>
               </div>
-              <button type="button" className="sa-sheet-link" onClick={() => replaceText(example)}>
+              <button
+                type="button"
+                className="sa-sheet-link"
+                onClick={() => replaceText(example, '\t', true)}
+              >
                 {t('填入 17、18、19 虚构示例')}
               </button>
             </div>
@@ -323,7 +339,7 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
                     ))}
                   </select>
                 </label>
-                <button className="sa-sheet-link" type="button" onClick={() => replaceText('')}>
+                <button className="sa-sheet-link" type="button" onClick={() => replaceText('', 'auto', true)}>
                   {t('移除工作簿')}
                 </button>
               </div>
@@ -337,6 +353,33 @@ export default function Sheet({ project, close, apply, execute }: SheetProps) {
               />
             )}
             <div className="sa-sheet-actions">
+              {!book && (
+                <label>
+                  {t('表格分隔符')}{' '}
+                  <select
+                    aria-label={t('表格分隔符')}
+                    value={delimiter}
+                    disabled={parsing}
+                    onChange={(e) => {
+                      setDelimiter(e.currentTarget.value as DelimiterSelection)
+                      setTable(null)
+                      setConfirmed(false)
+                      setError('')
+                    }}
+                  >
+                    {fileDelimiter && (
+                      <option value="file">
+                        {t('按文件扩展名：{format}', {
+                          format: t(fileDelimiter === ',' ? 'CSV（逗号）' : 'TSV（制表符）'),
+                        })}
+                      </option>
+                    )}
+                    <option value="auto">{t('自动识别')}</option>
+                    <option value=",">{t('CSV（逗号）')}</option>
+                    <option value={'\t'}>{t('TSV（制表符）')}</option>
+                  </select>
+                </label>
+              )}
               <label className="sa-sheet-file">
                 {t('选择 XLSX / CSV / TSV 文件')}
                 <input

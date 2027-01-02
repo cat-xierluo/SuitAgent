@@ -1,4 +1,13 @@
 {
+  "上次完整目录将此型号标记为已退役，不能新选。撤销更改后可重新读取目录，或选择其他型号。": [
+    "The last complete catalog declared this model retired. It cannot be newly selected. Discard changes to fetch the catalog again, or choose another model.",
+    "前回の完全なカタログでこのモデルは退役と表示されており、新たに選択できません。変更を取り消して一覧を再取得するか、別のモデルを選択してください。"
+  ],
+  "确认切换服务商": ["Confirm provider change", "提供元の切り替えを確認"],
+  "切换将覆盖未保存的名称、地址、协议、密钥和模型。取消可保留当前输入。": [
+    "Switching will replace the unsaved name, address, protocol, key and model. Cancel to keep your inputs.",
+    "切り替えると未保存の名前、アドレス、プロトコル、キー、モデルが上書きされます。キャンセルすると入力を保持します。"
+  ],
   "自动识别": ["Automatic", "自動判別"],
   "操作未完成，请检查配置后重试。": [
     "Action failed. Check the configuration and try again.",
@@ -209,6 +218,14 @@
   "系统指令": ["System instruction", "システム指示"],
   "任务与案情原文": ["Task and case text", "タスクと案件の原文"],
   "查看完整请求正文": ["View full request", "リクエスト全文を見る"],
+  "本次预览已过期或期限无法核对，请重新预览。": [
+    "This preview has expired or its deadline cannot be verified. Create a new preview.",
+    "プレビューの有効期限が切れたか、期限を確認できません。再プレビューしてください。"
+  ],
+  "本机内核预览期限至 {time}，界面可能提前停止确认；交回后由你复核。": [
+    "Local kernel preview deadline: {time}; the interface may stop confirmation earlier. Review the returned result yourself.",
+    "本機カーネルのプレビュー期限は {time} です。画面での確認は先に終了する場合があります。返答はご自身で確認してください。"
+  ],
   "已提交，请等待答复…": ["Sent. Waiting for response…", "送信済み。応答を待機中…"],
   "仅本次有效 · 交回后由你复核": [
     "This request only · review the response yourself",
@@ -282,6 +299,7 @@
     "Catalog refresh not confirmed; previous settings and catalog are retained.",
     "今回のモデル一覧の更新は確認できていません。以前の設定と一覧を保持します。"
   ],
+  " · 已退役（历史选择）": [" · Retired (historical selection)", " · 退役（以前の選択）"],
   "原保存型号已退役，保留历史设置，不代表当前可用。": [
     "The saved model was retired. Its historical setting is retained, not proof of current availability.",
     "保存済みモデルは退役しました。以前の設定を保持していますが、現在利用できることを示すものではありません。"

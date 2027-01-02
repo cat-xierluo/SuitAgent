@@ -7,11 +7,15 @@ import common from './catalog/common.json' with { type: 'json' }
 import connections from './catalog/connections.json' with { type: 'json' }
 import extensions from './catalog/extensions.json' with { type: 'json' }
 import home from './catalog/home.json' with { type: 'json' }
+import gomoku from './catalog/gomoku.json' with { type: 'json' }
 import onboarding from './catalog/onboarding.json' with { type: 'json' }
 import interfaceText from './catalog/interfaceText.json' with { type: 'json' }
 import library from './catalog/library.json' with { type: 'json' }
 import legalToolbox from './catalog/legalToolbox.json' with { type: 'json' }
 import lostIncome from './catalog/lostIncome.json' with { type: 'json' }
+import overtimePay from './catalog/overtimePay.json' with { type: 'json' }
+import civilCompensation from './catalog/civilCompensation.json' with { type: 'json' }
+import employmentCompensation from './catalog/employmentCompensation.json' with { type: 'json' }
 import quickTools from './catalog/quickTools.json' with { type: 'json' }
 import matters from './catalog/matters.json' with { type: 'json' }
 import modelCapabilities from './catalog/model-capabilities.json' with { type: 'json' }
@@ -32,12 +36,16 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   common,
   connections,
   home,
+  gomoku,
   onboarding,
   extensions,
   interfaceText,
   library,
   legalToolbox,
   lostIncome,
+  employmentCompensation,
+  civilCompensation,
+  overtimePay,
   quickTools,
   matters,
   modelCapabilities,

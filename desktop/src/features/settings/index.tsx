@@ -273,6 +273,7 @@ export default function SettingsView(props: Props) {
                 <ConnectionsPage
                   execute={props.execute}
                   demo={data.demo}
+                  workspace={data.workspace}
                   active={sectionActive(id)}
                   onChange={props.onModelsChanged}
                   onDirty={props.onModelDirty}

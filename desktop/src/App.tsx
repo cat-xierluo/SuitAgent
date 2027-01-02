@@ -496,6 +496,13 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
   )
   const protectDraft = useCallback(
     (id?: string) => {
+      // A protected redirect is navigation too, even though it intentionally
+      // bypasses go() to preserve the existing unsaved draft and its focus.
+      const protectedNavigate = (destination: string) => {
+        petHandoff.invalidate()
+        setPetTicket(undefined)
+        setActive(destination)
+      }
       const key =
         id ||
         dirtyTabs.current.values().next().value ||
@@ -509,7 +516,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
         showSearch(false)
         setPeek('')
         setSection(connectionDirty.current ? 'models' : 'roles')
-        setActive('settings')
+        protectedNavigate('settings')
         notify(
           connectionDirty.current
             ? t('模型接入还有未完成的操作，请先保存或取消。')
@@ -521,7 +528,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
       if (!key && projectDirty.current) {
         showSearch(false)
         setPeek('')
-        setActive('projects')
+        protectedNavigate('projects')
         notify(t('专项正在编辑或保存，请先处理未保存的修改再退出。'), 'error')
         return true
       }
@@ -531,7 +538,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
       if (!dirtyTabs.current.has(key) && !file && !attentionBranch) return false
       showSearch(false)
       setPeek('')
-      setActive(key)
+      protectedNavigate(key)
       if (!dirtyTabs.current.has(key) && !file && attentionBranch) {
         setTabs((prev) => prev.map((t) => (t.id === key ? { ...t, section: 'overview' } : t)))
         setAttentionFocus((old) => ({ id: key, branch: attentionBranch, seq: (old?.seq || 0) + 1 }))
@@ -570,7 +577,7 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
       )
       return true
     },
-    [notify],
+    [notify, petHandoff],
   )
   useEffect(() => {
     const before = (event: BeforeUnloadEvent) => {

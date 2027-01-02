@@ -1,6 +1,6 @@
 import { Plus as AddItem, X } from '../../icons'
 import { t } from '../../i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Execute } from '../../types'
 import type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
 import { Sheet } from './RunConnection'
@@ -11,6 +11,7 @@ import { ModelCatalogTime } from './ModelCatalogTime'
 import {
   allModelsRetired,
   canReadModelCatalog,
+  changedKnownRetiredModel,
   currentCatalogProfile,
   knownRetiredModel,
   readModelCatalog,
@@ -27,6 +28,7 @@ type Props = {
   onDirty: (value: boolean) => void
   execute: Execute
   demo: boolean
+  workspace: string
   onChange: () => void
   onChoose: (profile: Profile) => void
 }
@@ -93,7 +95,15 @@ const loopback = (value: string) => {
   }
 }
 
-export default function ConnectionsPage({ active, onDirty, execute, demo, onChange, onChoose }: Props) {
+export default function ConnectionsPage({
+  active,
+  onDirty,
+  execute,
+  demo,
+  workspace,
+  onChange,
+  onChoose,
+}: Props) {
   const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
   const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
@@ -117,6 +127,8 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   }
   const [detected, setDetected] = useState<Detected[]>([])
   const [form, setForm] = useState<Form | null>(null)
+  const formRef = useRef(form)
+  formRef.current = form
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
   // Each opening and active execution scope has an independent advisory receipt.
@@ -133,6 +145,34 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   )
     inspectionScopeRef.current = { execute, active, demo }
   const inspectionScope = inspectionScopeRef.current
+  // Only the provider-choice confirmation is scoped here. The existing form
+  // lifecycle and other operations retain their original contracts.
+  const presetScopeRef = useRef({ inspectionScope, workspace })
+  if (
+    presetScopeRef.current.inspectionScope !== inspectionScope ||
+    presetScopeRef.current.workspace !== workspace
+  )
+    presetScopeRef.current = { inspectionScope, workspace }
+  const presetScope = presetScopeRef.current
+  type PresetQuestion = {
+    form: Form
+    data: Connections | null
+    scope: typeof presetScope
+    generation: number
+    patch: Partial<Form>
+  }
+  const [presetQuestion, setPresetQuestion] = useState<PresetQuestion>()
+  const presetQuestionRef = useRef<PresetQuestion | undefined>(undefined)
+  const clearPresetQuestion = () => {
+    presetQuestionRef.current = undefined
+    setPresetQuestion(undefined)
+  }
+  useLayoutEffect(() => {
+    clearPresetQuestion()
+    return () => {
+      presetQuestionRef.current = undefined
+    }
+  }, [presetScope])
   const generation = formGeneration.current
   const [inspectionState, setInspectionState] = useState<{
     value: Inspection | null
@@ -168,6 +208,9 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
   draftModelsRef.current = draftModels
   const hasModelDraft = Object.entries(draftModels).some(
     ([id, value]) => value !== data?.profiles.find((p) => p.id === id)?.model,
+  )
+  const blockedRetiredDrafts = new Set(
+    data?.profiles.filter((p) => changedKnownRetiredModel(p, draftModels[p.id] ?? p.model)).map((p) => p.id),
   )
   const profileUnsaved = dirty || hasModelDraft
   const unsaved = profileUnsaved || routeDirty
@@ -284,6 +327,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     setError('')
   }
   const clearDrafts = () => {
+    clearPresetQuestion()
     formGeneration.current++
     formInspectionOrigin.current = null
     setDirty(false)
@@ -450,6 +494,10 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
       setError(t('请填写模型名称。'))
       return
     }
+    if (changedKnownRetiredModel(p, model)) {
+      setError(t('上次完整目录将此型号标记为已退役，不能新选。撤销更改后可重新读取目录，或选择其他型号。'))
+      return
+    }
     void perform(async () => {
       await execute<Profile>('connection.select', { id: p.id, revision: p.revision, model: model.trim() })
       setDraftModels((d) => {
@@ -510,8 +558,28 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
     }
   }
   const presetChange = (id: string) => {
+    if (!form || id === form.preset || busy || !active || !formInInspectionWorkspace) return
     const { preset, name, baseUrl, protocol, keyMode } = fromPreset(id)
-    change({ preset, name, baseUrl, protocol, keyMode, key: '', model: '' })
+    const patch = { preset, name, baseUrl, protocol, keyMode, key: '', model: '' }
+    if (!dirty) {
+      change(patch)
+      return
+    }
+    const next = { form, data, scope: presetScope, generation: formGeneration.current, patch }
+    presetQuestionRef.current = next
+    setPresetQuestion(next)
+  }
+  const resolvePresetQuestion = (pending: PresetQuestion, accepted: boolean) => {
+    if (presetQuestionRef.current !== pending) return
+    clearPresetQuestion()
+    if (
+      accepted &&
+      presetScopeRef.current === pending.scope &&
+      formGeneration.current === pending.generation &&
+      formRef.current === pending.form &&
+      dataRef.current === pending.data
+    )
+      change(pending.patch)
   }
   return (
     <div className="cn-root">
@@ -621,6 +689,7 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                       disabled={busy}
                       id={`model-${p.id}`}
                       list={`models-${p.id}`}
+                      aria-describedby={blockedRetiredDrafts.has(p.id) ? `retired-model-${p.id}` : undefined}
                       value={draftModels[p.id] ?? p.model}
                       placeholder={t('输入或选择模型名称')}
                       onChange={(e) => setDraftModels((d) => ({ ...d, [p.id]: e.target.value }))}
@@ -631,7 +700,11 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                       ))}
                     </datalist>
                     <button
-                      disabled={busy || (draftModels[p.id] ?? p.model).trim() === p.model}
+                      disabled={
+                        busy ||
+                        (draftModels[p.id] ?? p.model).trim() === p.model ||
+                        blockedRetiredDrafts.has(p.id)
+                      }
                       onClick={() => select(p, draftModels[p.id] ?? p.model)}
                     >
                       {t('保存模型')}
@@ -640,6 +713,18 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 )}
                 {p.kind === 'api' && (
                   <>
+                    {blockedRetiredDrafts.has(p.id) && (
+                      <div
+                        className="cn-warning"
+                        id={`retired-model-${p.id}`}
+                        data-retired-model-draft=""
+                        role="status"
+                      >
+                        {t(
+                          '上次完整目录将此型号标记为已退役，不能新选。撤销更改后可重新读取目录，或选择其他型号。',
+                        )}
+                      </div>
+                    )}
                     <ModelCatalogTime profile={p} />
                     {knownRetiredModel(p, p.model) && (
                       <div className="cn-warning">
@@ -907,6 +992,26 @@ export default function ConnectionsPage({ active, onDirty, execute, demo, onChan
                 </button>
               </div>
             </div>
+          </Sheet>
+        )}
+        {presetQuestion && presetQuestion.scope === presetScope && (
+          <Sheet
+            className="cn-notice"
+            label={t('确认切换服务商')}
+            onCancel={() => resolvePresetQuestion(presetQuestion, false)}
+            busy={false}
+          >
+            <header>
+              <h2>{t('确认切换服务商')}</h2>
+            </header>
+            <p>{t('切换将覆盖未保存的名称、地址、协议、密钥和模型。取消可保留当前输入。')}</p>
+            <footer>
+              <small>{t('模型与 Agent')}</small>
+              <button onClick={() => resolvePresetQuestion(presetQuestion, false)}>{t('取消')}</button>
+              <button className="cn-action" onClick={() => resolvePresetQuestion(presetQuestion, true)}>
+                {t('确认切换服务商')}
+              </button>
+            </footer>
           </Sheet>
         )}
         {question && (
