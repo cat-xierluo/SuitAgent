@@ -8,6 +8,7 @@ import { ModelPicker } from './ModelPicker'
 import { ModelCapabilitySummary } from './ModelCapabilitySummary'
 import { ModelShutdownAnnouncement } from './ModelShutdownAnnouncement'
 import { ModelCatalogTime } from './ModelCatalogTime'
+import { canTestApi, readApiTrial } from './apiTrialReceipt'
 import {
   allModelsRetired,
   canReadModelCatalog,
@@ -21,6 +22,7 @@ import { ready } from './types'
 import './connections.css'
 import { ProviderGuidance } from './ProviderGuidance'
 import { matchesInspectedAddress, type Inspection } from './providerGuidanceData'
+import { inspectCanonicalCredentialScope } from './apiCredentialScope'
 
 export type { Connections, Detected, KeyMode, Preset, Profile, Protocol } from './types'
 type Props = {
@@ -104,8 +106,14 @@ export default function ConnectionsPage({
   onChange,
   onChoose,
 }: Props) {
-  const [question, ask] = useState<{ action: string; detail: string; yes: () => void }>()
-  const confirmStep = (action: string, detail: string, yes: () => void) => ask({ action, detail, yes })
+  const [question, ask] = useState<{
+    action: string
+    detail: string
+    yes: () => void
+    catalogScope?: object
+  }>()
+  const confirmStep = (action: string, detail: string, yes: () => void, catalogScope?: object) =>
+    ask({ action, detail, yes, catalogScope })
   const [dataState, setDataState] = useState<{ value: Connections; source: Execute } | null>(null)
   const data = dataState?.source === execute ? dataState.value : null
   const dataRef = useRef<Connections | null>(data)
@@ -115,13 +123,17 @@ export default function ConnectionsPage({
     scopeRef.current = { execute, active }
   const scope = scopeRef.current
   const catalogPending = useRef(false)
+  const catalogDataScopeRef = useRef<object | undefined>(undefined)
   const [catalogStage, setCatalogStage] = useState<{
-    scope: typeof scope
+    scope: object
     id: string
     revision: number
     stage: 'reading' | 'unconfirmed'
   }>()
   const publish = (value: Connections) => {
+    // Catalog actions must be based on a list published in this exact view.
+    // Other settings operations and the displayed data retain their existing contracts.
+    catalogDataScopeRef.current = presetScope
     dataRef.current = value
     setDataState({ value, source: execute })
   }
@@ -131,12 +143,14 @@ export default function ConnectionsPage({
   formRef.current = form
   const [dirty, setDirty] = useState(false)
   const [routeDirty, setRouteDirty] = useState(false)
-  // Each opening and active execution scope has an independent advisory receipt.
-  // The already-rendered value disappears synchronously when its form changes.
+  // Each opening and workspace view has an independent advisory receipt.
+  // The already-rendered value disappears synchronously when its form or workspace changes.
   const formGeneration = useRef(0)
-  const formInspectionOrigin = useRef<{ execute: Execute; demo: boolean } | null>(null)
+  const formInspectionOrigin = useRef<{ execute: Execute; demo: boolean; workspace: string } | null>(null)
   const formInInspectionWorkspace =
     formInspectionOrigin.current?.execute === execute && formInspectionOrigin.current.demo === demo
+  const formInAdvisoryWorkspace =
+    formInInspectionWorkspace && formInspectionOrigin.current?.workspace === workspace
   const inspectionScopeRef = useRef({ execute, active, demo })
   if (
     inspectionScopeRef.current.execute !== execute ||
@@ -145,8 +159,8 @@ export default function ConnectionsPage({
   )
     inspectionScopeRef.current = { execute, active, demo }
   const inspectionScope = inspectionScopeRef.current
-  // Only the provider-choice confirmation is scoped here. The existing form
-  // lifecycle and other operations retain their original contracts.
+  // Provider-choice confirmation and catalog operations are scoped to the exact workspace view.
+  // Other form and operation lifecycles retain their original contracts.
   const presetScopeRef = useRef({ inspectionScope, workspace })
   if (
     presetScopeRef.current.inspectionScope !== inspectionScope ||
@@ -154,6 +168,19 @@ export default function ConnectionsPage({
   )
     presetScopeRef.current = { inspectionScope, workspace }
   const presetScope = presetScopeRef.current
+  const apiTrialPending = useRef<object | undefined>(undefined)
+  const apiTrialGeneration = useRef(0)
+  useLayoutEffect(
+    () => () => {
+      apiTrialGeneration.current++
+    },
+    [presetScope],
+  )
+
+  useLayoutEffect(() => {
+    ask((old) => (old?.catalogScope && old.catalogScope !== presetScope ? undefined : old))
+    setCatalogStage((old) => (old && old.scope !== presetScope ? undefined : old))
+  }, [presetScope])
   type PresetQuestion = {
     form: Form
     data: Connections | null
@@ -176,7 +203,7 @@ export default function ConnectionsPage({
   const generation = formGeneration.current
   const [inspectionState, setInspectionState] = useState<{
     value: Inspection | null
-    scope: typeof inspectionScope
+    scope: typeof presetScope
     generation: number
     id?: string
     revision?: number
@@ -186,9 +213,9 @@ export default function ConnectionsPage({
   } | null>(null)
   const currentInspection =
     active &&
-    formInInspectionWorkspace &&
+    formInAdvisoryWorkspace &&
     form?.kind === 'api' &&
-    inspectionState?.scope === inspectionScope &&
+    inspectionState?.scope === presetScope &&
     inspectionState.generation === generation &&
     inspectionState.id === form.id &&
     inspectionState.revision === form.revision &&
@@ -278,19 +305,19 @@ export default function ConnectionsPage({
   useEffect(() => {
     const version = ++inspectVersion.current
     setInspectionState(null)
-    if (!active || !formInInspectionWorkspace || !form || form.kind !== 'api' || !validAddress(form.baseUrl))
+    if (!active || !formInAdvisoryWorkspace || !form || form.kind !== 'api' || !validAddress(form.baseUrl))
       return
     const { id, revision, protocol, preset } = form
     const address = form.baseUrl.trim()
     const current = () =>
       version === inspectVersion.current &&
       formGeneration.current === generation &&
-      inspectionScopeRef.current === inspectionScope
+      presetScopeRef.current === presetScope
     const publish = (value: Inspection | null) => {
       if (current())
         setInspectionState({
           value,
-          scope: inspectionScope,
+          scope: presetScope,
           generation,
           id,
           revision,
@@ -311,9 +338,9 @@ export default function ConnectionsPage({
   }, [
     execute,
     active,
-    inspectionScope,
+    presetScope,
     generation,
-    formInInspectionWorkspace,
+    formInAdvisoryWorkspace,
     form?.kind,
     form?.id,
     form?.revision,
@@ -346,7 +373,7 @@ export default function ConnectionsPage({
   }
   const open = (next: Form) =>
     leave(() => {
-      formInspectionOrigin.current = { execute, demo }
+      formInspectionOrigin.current = { execute, demo, workspace }
       setForm(next)
       setNotice('')
     })
@@ -376,6 +403,17 @@ export default function ConnectionsPage({
   }
   const save = () => {
     if (!form) return
+    const formOrigin = formInspectionOrigin.current
+    const currentForm = () =>
+      active &&
+      formRef.current === form &&
+      formGeneration.current === generation &&
+      formInspectionOrigin.current === formOrigin &&
+      formOrigin?.execute === execute &&
+      formOrigin.demo === demo &&
+      formOrigin.workspace === workspace &&
+      scopeRef.current === scope &&
+      presetScopeRef.current === presetScope
     void perform(async () => {
       if (!form.name.trim()) throw new Error(t('请填写名称。'))
       let params: Record<string, unknown>
@@ -387,11 +425,47 @@ export default function ConnectionsPage({
           throw new Error(t('仅本机回环地址可以不使用密钥。'))
         if (form.keyMode === 'system' && !data?.secureSupported)
           throw new Error(t('当前系统不支持系统凭据存储。'))
-        const changedEndpoint =
+        let changedEndpoint =
           !!form.original &&
           (address !== form.original.baseUrl ||
             form.preset !== form.original.preset ||
             form.protocol !== form.original.protocol)
+        if (
+          changedEndpoint &&
+          form.original &&
+          form.key === '' &&
+          form.keyMode !== 'none' &&
+          form.preset === form.original.preset &&
+          form.keyMode === form.original.keyMode &&
+          form.original.hasKey
+        ) {
+          // Advisory previews cannot authorize an edit. Check the exact current form,
+          // then independently reread its original profile before the kernel save.
+          const equivalent = await inspectCanonicalCredentialScope(
+            {
+              id: form.id,
+              revision: form.revision,
+              preset: form.preset,
+              baseUrl: address,
+              protocol: form.protocol,
+              keyMode: form.keyMode,
+            },
+            form.original,
+            {
+              inspect: () =>
+                execute<unknown>('connection.inspect', {
+                  baseUrl: address,
+                  protocol: form.protocol,
+                  preset: form.preset,
+                }),
+              readProfiles: async () => (await execute<Connections>('connection.list'))?.profiles,
+              current: currentForm,
+              observedProfiles: () => dataRef.current?.profiles,
+            },
+          )
+          if (equivalent === 'stale' || !currentForm()) return
+          if (equivalent === 'same') changedEndpoint = false
+        }
         const needsKey =
           form.keyMode !== 'none' &&
           (!form.original ||
@@ -424,7 +498,15 @@ export default function ConnectionsPage({
       await refresh(t('已保存。保存不会连接模型服务。'))
     })
   }
-  const models = (p: Profile) =>
+  const catalogUnconfirmed = () => {
+    setNotice('')
+    setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+  }
+  const models = (p: Profile) => {
+    if (catalogDataScopeRef.current !== presetScope) {
+      catalogUnconfirmed()
+      return
+    }
     confirmStep(
       t('确认读取'),
       t('将向 {address} 请求模型目录。', { address: p.baseUrl }) +
@@ -435,18 +517,32 @@ export default function ConnectionsPage({
           Object.entries(draftModelsRef.current).some(
             ([id, value]) => value !== dataRef.current?.profiles.find((profile) => profile.id === id)?.model,
           )
-        if (busy || catalogPending.current || modelDraftPending() || scopeRef.current !== scope || !active)
+        if (
+          busy ||
+          catalogPending.current ||
+          modelDraftPending() ||
+          presetScopeRef.current !== presetScope ||
+          !active
+        )
           return
-        if (!canReadModelCatalog(p) || !currentCatalogProfile(dataRef.current?.profiles, p)) {
-          setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+        if (
+          catalogDataScopeRef.current !== presetScope ||
+          !canReadModelCatalog(p) ||
+          !currentCatalogProfile(dataRef.current?.profiles, p)
+        ) {
+          catalogUnconfirmed()
           return
         }
         catalogPending.current = true
         const version = ++loadVersion.current
-        const viewCurrent = () => scopeRef.current === scope
-        const current = () => viewCurrent() && loadVersion.current === version && !modelDraftPending()
+        const viewCurrent = () => presetScopeRef.current === presetScope
+        const current = () =>
+          viewCurrent() &&
+          catalogDataScopeRef.current === presetScope &&
+          loadVersion.current === version &&
+          !modelDraftPending()
         const stage = (value: 'reading' | 'unconfirmed') =>
-          setCatalogStage({ scope, id: p.id, revision: p.revision, stage: value })
+          setCatalogStage({ scope: presetScope, id: p.id, revision: p.revision, stage: value })
         stage('reading')
         setBusy(true)
         setError('')
@@ -462,7 +558,7 @@ export default function ConnectionsPage({
             if (!viewCurrent()) return
             if (result.kind !== 'confirmed' || !current()) {
               stage('unconfirmed')
-              setError(t('模型目录刷新未确认。请重新读取本机配置核对，或手动填写模型 ID。'))
+              catalogUnconfirmed()
               return
             }
             setDraftModels((drafts) => {
@@ -488,7 +584,9 @@ export default function ConnectionsPage({
           }
         })()
       },
+      presetScope,
     )
+  }
   const select = (p: Profile, model: string) => {
     if (!model.trim()) {
       setError(t('请填写模型名称。'))
@@ -508,6 +606,53 @@ export default function ConnectionsPage({
       await refresh(t('模型选择已保存。'))
     })
   }
+  const testApi = (p: Profile) => {
+    const unchangedDraft = () => (draftModelsRef.current[p.id] ?? p.model) === p.model
+    const viewCurrent = () => presetScopeRef.current === presetScope && active
+    const uncertain = () => t('试答结果未确认。请重新读取本机接入配置核对；不会自动重试。')
+    if (busy || apiTrialPending.current || !viewCurrent() || !unchangedDraft()) return
+    if (!canTestApi(p) || !currentCatalogProfile(dataRef.current?.profiles, p)) {
+      setNotice('')
+      setError(uncertain())
+      return
+    }
+    const token = {}
+    apiTrialPending.current = token
+    const generation = ++apiTrialGeneration.current
+    const version = ++loadVersion.current
+    const sameView = () => viewCurrent() && apiTrialGeneration.current === generation
+    const current = () => sameView() && loadVersion.current === version && unchangedDraft()
+    setBusy(true)
+    setError('')
+    setNotice('')
+    void (async () => {
+      try {
+        const result = await readApiTrial(p, {
+          current,
+          observedProfiles: () => dataRef.current?.profiles,
+          request: () => execute('connection.test', { id: p.id, revision: p.revision, confirm: true }),
+          readBack: () => execute('connection.list'),
+        })
+        if (!sameView()) return
+        if (result.kind !== 'confirmed' || !current()) {
+          setError(uncertain())
+          return
+        }
+        publish(result.connections)
+        onChange()
+        setNotice(
+          result.receipt.servedModel
+            ? t('试答成功，服务返回型号 {model}。', { model: result.receipt.servedModel })
+            : t('试答成功。'),
+        )
+      } finally {
+        if (apiTrialPending.current === token) {
+          apiTrialPending.current = undefined
+          setBusy(false)
+        }
+      }
+    })()
+  }
   const test = (p: Profile) =>
     confirmStep(
       t('确认试答'),
@@ -520,6 +665,10 @@ export default function ConnectionsPage({
         .filter(Boolean)
         .join('\n'),
       () => {
+        if (p.kind === 'api') {
+          testApi(p)
+          return
+        }
         void perform(async () => {
           const result = await execute<Profile>('connection.test', {
             id: p.id,
@@ -731,7 +880,7 @@ export default function ConnectionsPage({
                         {t('原保存型号已退役，保留历史设置，不代表当前可用。')}
                       </div>
                     )}
-                    {catalogStage?.scope === scope &&
+                    {catalogStage?.scope === presetScope &&
                       catalogStage.id === p.id &&
                       catalogStage.revision === p.revision && (
                         <div className="cn-meta" role="status">
@@ -1014,7 +1163,7 @@ export default function ConnectionsPage({
             </footer>
           </Sheet>
         )}
-        {question && (
+        {question && (!question.catalogScope || question.catalogScope === presetScope) && (
           <Sheet className="cn-notice" label={question.action} onCancel={() => ask(undefined)} busy={false}>
             <header>
               <h2>{question.action}</h2>
