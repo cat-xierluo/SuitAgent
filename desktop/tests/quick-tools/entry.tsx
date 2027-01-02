@@ -4,6 +4,7 @@ import { setLanguage, useLanguage } from '../../src/i18n'
 import Calendar from '../../src/features/calendar'
 import LegalToolbox from '../../src/features/legal-toolbox'
 import { QuickTools } from '../../src/features/legal-toolbox/QuickTools'
+import { AppearanceProvider } from '../../src/features/appearance'
 import '../../src/style.css'
 
 function CalendarFixture() {
@@ -53,7 +54,24 @@ function Fixture() {
     </div>
   )
 }
+function EscapeFixture({ demo }: { demo: boolean }) {
+  return (
+    <AppearanceProvider>
+      <div className="sa-topbar" style={{ justifyContent: 'end' }}>
+        <QuickTools demo={demo} />
+      </div>
+    </AppearanceProvider>
+  )
+}
+
 setLanguage('zh-CN')
+const params = new URLSearchParams(location.search)
 createRoot(document.getElementById('root')!).render(
-  new URLSearchParams(location.search).has('calendar') ? <CalendarFixture /> : <Fixture />,
+  params.has('escape-menu') ? (
+    <EscapeFixture demo={params.get('escape-menu') === 'demo'} />
+  ) : params.has('calendar') ? (
+    <CalendarFixture />
+  ) : (
+    <Fixture />
+  ),
 )
