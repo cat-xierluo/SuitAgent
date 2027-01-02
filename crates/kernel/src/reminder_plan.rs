@@ -1,7 +1,7 @@
 //! Per-workspace reminder reconciliation. The caller must serialize snapshots with
 //! respect to their generation and invoke this only in the authorized desktop.
 use chrono::{Local, LocalResult, NaiveDate, NaiveDateTime, TimeZone, Utc};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OpenFlags};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -169,7 +169,13 @@ fn plan(root: &Path, snapshot: &Value, now: i64) -> Result<BTreeMap<String, Item
     Ok(desired)
 }
 fn open_db(path: &Path) -> Result<Connection, String> {
-    let c = Connection::open(path).map_err(err)?;
+    let c = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(err)?;
     c.busy_timeout(Duration::from_secs(20)).map_err(err)?;
     c.execute_batch("CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL); INSERT OR IGNORE INTO settings VALUES(1,0); CREATE TABLE IF NOT EXISTS reminders (id TEXT PRIMARY KEY, obj TEXT NOT NULL, at TEXT NOT NULL, event TEXT NOT NULL, state TEXT NOT NULL, reason TEXT NOT NULL);").map_err(err)?;
     Ok(c)
@@ -309,7 +315,10 @@ fn run_with<F: FnMut(&str, &Value) -> Result<Value, String>>(
     // The desktop serializes scheduling before it loads a fresh snapshot.
     // The CLI only reads the settings and last verified result in a single snapshot.
     if action == "status" {
-        let c = Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        let c = Connection::open_with_flags(
+            &db,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )
             .map_err(err)?;
         c.execute_batch("BEGIN").map_err(err)?;
         let enabled: bool = c
@@ -861,4 +870,24 @@ mod tests {
         run_fake(dir.path(), &s, "sync", &mut f);
         assert!(f.ids.is_empty());
     }
+    #[test]
+    fn open_db_opens_normal_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("reminder-plan.sqlite");
+        open_db(&path).unwrap();
+        open_db(&path).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn open_db_rejects_symlinked_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("elsewhere.sqlite");
+        let path = dir.path().join("reminder-plan.sqlite");
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        assert!(open_db(&path).is_err());
+        assert!(!target.exists());
+    }
+
 }

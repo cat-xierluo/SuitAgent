@@ -229,7 +229,13 @@ fn db(root: &Path) -> Result<Connection, String> {
     if path.is_symlink() {
         return Err("连接库路径异常。".into());
     }
-    let c = Connection::open(path).map_err(error)?;
+    let c = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+    )
+    .map_err(error)?;
     c.busy_timeout(Duration::from_secs(5)).map_err(error)?;
     c.execute_batch("CREATE TABLE IF NOT EXISTS profiles(
         id TEXT PRIMARY KEY,revision INTEGER NOT NULL,body TEXT NOT NULL);
@@ -320,7 +326,11 @@ fn discover_with_runtime(root: &Path) -> Reply {
     }
     if path.exists() {
         let c =
-            Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(error)?;
+            Connection::open_with_flags(
+                path,
+                OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+            )
+            .map_err(error)?;
         let mut stmt = c
             .prepare("SELECT body FROM profiles ORDER BY rowid")
             .map_err(error)?;

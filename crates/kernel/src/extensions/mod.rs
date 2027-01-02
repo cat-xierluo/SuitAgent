@@ -5,7 +5,7 @@ mod catalog;
 mod tests;
 use super::{error, field, Reply, Workspace};
 use catalog::{digest, version, Feed, Package, BASE, LATEST, LIMIT};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -343,7 +343,13 @@ impl Workspace {
         if path.is_symlink() {
             return Err("扩展存储路径异常".into());
         }
-        let mut db = Connection::open(path).map_err(error)?;
+        let mut db = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_WRITE
+                | OpenFlags::SQLITE_OPEN_CREATE
+                | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )
+        .map_err(error)?;
         let tx = db.transaction().map_err(error)?;
         tx.execute_batch("CREATE TABLE IF NOT EXISTS source(slot INTEGER PRIMARY KEY,bundle TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS seen(id TEXT,version TEXT,hash TEXT NOT NULL,PRIMARY KEY(id,version));
