@@ -36,8 +36,12 @@ function cli(i, op, p = {}) {
 const mk = (i, name, id) =>
   cli(i, 'matter.create', { name, kind: '诉讼', client: '虚构同一联系人', branchName: '一审', requestId: id })
 let a = mk(0, '甲案', 'a')
-const b = mk(0, '乙案', 'b'),
-  c = mk(1, '甲案', 'c')
+let b = mk(0, '乙案', 'b')
+b = cli(0, 'matter.update', { id: b.id, revision: b.revision, name: a.name, requestId: 'rename-b' })
+assert.equal(a.name, b.name)
+assert.equal(a.client, b.client)
+assert.notEqual(a.id, b.id)
+const c = mk(1, '甲案', 'c')
 const path = (m, n) => join(m.path, '00 收件', n)
 const source = (dir, name, text) => {
   const d = join(run, dir)
@@ -61,6 +65,23 @@ for (const k of [
 ])
   Object.defineProperty(globalThis, k, { value: k === 'window' ? window : window[k], configurable: true })
 window.location = { protocol: 'file:' }
+const store = new Map()
+let denyStorage = false
+Object.defineProperty(window, 'localStorage', {
+  value: {
+    get length() {
+      return store.size
+    },
+    key: (i) => [...store.keys()][i] ?? null,
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => {
+      if (denyStorage && k.startsWith('suitagent.intake.pending.v1:')) throw Error('fixture storage denied')
+      store.set(k, String(v))
+    },
+    removeItem: (k) => store.delete(k),
+  },
+  configurable: true,
+})
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
@@ -71,6 +92,7 @@ let i = 0,
   active = true,
   picked = null,
   old = false,
+  legacyReceipt = false,
   fault = null,
   lockedProbe = null,
   reviewListing = null,
@@ -100,6 +122,8 @@ globalThis.caseIntakeInvoke = async (cmd, args) => {
   }
   if (args.op === 'connection.discover')
     return { workspace: args.workspace, demo: false, result: { runtime: [] } }
+  if (args.op === 'receipt.get' && legacyReceipt)
+    return { workspace: args.workspace, demo: false, result: { state: 'unknown' } }
   if (args.op === 'file.import' && fault) {
     const f = fault
     fault = null
@@ -220,7 +244,16 @@ assert.equal(count(), 1)
 assert.equal(created, 1)
 assert.equal(readFileSync(path(a, '材料.txt'), 'utf8'), '虚构甲')
 assert(!existsSync(path(b, '材料.txt')) && !existsSync(path(c, '材料.txt')))
-assert(!text().includes('退出应用后此提示不会保留'))
+assert(!text().includes('本机保留了本次确认信息'))
+const renamed = source('renamed', '改名材料.txt', '虚构甲')
+await preview(renamed)
+await click('确认收到本案')
+assert.equal(count(), 1)
+assert.equal(created, 1)
+assert(text().includes('本案有相同版本的收件记录'))
+assert(!existsSync(path(a, '改名材料.txt')))
+assert.equal(readFileSync(renamed, 'utf8'), '虚构甲')
+pass('不同文件名的同件有历史记录时不重复复制')
 const originalInode = statSync(path(a, '材料.txt')).ino
 await step(() => successCallback())
 assert.equal(count(), 1)
@@ -307,10 +340,13 @@ await preview(changed)
 writeFileSync(changed, '新')
 await click('确认收到本案')
 assert(text().includes('结果待核') && !existsSync(path(b, '换版.txt')))
-assert(text().includes('退出应用后此提示不会保留'))
-assert(text().includes('文件可能已收到或仍会写入'))
-assert(text().includes('按文件名打开文件，与来源核对内容版本'))
-assert(text().includes('请勿直接重新收取'))
+assert(text().includes('本机保留了本次确认信息'))
+assert(text().includes('查不到不代表未写'))
+assert(text().includes('请勿自动重收'))
+const changedRequests = count()
+await click('查询本次回执')
+assert(text().includes('本次结果仍未明'))
+assert.equal(count(), changedRequests)
 old = true
 await click('已核对原案')
 assert(text().includes('结果待核'))
@@ -319,11 +355,14 @@ await render([{ ...a }, { ...b, writable: false }])
 assert(button('已核对原案').disabled)
 await render()
 await click('已核对原案')
-assert(text().includes('结果未作判断') && !button('确认收到本案'))
-assert(text().includes('旧请求仍可能稍后写入原案'))
+assert(text().includes('原请求仍未明') && !button('确认收到本案'))
+assert(text().includes('仍会写入'))
 await preview(changed)
 assert(button('确认收到本案'))
-await click('取消预览')
+const priorBlocked = count()
+await click('确认收到本案')
+assert.equal(count(), priorBlocked)
+assert(text().includes('本案有相同来源或可能相同目标的未明收件'))
 pass('换版拒绝待核，失权与守卫失败不可结束，人工核对后新预览')
 old = true
 await preview(changed)
@@ -331,14 +370,86 @@ assert(text().includes('尚未核实'))
 assert(!button('确认收到本案'))
 old = false
 pass('旧桥不降级业务调用')
+legacyReceipt = true
+const legacyFile = source('legacy', '旧端检查.txt', '虚构旧端')
+await preview(legacyFile)
+const beforeLegacy = count()
+await click('确认收到本案')
+assert.equal(count(), beforeLegacy)
+assert(text().includes('工作区守卫不可用'))
+legacyReceipt = false
+await preview(legacyFile)
+denyStorage = true
+await click('确认收到本案')
+assert.equal(count(), beforeLegacy)
+assert(text().includes('无法安全读取或保存本机待核信息'))
+denyStorage = false
+await select(a.id)
+await select(b.id)
+pass('旧回执能力或本地确认记录不可用时零导入')
+await select(a.id)
 const race = source('race', '竞争.txt', '新')
 await preview(race)
-writeFileSync(path(b, '竞争.txt'), '原件')
+writeFileSync(path(a, '竞争.txt'), '原件')
 await click('确认收到本案')
 assert(text().includes('有文件未能收取'))
-assert(!text().includes('退出应用后此提示不会保留'))
-assert.equal(readFileSync(path(b, '竞争.txt'), 'utf8'), '原件')
+assert(!text().includes('本机保留了本次确认信息'))
+assert.equal(readFileSync(path(a, '竞争.txt'), 'utf8'), '原件')
 pass('导入后出现同名冲突真实拒绝')
+
+// A recorded rejected result remains blocked, but is not an unknown request.
+renameSync(path(a, '竞争.txt'), join(run, '已另行整理的旧文件.txt'))
+assert(!existsSync(path(a, '竞争.txt')))
+const rejectedHistory = cli(0, 'receipt.get', { requestId: 'intake-list', intakeMatterId: a.id })
+const rejectedRecord = rejectedHistory.records.find((r) => r.intent.expected[0].name === '竞争.txt')
+assert.equal(rejectedRecord.state, 'completed')
+assert.equal(rejectedRecord.result.rejected.length, 1)
+assert.equal(rejectedRecord.result.saved.length, 0)
+const rejectedPreview = cli(0, 'file.intake', { sources: [race] }).items[0]
+const check = cli(0, 'receipt.get', {
+  requestId: 'intake-check',
+  intakeMatterId: a.id,
+  intakeCandidate: rejectedPreview,
+})
+assert.equal(check.blocked, true)
+assert.equal(check.reason, 'rejected')
+for (const [lang, hint, historyHint, confirm, choose, checkHistory] of [
+  ['zh-CN', '本案有相关拒绝回执', '已记录拒绝', '确认收到本案', '选择并预览', '查询本案收件记录'],
+  [
+    'en-US',
+    'This case has a related rejected receipt',
+    'Rejection recorded',
+    'Confirm receipt into this case',
+    'Choose and preview one file',
+    'Check this case’s receipts',
+  ],
+  [
+    'ja-JP',
+    'この案件には関連する拒否記録があります',
+    '拒否結果を記録済み',
+    'この案件への受領を確認',
+    'ファイルを1件選択して確認',
+    'この案件の受領記録を確認',
+  ],
+]) {
+  await step(() => setLanguage(lang))
+  await render()
+  picked = race
+  await click(choose)
+  const n = count()
+  await click(confirm)
+  assert.equal(count(), n)
+  assert(text().includes(hint), text())
+  assert.equal(readFileSync(race, 'utf8'), '新')
+  assert(!existsSync(path(a, '竞争.txt')))
+  await click(checkHistory)
+  assert(text().includes(historyHint), text())
+}
+await step(() => setLanguage('zh-CN'))
+await render()
+pass('完成拒绝与未知回执分别显示，仍禁止重发并保留原件')
+
+await select(b.id)
 const lost = source('lost', '回执.txt', '已写')
 await preview(lost)
 const beforeOldSuccess = count()
@@ -357,11 +468,11 @@ await click('确认收到本案')
 assert.equal(readFileSync(path(b, '回执.txt'), 'utf8'), '已写')
 const issued = count()
 assert(button('确认收到本案').disabled)
-assert(text().includes('退出应用后此提示不会保留'))
-assert.equal(text().split('退出应用后此提示不会保留').length - 1, 1)
+assert(text().includes('本机保留了本次确认信息'))
+assert.equal(text().split('本机保留了本次确认信息').length - 1, 1)
 for (const [lang, hint] of [
-  ['en-US', 'This notice will not be retained after quitting the app'],
-  ['ja-JP', 'アプリを終了すると、この通知は残りません'],
+  ['en-US', 'This confirmation is stored locally'],
+  ['ja-JP', '今回の確認情報はこの端末に保存されています'],
 ]) {
   await step(() => setLanguage(lang))
   await render()
@@ -379,6 +490,11 @@ await step(() => {
   priorCallback()
 })
 assert.equal(count(), issued)
+await click('查询本次回执')
+assert(text().includes('已查到本次回执'))
+assert(text().includes('回执记载当时创建'))
+assert(text().includes('当前文件状态须另行核对'))
+assert.equal(count(), issued)
 active = false
 await render()
 i = 1
@@ -386,7 +502,7 @@ active = true
 await render()
 await select(c.id)
 assert(!text().includes('回执.txt'))
-assert(!text().includes('退出应用后此提示不会保留'))
+assert(!text().includes('本机保留了本次确认信息'))
 const afterFirstIssueCreated = created
 await step(() => {
   priorCallback()
@@ -588,5 +704,108 @@ assert(button('确认收到本案') && text().includes(pagedRoot.name))
 await click('取消预览')
 assert.equal(count(), importCount + 1)
 pass('同工作区切案后丢弃迟到页，新案必须重新预览')
+
+const rejectedCase = mk(0, '拒绝回执测试', 'rejected-reply')
+const rejectedSource = source('rejected-reply', '待收.txt', '虚构来源')
+const rejectedTarget = path(rejectedCase, '待收.txt')
+await render([rejectedCase, pagedRoot])
+await select(rejectedCase.id)
+await preview(rejectedSource)
+mkdirSync(path(rejectedCase, ''), { recursive: true })
+writeFileSync(rejectedTarget, '虚构已有文件')
+const beforeRejection = count()
+const beforeRejectionCreated = created
+fault = { lost: true }
+await click('确认收到本案')
+assert.equal(count(), beforeRejection + 1)
+assert.equal(created, beforeRejectionCreated)
+assert(text().includes('结果待核'))
+
+const receiptList = () => cli(0, 'receipt.get', { requestId: 'intake-list', intakeMatterId: rejectedCase.id })
+const recorded = receiptList()
+assert.equal(recorded.records.length, 1)
+const [rejection] = recorded.records
+assert.equal(rejection.state, 'completed')
+assert.deepEqual(rejection.result.saved, [])
+assert.equal(rejection.result.rejected[0].name, '待收.txt')
+const markerRecords = () => [...store].filter(([key]) => key.startsWith('suitagent.intake.pending.v1:'))
+const beforeLookupMarkers = markerRecords()
+const beforeLookup = calls.length
+await click('查询本次回执')
+assert(calls.slice(beforeLookup).includes('receipt.get'))
+assert.deepEqual(markerRecords(), beforeLookupMarkers)
+const assertRecorded = (hint, unknown, pendingGuidance) => {
+  assert(!text().includes(unknown), 'a verified rejection still appears unconfirmed')
+  assert(!text().includes(pendingGuidance))
+  assert(text().includes(hint))
+  assert(text().includes(rejection.result.rejected[0].reason))
+}
+const rejectionLocales = [
+  [
+    'zh-CN',
+    '已记录收件拒绝。请人工核对原案收件目录，可能留有未完成文件。请勿重发。',
+    '结果待核',
+    '本机保留了本次确认信息',
+  ],
+  [
+    'en-US',
+    'Intake rejection recorded. Manually check the original case’s intake folder for possible incomplete files. Do not resend.',
+    'Result unconfirmed',
+    'This confirmation is stored locally',
+  ],
+  [
+    'ja-JP',
+    '受領の拒否が記録されています。未完了のファイルが残っている可能性があるため、元の案件の受領フォルダーを手動で確認してください。再送しないでください。',
+    '結果は未確認',
+    '今回の確認情報はこの端末に保存されています',
+  ],
+]
+const checkRejectionLocales = async () => {
+  for (const [lang, hint, unknown, pendingGuidance] of rejectionLocales) {
+    await step(() => setLanguage(lang))
+    await render([rejectedCase, pagedRoot])
+    assertRecorded(hint, unknown, pendingGuidance)
+  }
+  await step(() => setLanguage('zh-CN'))
+  await render([rejectedCase, pagedRoot])
+}
+await checkRejectionLocales()
+await step(() => root.render(null))
+await render([rejectedCase, pagedRoot])
+await select(rejectedCase.id)
+assert(text().includes('结果待核'))
+await click('已核对原案')
+assert(!text().includes('原请求仍未明'))
+await checkRejectionLocales()
+
+// Review can advance to another marker in the same case. Its outcome is still unknown.
+const [rejectedMarkerKey, rejectedMarkerRaw] = beforeLookupMarkers.find(([key]) =>
+  key.endsWith(':' + rejection.requestId),
+)
+const unknownRequest = 'intake-fictional-missing-receipt'
+store.set(
+  rejectedMarkerKey.slice(0, -rejection.requestId.length) + unknownRequest,
+  JSON.stringify({ ...JSON.parse(rejectedMarkerRaw), requestId: unknownRequest }),
+)
+await render([rejectedCase, pagedRoot])
+await click('已核对原案')
+assert(text().includes('结果待核') && !text().includes('已记录收件拒绝'))
+await click('查询本次回执')
+assert(text().includes('本次结果仍未明'))
+
+assert.equal(count(), beforeRejection + 1)
+assert.equal(created, beforeRejectionCreated)
+const lookupCalls = calls.slice(beforeLookup)
+assert(
+  lookupCalls.every((op) => ['scope.probe', 'receipt.get', 'matter.get', 'connection.discover'].includes(op)),
+  JSON.stringify(lookupCalls),
+)
+assert.deepEqual(receiptList(), recorded)
+assert.equal(readFileSync(rejectedSource, 'utf8'), '虚构来源')
+assert.equal(readFileSync(rejectedTarget, 'utf8'), '虚构已有文件')
+await select(pagedRoot.id)
+assert(!text().includes('已记录收件拒绝'))
+pass('丢失应答的拒绝回执三语一致，查核零额外导入，切案无串报')
+
 await step(() => root.unmount())
 console.log('PASS all; fixture', run)

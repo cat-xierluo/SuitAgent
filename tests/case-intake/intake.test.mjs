@@ -21,6 +21,19 @@ for (const k of [
   Object.defineProperty(globalThis, k, { value: k === 'window' ? window : window[k], configurable: true })
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 window.location = { protocol: 'file:' }
+const store = new Map()
+Object.defineProperty(window, 'localStorage', {
+  value: {
+    get length() {
+      return store.size
+    },
+    key: (i) => [...store.keys()][i] ?? null,
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  },
+  configurable: true,
+})
 const { createElement: h, act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { default: Intake } = await import(pathToFileURL(process.env.CASE_INTAKE_BUNDLE).href)
@@ -50,7 +63,7 @@ let mode = 'normal',
   identity = {}
 globalThis.__picker = async () => file
 globalThis.__scope = {
-  key: 'workspace-a',
+  key: JSON.stringify([rootdir + '/workspace/personal', false]),
   identity,
   isCurrent: () => current,
   executeTracked: async (op, p, onIssued, isCurrent) => {
@@ -108,7 +121,11 @@ assert.ok(!existsSync(itempath(a)))
 console.log('preview cancellation: no case write')
 await choose()
 const originalScope = globalThis.__scope
-globalThis.__scope = { ...originalScope, key: 'workspace-b', identity: {} }
+globalThis.__scope = {
+  ...originalScope,
+  key: JSON.stringify([rootdir + '/workspace-b/personal', false]),
+  identity: {},
+}
 await render()
 globalThis.__scope = originalScope
 await render()
@@ -147,8 +164,8 @@ mode = 'normal'
 await select(b.id)
 assert.ok(document.body.textContent.includes('结果待核'))
 console.log('uncertain case retained across case switch')
-await step(() => fire(btn('已核对原案，结束本次待核'), 'click'))
-assert.ok(document.body.textContent.includes('结果未作判断'))
+await step(() => fire(btn('已核对原案，继续处理'), 'click'))
+assert.ok(document.body.textContent.includes('原请求仍未明'))
 assert.ok(![...document.querySelectorAll('button')].some((x) => x.textContent.includes('确认收到本案')))
 await choose()
 assert.ok(document.body.textContent.includes('目标案件: 乙案'))
