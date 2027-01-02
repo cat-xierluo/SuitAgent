@@ -6,6 +6,7 @@ mod agents;
 mod attachments;
 mod attention;
 mod calendar_exchange;
+mod case_contacts;
 mod channel;
 mod channel_mcp;
 mod connections;

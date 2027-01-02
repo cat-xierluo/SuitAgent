@@ -38,6 +38,8 @@ export type Snapshot = {
   agentProblem?: boolean
   demo: boolean
   workspace: string
+  // Desktop-only opaque freshness receipt; never contact values.
+  caseContactScope?: string | null
   matters: Matter[]
   events: CalendarEntry[]
   calendarError?: string

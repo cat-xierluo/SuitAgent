@@ -1,0 +1,50 @@
+{
+  "法院案号": ["Court case number", "裁判所事件番号"],
+  "受理法院": ["Court", "裁判所"],
+  "承办法官姓名": ["Judge name", "担当裁判官名"],
+  "承办法官电话": ["Judge phone", "担当裁判官の電話番号"],
+  "书记员姓名": ["Clerk name", "書記官名"],
+  "书记员电话": ["Clerk phone", "書記官の電話番号"],
+  "私人程序联系信息": ["Private proceeding contacts", "手続の非公開連絡先"],
+  "仅本人在当前本机工作区使用，不随案卷迁移、导出或提供给 Agent。": [
+    "Only for you in this local workspace. Not transferred with the case, exported, or shared with agents.",
+    "現在のローカル作業領域で本人のみが使用します。案件の移行・エクスポートやエージェントへの共有は行いません。"
+  ],
+  "当前无法核验私人程序信息平台、工作区或原案。": [
+    "The private-contact platform, workspace or original case cannot currently be verified.",
+    "非公開連絡先のプラットフォーム、作業領域または原案件を確認できません。"
+  ],
+  "重新核对私人工作区": ["Recheck private workspace", "非公開作業領域を再確認"],
+  "按原样案号查询本案程序": [
+    "Find a proceeding in this case by raw case number",
+    "原文の事件番号でこの案件の手続を検索"
+  ],
+  "查询私人案号": ["Search private case number", "非公開事件番号を検索"],
+  "没有匹配的私人案号。": ["No matching private case number.", "一致する非公開事件番号がありません。"],
+  "选择要查看的程序": ["Choose a proceeding to view", "表示する手続を選択"],
+  "重新读取并放弃未保存内容": ["Reload and discard unsaved edits", "再読み込みして未保存の編集を破棄"],
+  "读取私人程序信息": ["Load private proceeding contacts", "非公開連絡先を読み込む"],
+  "案卷或程序已结束，私人程序信息只读。": [
+    "The case or proceeding is closed. Private contacts are read-only.",
+    "案件または手続が終了しているため、非公開連絡先は読み取り専用です。"
+  ],
+  "案号按原样保存；选择程序不会复制联系人。离开此面板将清空未保存内容。": [
+    "Case numbers are stored exactly as entered. Selecting another proceeding never copies contacts. Leaving this panel clears unsaved edits.",
+    "事件番号は入力どおり保存します。別の手続を選択しても連絡先はコピーされません。このパネルを離れると未保存の編集は消去されます。"
+  ],
+  "按原请求重试": ["Retry the same request", "同じリクエストを再試行"],
+  "保存私人程序信息": ["Save private proceeding contacts", "非公開連絡先を保存"],
+  "私人程序信息读取失败，请刷新工作区并核对原案。": [
+    "Could not read private contacts. Refresh the workspace and verify the original case.",
+    "非公開連絡先を読み込めません。作業領域を更新し、原案件を確認してください。"
+  ],
+  "私人程序信息已保存。": ["Private proceeding contacts saved.", "非公開連絡先を保存しました。"],
+  "私人程序信息保存状态待核，请按原请求重试或重新读取。": [
+    "The save status is uncertain. Retry the same request or reload.",
+    "保存状態を確認できません。同じリクエストを再試行するか再読み込みしてください。"
+  ],
+  "私人案号查询失败，请刷新工作区并核对原案。": [
+    "Private case number search failed. Refresh the workspace and verify the original case.",
+    "非公開事件番号の検索に失敗しました。作業領域を更新し、原案件を確認してください。"
+  ]
+}

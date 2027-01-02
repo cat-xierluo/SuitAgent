@@ -18,6 +18,7 @@ import civilCompensation from './catalog/civilCompensation.json' with { type: 'j
 import employmentCompensation from './catalog/employmentCompensation.json' with { type: 'json' }
 import quickTools from './catalog/quickTools.json' with { type: 'json' }
 import matters from './catalog/matters.json' with { type: 'json' }
+import caseContacts from './catalog/caseContacts.json' with { type: 'json' }
 import modelCapabilities from './catalog/model-capabilities.json' with { type: 'json' }
 import modelShutdown from './catalog/model-shutdown.json' with { type: 'json' }
 import preferences from './catalog/preferences.json' with { type: 'json' }
@@ -48,6 +49,7 @@ export const messages: Readonly<Record<string, readonly string[]>> = Object.assi
   overtimePay,
   quickTools,
   matters,
+  caseContacts,
   modelCapabilities,
   modelShutdown,
   preferences,

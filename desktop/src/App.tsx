@@ -1024,6 +1024,9 @@ function Workspace({ demo, change }: { demo: boolean; change: (demo: boolean) =>
                   <CaseView
                     reviewRefresh={reviewRefresh}
                     demo={demo}
+                    activeCase={active === m.id}
+                    workspace={data.workspace}
+                    caseContactScope={data.caseContactScope}
                     {...features}
                     onDirty={(v) => markDraft(m.id, v)}
                     onReviewDirty={(v) => {
