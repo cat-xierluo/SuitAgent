@@ -11,6 +11,7 @@ import { ModelCatalogTime } from './ModelCatalogTime'
 import {
   allModelsRetired,
   canReadModelCatalog,
+  changedKnownRetiredModel,
   currentCatalogProfile,
   knownRetiredModel,
   readModelCatalog,
@@ -207,6 +208,9 @@ export default function ConnectionsPage({
   draftModelsRef.current = draftModels
   const hasModelDraft = Object.entries(draftModels).some(
     ([id, value]) => value !== data?.profiles.find((p) => p.id === id)?.model,
+  )
+  const blockedRetiredDrafts = new Set(
+    data?.profiles.filter((p) => changedKnownRetiredModel(p, draftModels[p.id] ?? p.model)).map((p) => p.id),
   )
   const profileUnsaved = dirty || hasModelDraft
   const unsaved = profileUnsaved || routeDirty
@@ -490,6 +494,10 @@ export default function ConnectionsPage({
       setError(t('请填写模型名称。'))
       return
     }
+    if (changedKnownRetiredModel(p, model)) {
+      setError(t('上次完整目录将此型号标记为已退役，不能新选。撤销更改后可重新读取目录，或选择其他型号。'))
+      return
+    }
     void perform(async () => {
       await execute<Profile>('connection.select', { id: p.id, revision: p.revision, model: model.trim() })
       setDraftModels((d) => {
@@ -681,6 +689,7 @@ export default function ConnectionsPage({
                       disabled={busy}
                       id={`model-${p.id}`}
                       list={`models-${p.id}`}
+                      aria-describedby={blockedRetiredDrafts.has(p.id) ? `retired-model-${p.id}` : undefined}
                       value={draftModels[p.id] ?? p.model}
                       placeholder={t('输入或选择模型名称')}
                       onChange={(e) => setDraftModels((d) => ({ ...d, [p.id]: e.target.value }))}
@@ -691,7 +700,11 @@ export default function ConnectionsPage({
                       ))}
                     </datalist>
                     <button
-                      disabled={busy || (draftModels[p.id] ?? p.model).trim() === p.model}
+                      disabled={
+                        busy ||
+                        (draftModels[p.id] ?? p.model).trim() === p.model ||
+                        blockedRetiredDrafts.has(p.id)
+                      }
                       onClick={() => select(p, draftModels[p.id] ?? p.model)}
                     >
                       {t('保存模型')}
@@ -700,6 +713,18 @@ export default function ConnectionsPage({
                 )}
                 {p.kind === 'api' && (
                   <>
+                    {blockedRetiredDrafts.has(p.id) && (
+                      <div
+                        className="cn-warning"
+                        id={`retired-model-${p.id}`}
+                        data-retired-model-draft=""
+                        role="status"
+                      >
+                        {t(
+                          '上次完整目录将此型号标记为已退役，不能新选。撤销更改后可重新读取目录，或选择其他型号。',
+                        )}
+                      </div>
+                    )}
                     <ModelCatalogTime profile={p} />
                     {knownRetiredModel(p, p.model) && (
                       <div className="cn-warning">
