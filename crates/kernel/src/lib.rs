@@ -83,6 +83,18 @@ fn private_dir(path: &Path) -> Result<(), String> {
         if !path.is_dir() || path.is_symlink() {
             return Err("请使用独立的本地工作区目录".into());
         }
+        // A pre-created directory (or SUITAGENT_HOME pointing at a loose one)
+        // must not leave workspace databases readable by other local users:
+        // tighten group/other permissions instead of failing startup.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(path).map_err(error)?.permissions().mode();
+            if mode & 0o077 != 0 {
+                fs::set_permissions(path, fs::Permissions::from_mode(mode & !0o077))
+                    .map_err(error)?;
+            }
+        }
         return Ok(());
     }
     let mut builder = fs::DirBuilder::new();
@@ -504,5 +516,47 @@ impl Workspace {
             p["actor"] = json!(user.name);
         }
         ledger(&self.root, op, &p).map(|v| user.visible(v))
+    }
+}
+
+#[cfg(test)]
+mod private_dir_tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_loose_directory_is_tightened() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspace");
+        fs::create_dir(&path).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        private_dir(&path).unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn existing_private_directory_is_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspace");
+        fs::create_dir(&path).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+        private_dir(&path).unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_directory_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("workspace");
+        private_dir(&path).unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o077, 0);
     }
 }
