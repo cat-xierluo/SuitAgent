@@ -2,7 +2,16 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { t as tr } from '../../i18n'
 import { Pause, Play, RotateCcw, Undo2 } from '../../icons'
 import { Modal } from '../../shared'
-import { boardSize, canPlace, drawn, moveCursor, newBoard, place, type BoardKey, type Stone } from './gomoku'
+import {
+  boardSize,
+  canPlace,
+  drawn,
+  moveCursor,
+  newBoard,
+  place,
+  type BoardKey,
+  type Stone,
+} from './gomoku-rules'
 import './gomoku.css'
 
 const coordinates = Array.from({ length: boardSize }, (_, n) => n)

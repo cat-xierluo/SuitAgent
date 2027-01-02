@@ -16,7 +16,7 @@ import {
   type FreeCellKey,
   type Position,
   type Suit,
-} from './freecell'
+} from './freecell-rules'
 import './freecell.css'
 
 const boardKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'] as const

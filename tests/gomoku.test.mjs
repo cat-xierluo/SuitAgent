@@ -8,7 +8,7 @@ import {
   moveCursor,
   newBoard,
   place,
-} from '../desktop/src/features/appearance/gomoku.ts'
+} from '../desktop/src/features/appearance/gomoku-rules.ts'
 
 function game(black, white) {
   let board = newBoard()
