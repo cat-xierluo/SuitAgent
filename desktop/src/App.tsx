@@ -60,8 +60,16 @@ export default function App({ initialDemo }: { initialDemo: boolean }) {
   const [demo, setDemo] = useState(initialDemo)
   function change(next: boolean) {
     clearReviewDrafts()
-    localStorage.setItem('sa.mode', next ? 'demo' : 'personal')
-    sessionStorage.removeItem('suitagent.portfolio.view.v1')
+    try {
+      localStorage.setItem('sa.mode', next ? 'demo' : 'personal')
+    } catch {
+      // The mode can still change in this window; the preference may not persist.
+    }
+    try {
+      sessionStorage.removeItem('suitagent.portfolio.view.v1')
+    } catch {
+      // Optional session cleanup must not prevent switching workspaces.
+    }
     setDemo(next)
   }
   return (
