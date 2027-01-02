@@ -240,6 +240,7 @@ suitagent --demo project.patch '{"id":"替换成专项ID","revision":1,"rowId":"
 - `file.list`、`file.read`、`file.search` 输入案卷 `id`，分别追加可选目录 `path`、文件相对路径 `path`、关键词 `query`。命中携带物理页码及内容版本。批量添加材料使用 `file.import`，附 `revision` 和文件绝对路径数组 `sources`。结果分列已复制、重复和失败原因。
 - 复核由 `work.record` 原子登记。传 `reference` 的相对路径、页码及读取版本，再传 `review` 的 `action`、`subject` 和接续时的 `parentId`。退回还需 `owner` 和 `reviewAt`。只给登记权限的助理不能借此代替律师复核。
 - `calendar.list` 合看日程。个人安排用 `calendar.save` 或 `calendar.delete`。原案正式日期用 `matter.event.save` 与 `matter.event.delete`，同时携带案卷修订和日程修订。见[可运行示例](../tests/workspace.test.mjs)。
+- 庭期待核提议：`calendar.proposal.preview` 传案卷 `id`、程序 `branchId`、`title`、`source` 及本人读到的完整 `start`、`end`（未知留空），可带原正式庭期 `eventId`。`source` 为 `{kind:"file",path,version,quote,page?}`（版本原文须可核）或 `{kind:"manual",note}`。预览返回缺项、原正式值与 `stamp`，不计算日期。`calendar.proposal.stage` 原样传这组参数、`stamp`、`requestId`、`confirm:true` 仅暂存候选。`calendar.proposal.list/get` 读历史及核验状态；修订先以同一 `proposalId`、当前 `revision`、新内容重新预览再 `calendar.proposal.revise`；`calendar.proposal.withdraw` 传 `id`、`proposalId`、`revision`、`requestId`、`confirm:true`，保留历史。相同写入意图重试复用请求号，回执为当时结果，当前状态以查询为准。本人可用；提议不修改案卷、正式日历或系统提醒，不会自动采用。若原文或原案发生变更，重新预览核对。
 
 ## Word 稿件、暂存与提醒
 
