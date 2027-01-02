@@ -1,0 +1,78 @@
+{
+  "标准工时加班工资估算": ["Standard-hours overtime pay estimate", "標準労働時間制の時間外賃金概算"],
+  "工作日延长工作时间（150%）": ["Workday overtime (150%)", "勤務日の時間外労働（150%）"],
+  "休息日工作且不能安排补休（200%）": [
+    "Rest-day work with no compensatory leave possible (200%)",
+    "代休を手配できない休日労働（200%）"
+  ],
+  "法定休假日工作（300%）": ["Statutory holiday work (300%)", "法定休暇日の労働（300%）"],
+  "请先核实并确认加班工资参考口径。": [
+    "Verify and confirm the overtime-pay reference basis first.",
+    "時間外賃金の参照算定条件を確認してください。"
+  ],
+  "请输入三类经核实的非负时长，格式为数字小时（整数最多7位、小数最多4位）或小时:分钟（小时整数最多7位、分钟00至59）；没有的类别填0。": [
+    "Enter verified nonnegative durations for all three categories in decimal hours (up to 7 integer and 4 decimal digits) or hours:minutes (up to 7 hour digits, minutes 00–59); enter 0 where none apply.",
+    "3種類すべての確認済みの非負の時間を、小数時間（整数7桁・小数4桁以内）または時間:分（時間7桁以内、分00～59）で入力し、該当なしは0を入力してください。"
+  ],
+  "休息日时数非零时，请先核实并确认不能安排补休的部分。": [
+    "For nonzero rest-day hours, first verify and confirm the portion for which compensatory leave cannot be arranged.",
+    "休日労働時間が0でない場合は、代休を手配できない部分を確認してください。"
+  ],
+  "仅核对中国大陆普通劳动关系中2025年1月1日起实行标准工时、月薪制、同一计薪基数期间的加班工资最低倍率参考。排除计件工资、不定时工时、综合计算工时以及其他特别工时规则。": [
+    "Reference at statutory minimum overtime multipliers, for ordinary mainland China employment from Jan 1, 2025, under standard hours, monthly pay and one consistent pay base only. Excludes piecework, irregular hours, comprehensive working-hours arrangements and other special regimes.",
+    "2025年1月1日以降の中国本土の一般労働関係で、標準労働時間制、月給制、同一算定基礎の期間に限り、法定最低倍率による時間外賃金を参照計算します。出来高給、不定時労働時間制、総合計算労働時間制その他の特則は対象外です。"
+  ],
+  "普通标准工时为每日8小时、每周40小时；休息日不能仅按周末推定，调休安排与法定休假日也不同。本人根据当地规则、约定及证据核实正常工作时间月工资计薪基数、用人单位安排的实际加班时长及三类日期；工具不判断加班事实、排班、补休资格、最低工资、请求权或最终裁判金额。": [
+    "Ordinary standard hours are 8 per day and 40 per week; rest days cannot be inferred solely from weekends, and adjusted days off are not statutory holidays. Verify the normal-working-hours monthly base based on local rules, agreements and evidence, employer-arranged overtime and each day category yourself. No determination of overtime facts, schedules, compensatory leave eligibility, minimum wage, entitlement or final award.",
+    "通常の標準労働時間は1日8時間、週40時間です。休日は週末だけで判断できず、振替休日と法定休暇日は異なります。地域の規則・契約・証拠に基づき、通常労働時間の月給算定基礎、使用者が指示した実際の時間外労働時間、3種類の日の区分を本人が確認してください。残業の事実、勤務割、代休の可否、最低賃金、請求権、最終裁判額は判断しません。"
+  ],
+  "月平均制度工作日为 {workDays} 天；月计薪天数为 {paidDays} 天，日工时 {dailyHours} 小时。这里以月工资基数 ÷ {paidHours} 小时计算小时工资，不使用制度工作日折算计薪。": [
+    "Average standard workdays: {workDays} per month; paid days: {paidDays} per month; daily hours: {dailyHours}. The hourly wage is the monthly base ÷ {paidHours} hours; average standard workdays are not the pay divisor.",
+    "月平均制度労働日数は{workDays}日、月賃金算定日数は{paidDays}日、1日の労働時間は{dailyHours}時間です。時間賃金は月賃金基礎÷{paidHours}時間で算定し、制度労働日数は除数に用いません。"
+  ],
+  "本人核实的加班计薪月工资基数（人民币元）": [
+    "Verified monthly overtime wage base (CNY)",
+    "確認済みの時間外賃金月給算定基礎（人民元）"
+  ],
+  "三个类别各填同一已核实基数期间的加班时长，没有的类别填0，不重复计数。时长可用数字小时或小时:分钟，例如2.5与2:30均表示2小时30分。基数不同的期间请分别核对。": [
+    "Enter overtime for each category under the same verified base, using 0 for none and no double counting. Use decimal hours or hours:minutes, e.g. 2.5 and 2:30 both mean 2 hours 30 minutes. Check periods with different pay bases separately.",
+    "同じ確認済み基礎の期間について3種類の時間を入力し、該当なしは0、重複計上はしないでください。小数時間または時間:分（例：2.5と2:30はいずれも2時間30分）で入力できます。賃金基礎が異なる期間は分けて確認してください。"
+  ],
+  "休息日时数非零时，我已核实该部分不能安排补休；已补休或尚未核实的时数不计入本次200%参考。": [
+    "For nonzero rest-day hours, I have verified that compensatory leave cannot be arranged for this portion. Hours compensated by leave or not yet verified are excluded from this 200% reference.",
+    "休日時間が0でない場合、その部分は代休を手配できないと確認済みです。代休済み・未確認の時間は今回の200%参照額に含めません。"
+  ],
+  "法定休假日加班不能以补休替代依法支付的加班工资。300%是额外加班工资参考，不包含依法支付的法定带薪休假日正常工资。": [
+    "Compensatory leave does not replace statutory holiday overtime pay. The 300% figure is additional overtime pay, excluding normal wages legally payable for the paid statutory holiday.",
+    "法定休暇日の時間外賃金は代休で代替できません。300%は追加の時間外賃金の参照額であり、法令上支払われる有給法定休暇日の通常賃金は含みません。"
+  ],
+  "我已核实适用范围、标准工时制度、月薪制、计薪基数、工作发生期间及三类实际加班时长，时长不重叠；仅核对本次额外加班工资最低倍率参考，不含正常工资、已付加班费抵扣或其他请求。": [
+    "I have verified scope, standard hours, monthly pay, the wage base, work period and actual nonoverlapping overtime for all three categories. This checks only additional overtime at minimum statutory multipliers, excluding normal wages, deductions for overtime already paid and other claims.",
+    "適用範囲、標準労働時間制、月給制、賃金基礎、労働期間および3種類の実際の時間外労働時間が重複していないことを確認しました。法定最低倍率で追加の時間外賃金のみを参照計算し、通常賃金、既払時間外賃金の控除、その他の請求は含みません。"
+  ],
+  "计算加班工资参考": ["Calculate overtime pay reference", "時間外賃金参照額を計算"],
+  "额外加班工资最低倍率参考金额（人民币元）": [
+    "Additional overtime reference at minimum multipliers (CNY)",
+    "最低倍率による追加時間外賃金参照額（人民元）"
+  ],
+  "已核实的月基数 {base} 元 ÷ 174 小时；小时工资显示参考 {hourlyDisplay} 元，不用于中间舍入。": [
+    "Verified monthly base CNY {base} ÷ 174 hours; displayed hourly reference CNY {hourlyDisplay}, not used as a rounded intermediate.",
+    "確認済み月額基礎{base}元÷174時間。時間賃金の表示参照額{hourlyDisplay}元は中間丸めには使用しません。"
+  ],
+  "加班工资参考分项": ["Overtime pay reference breakdown", "時間外賃金参照額の内訳"],
+  "加班类别": ["Overtime category", "時間外労働の区分"],
+  "参考金额（人民币元）": ["Reference amount (CNY)", "参照額（人民元）"],
+  "已填时长": ["Entered duration", "入力時間"],
+  "分项和合计分别以未舍入的精确值计算后四舍五入至分；显示分项相加可能与合计有分差。本工具不抵扣已经支付金额，不计算应发或实发工资。": [
+    "Each item and the total are calculated from unrounded exact values then rounded to CNY cents; displayed items may differ from the total by a rounding amount. No amounts already paid are deducted, and gross or net payroll is not calculated.",
+    "内訳と合計はそれぞれ丸め前の正確な値から計算し、最終的に分単位で四捨五入します。表示内訳の合計と差が生じることがあります。既払額の控除、支給総額・手取額の計算は行いません。"
+  ],
+  "依据：《中华人民共和国劳动法》第44、51条，《国务院关于职工工作时间的规定》第3、5条，《工资支付暂行规定》第13条、劳部发〔1995〕226号第二条第1项、人社部发〔2025〕2号及国务院令第795号。": [
+    "Sources: PRC Labor Law Articles 44 and 51; State Council Working Hours Regulations Articles 3 and 5; Interim Wage Payment Provisions Article 13; Labor Ministry Notice [1995] No. 226, Article 2(1); HRSS Notice [2025] No. 2 and State Council Order No. 795.",
+    "根拠：中国労働法第44・51条、国務院職工労働時間規定第3・5条、賃金支払暫定規定第13条、労部発〔1995〕226号第2条第1項、人社部発〔2025〕2号および国務院令第795号。"
+  ],
+  "劳部发〔1995〕226号：官方公报转载的国家文件部分。": [
+    "Labor Ministry Notice [1995] No. 226: national document reproduced in the official gazette.",
+    "労部発〔1995〕226号：公的公報に転載された国の文書部分。"
+  ]
+}
