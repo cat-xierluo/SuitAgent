@@ -23,12 +23,20 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     return this.props.children
   }
 }
+function preferredDemo() {
+  try {
+    return localStorage.getItem('sa.mode') === 'demo'
+  } catch {
+    // A blocked preference store is not a failure of the native workspace service.
+    return false
+  }
+}
 const root = createRoot(document.getElementById('root')!)
 invoke<boolean>('launch_mode')
   .then((forced) => {
     root.render(
       <Boundary>
-        <App initialDemo={forced || localStorage.getItem('sa.mode') === 'demo'} />
+        <App initialDemo={forced || preferredDemo()} />
       </Boundary>,
     )
   })
