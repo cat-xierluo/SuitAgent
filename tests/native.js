@@ -61,47 +61,85 @@ void (async () => {
   try {
     await input('.ah-compose textarea', '青禾案进度怎么样了？')
     const draftInput = await find('.ah-compose textarea')
-    await click('.dm-trigger')
-    checked(
-      all('.dm-picks button').length === 6 &&
-        !all('.dm-picks').some((el) => el.innerText.includes('经典纸面')),
-      '六款外观，已移除经典纸面',
-    )
-    for (const [label, id, face] of [
-      ['青瓷光栅', 'jade', 'blocks'],
-      ['朱砂印点', 'seal', 'cut'],
-      ['琥珀终端', 'amber', 'type'],
-      ['紫夜星图', 'nebula', 'dots'],
-    ]) {
-      await click('.dm-picks button', label)
+    const initialLook = document.documentElement.dataset.skin
+    const storagePrototype = Object.getPrototypeOf(localStorage)
+    const originalSetItem = storagePrototype.setItem
+    const originalRemoveItem = storagePrototype.removeItem
+    let displayWrites = 0
+    try {
+      storagePrototype.setItem = function (key, value) {
+        if (key === displayKey) displayWrites++
+        return originalSetItem.call(this, key, value)
+      }
+      storagePrototype.removeItem = function (key) {
+        if (key === displayKey) displayWrites++
+        return originalRemoveItem.call(this, key)
+      }
+      await click('.dm-trigger')
+      await click('.sa-modal .sa-actions button', '完成')
+      checked(displayWrites === 0 && localStorage.getItem(displayKey) === oldDisplay, '未修改外观不写入')
+      await click('.dm-trigger')
       checked(
-        document.documentElement.dataset.skin === id && all('.sa-nav .sa-glyph')[0]?.dataset.face === face,
-        label + '同步切换导航图形',
+        all('.dm-picks button').length === 6 &&
+          !all('.dm-picks').some((el) => el.innerText.includes('经典纸面')),
+        '六款外观，已移除经典纸面',
       )
+      for (const [label, id, face] of [
+        ['青瓷光栅', 'jade', 'blocks'],
+        ['朱砂印点', 'seal', 'cut'],
+        ['琥珀终端', 'amber', 'type'],
+        ['紫夜星图', 'nebula', 'dots'],
+      ]) {
+        await click('.dm-picks button', label)
+        checked(
+          document.documentElement.dataset.skin === id && all('.sa-nav .sa-glyph')[0]?.dataset.face === face,
+          label + '同步切换导航图形',
+        )
+      }
+      await click('.dm-picks button', '墨蓝字符')
+      await find('.dm-sky canvas')
+      checked(document.documentElement.dataset.skin === 'ascii', '同页改为字符外观')
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await click('.dm-modes button', '静止')
+        checked(document.documentElement.dataset.motion === 'still', '可禁用动效')
+        await click('.dm-modes button', '短动效')
+        await click('.dm-pointer-modes button', '增强')
+        checked(document.documentElement.dataset.pointer === 'vivid', '增强鼠标反馈')
+        await click('.dm-pointer-modes button', '移动轻拨')
+      }
+      await click('.dm-picks button', '蓝色点阵')
+      await click('.sa-modal .sa-actions button', '取消')
+      checked(displayWrites === 0 && localStorage.getItem(displayKey) === oldDisplay, '取消外观预览不写入')
+      await click('.dm-trigger')
+      const changedLook = initialLook === 'matrix' ? 'jade' : 'matrix'
+      await click('.dm-picks button[data-tone="' + changedLook + '"]')
+      await click('.sa-modal .sa-actions button', '完成')
+      const globe = await find('.dm-sky canvas')
+      await wait(() => {
+        const ctx = globe.getContext('2d')
+        return ctx.getImageData(0, 0, globe.width, globe.height).data.some((x) => x !== 0)
+      }, '首页点阵渲染')
+      checked(
+        draftInput === (await find('.ah-compose textarea')) && draftInput.value === '青禾案进度怎么样了？',
+        '切换外观保留原输入框和未发送内容',
+      )
+      const savedDisplay = JSON.parse(localStorage.getItem(displayKey))
+      checked(savedDisplay.look === changedLook && displayWrites === 1, '明确修改后只保存一次显示偏好')
+      let oldPointer
+      try {
+        oldPointer = JSON.parse(oldDisplay)?.pointer
+      } catch {}
+      if (oldPointer === 'click') checked(savedDisplay.pointer === 'click', '旧点击偏好保持原值')
+      await click('.dm-trigger')
+      await click('.dm-picks button[data-tone="' + initialLook + '"]')
+      await click('.sa-modal .sa-actions button', '完成')
+      checked(document.documentElement.dataset.skin === initialLook, '恢复原外观')
+    } finally {
+      storagePrototype.setItem = originalSetItem
+      storagePrototype.removeItem = originalRemoveItem
+      if (oldDisplay === null) localStorage.removeItem(displayKey)
+      else localStorage.setItem(displayKey, oldDisplay)
     }
-    await click('.dm-picks button', '墨蓝字符')
-    await find('.dm-sky canvas')
-    checked(document.documentElement.dataset.skin === 'ascii', '同页改为字符外观')
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      await click('.dm-modes button', '静止')
-      checked(document.documentElement.dataset.motion === 'still', '可禁用动效')
-      await click('.dm-modes button', '短动效')
-      await click('.dm-pointer-modes button', '增强')
-      checked(document.documentElement.dataset.pointer === 'vivid', '增强鼠标反馈')
-      await click('.dm-pointer-modes button', '跟随与点击')
-    }
-    await click('.dm-picks button', '蓝色点阵')
-    await click('.sa-modal .sa-actions button', '完成')
-    const globe = await find('.dm-sky canvas')
-    await wait(() => {
-      const ctx = globe.getContext('2d')
-      return ctx.getImageData(0, 0, globe.width, globe.height).data.some((x) => x !== 0)
-    }, '首页点阵渲染')
-    checked(
-      draftInput === (await find('.ah-compose textarea')) && draftInput.value === '青禾案进度怎么样了？',
-      '切换外观保留原输入框和未发送内容',
-    )
-    checked(JSON.parse(localStorage.getItem(displayKey)).look === 'matrix', '只在本机保存显示偏好')
     await click('.dt-arrange')
     await click('.dt-presets button', '简洁')
     await click('[data-add="agenda"]')

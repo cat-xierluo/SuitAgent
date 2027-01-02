@@ -54,50 +54,57 @@ function mark(c: CanvasRenderingContext2D, skin: Skin, x: number, y: number, s: 
 }
 export function PointerField({ skin, mode }: { skin: Skin; mode: PointerMode }) {
   useEffect(() => {
-    if (mode === 'off') return
-    const move = layer('move'),
-      hit = layer('click')
-    if (!move || !hit) return
-    const trail = move,
-      pulse = hit
+    if (mode === 'off' || mode === 'click') return
     const vivid = mode === 'vivid',
       text = skin.face === 'type'
-    const dots: Point[] = []
-    let raf = 0,
-      last = -100,
-      pressed = false
-    let parent: HTMLElement = document.body
-    function erase(l: Layer) {
-      l.el.remove()
-      l.point.at = -1000
-    }
+    const duration = vivid ? 240 : 180
+    const waves: { layer: Layer; host: HTMLElement }[] = []
+    let raf = 0
+    let pending: { point: Point; host: HTMLElement } | undefined
+    let lastPoint: Point | undefined
     function clear() {
-      erase(trail)
-      erase(pulse)
-      dots.length = 0
+      for (const wave of waves) wave.layer.el.remove()
+      waves.length = 0
+      pending = undefined
+      lastPoint = undefined
       cancelAnimationFrame(raf)
       raf = 0
-      last = -100
-      pressed = false
     }
     function paint(now: number) {
       raf = 0
-      if (now - last < 23) {
-        raf = requestAnimationFrame(paint)
-        return
+      if (pending) {
+        const { point, host } = pending
+        pending = undefined
+        if (
+          !lastPoint ||
+          Math.hypot(point.x - lastPoint.x, point.y - lastPoint.y) >= 16 ||
+          host !== waves.at(-1)?.host
+        ) {
+          const next = layer('move')
+          if (next) {
+            if (waves.length >= 6) waves.shift()?.layer.el.remove()
+            next.point = point
+            anchor(next, host)
+            waves.push({ layer: next, host })
+            lastPoint = point
+          }
+        }
       }
-      last = now
-      const ts = trail.point,
-        ms = vivid ? 470 : 310,
-        age = Math.max(0, now - ts.at)
-      if (age >= 0 && age < ms && dots.length) {
-        anchor(trail, parent)
-        const c = trail.ctx
+      for (let w = waves.length - 1; w >= 0; w--) {
+        const wave = waves[w],
+          ts = wave.layer.point,
+          age = Math.max(0, now - ts.at)
+        if (age >= duration) {
+          wave.layer.el.remove()
+          waves.splice(w, 1)
+          continue
+        }
+        const c = wave.layer.ctx
         c.clearRect(0, 0, size, size)
         c.textAlign = 'center'
         c.textBaseline = 'middle'
         const spacing = text ? 13 : 8
-        const limit = vivid ? 67 : 47
+        const limit = vivid ? 52 : 38
         const u = Math.round(ts.x / spacing) * spacing - ts.x,
           v = Math.round(ts.y / spacing) * spacing - ts.y
         for (let i = -8; i <= 8; i++)
@@ -110,42 +117,18 @@ export function PointerField({ skin, mode }: { skin: Skin; mode: PointerMode }) 
               Math.round((ts.x + a) / spacing) * 37 + Math.round((ts.y + b) / spacing) * 13,
             )
             if (seed % 5 > (vivid ? 3 : 2)) continue
-            const q = (1 - d / limit) * (1 - age / ms)
-            const drift = 6 * q + 1.9 * Math.sin(d * 0.28 - age * 0.012) * q
+            const q = (1 - d / limit) * (1 - age / duration)
+            const drift = 2.5 * q
             c.fillStyle = seed % 3 === 0 ? skin.ink : skin.focus
-            c.globalAlpha = Math.min(0.84, q * (text ? 1.15 : 1.06))
+            c.globalAlpha = Math.min(0.32, q * (text ? 0.4 : 0.35))
             mark(c, skin, half + a + (a / d) * drift, half + b + (b / d) * drift, 0.85 + 1.75 * q, seed)
           }
-        for (let i = 1; i < dots.length; i++) {
-          const p = dots[i],
-            t = 1 - (now - p.at) / ms
-          const x = p.x - ts.x,
-            y = p.y - ts.y
-          if (t <= 0 || Math.hypot(x, y) < 18) continue
-          c.fillStyle = skin.accent
-          c.globalAlpha = 0.48 * t
-          mark(c, skin, half + x, half + y, 1.5 * t, i * 3)
-        }
-      } else if (trail.el.isConnected) erase(trail)
-      const t = Math.max(0, now - pulse.point.at) / (vivid ? 590 : 435)
-      if (t >= 0 && t < 1 && pulse.el.isConnected) {
-        const c = pulse.ctx
-        c.clearRect(0, 0, size, size)
-        c.textAlign = 'center'
-        c.textBaseline = 'middle'
-        const count = text ? 10 : vivid ? 30 : 22
-        for (let i = 0; i < count; i++) {
-          const a = (i / count) * 2 * Math.PI,
-            radius = 11 + (vivid ? 78 : 51) * (1 - (1 - t) ** 3) * (0.78 + (0.22 * (i % 3)) / 2)
-          c.globalAlpha = (1 - t) ** 1.28
-          c.fillStyle = i % 3 ? skin.focus : skin.accent
-          mark(c, skin, half + Math.cos(a) * radius, half + Math.sin(a) * radius, 0.95 + 1.6 * (1 - t), i)
-        }
-      } else if (pulse.el.isConnected) erase(pulse)
-      if (trail.el.isConnected || pulse.el.isConnected) raf = requestAnimationFrame(paint)
+      }
+      if (waves.length || pending) raf = requestAnimationFrame(paint)
+      else lastPoint = undefined
     }
     const sample = (e: PointerEvent) => {
-      if (!e.isPrimary || document.hidden || (e.pointerType === 'touch' && e.type === 'pointermove')) return
+      if (!e.isPrimary || document.hidden || e.pointerType === 'touch') return
       const el = e.target
       if (
         !(el instanceof Element) ||
@@ -155,48 +138,17 @@ export function PointerField({ skin, mode }: { skin: Skin; mode: PointerMode }) 
         clear()
         return
       }
-      const down = e.type === 'pointerdown'
-      if (down && e.button !== 0) return
-      if (!down && (mode === 'click' || pressed || e.buttons !== 0)) return
+      if (e.buttons !== 0) return
       const host = el.closest<HTMLElement>('.dm-menu,dialog[open]') ?? document.body
       const pt = { x: e.clientX, y: e.clientY, at: performance.now() }
-      if (down) {
-        pressed = true
-        erase(trail)
-        dots.length = 0
-        pulse.point = pt
-        anchor(pulse, host)
-        // A frame timestamp can precede an input event on a busy screen.
-        // Present the first ring now and advance it on the next frame.
-        cancelAnimationFrame(raf)
-        last = -100
-        paint(pt.at)
-        return
-      } else {
-        if (parent !== host) dots.length = 0
-        parent = host
-        const last = dots[0]
-        if (!last || Math.hypot(last.x - pt.x, last.y - pt.y) >= 5) {
-          dots.unshift(pt)
-          dots.length = Math.min(dots.length, 9)
-        }
-        trail.point = pt
-      }
-      if (!raf) {
-        last = -100
-        paint(pt.at)
-      }
-    }
-    const release = () => {
-      pressed = false
+      pending = { point: pt, host }
+      if (!raf) raf = requestAnimationFrame(paint)
     }
     const leave = (e: PointerEvent) => {
       if (!e.relatedTarget) clear()
     }
     const listen = { capture: true, passive: true }
     document.addEventListener('pointermove', sample, listen)
-    document.addEventListener('pointerdown', sample, listen)
-    document.addEventListener('pointerup', release, listen)
     document.addEventListener('pointercancel', clear, listen)
     document.addEventListener('pointerout', leave, listen)
     document.addEventListener('visibilitychange', clear)
@@ -204,8 +156,6 @@ export function PointerField({ skin, mode }: { skin: Skin; mode: PointerMode }) 
     return () => {
       clear()
       document.removeEventListener('pointermove', sample, true)
-      document.removeEventListener('pointerdown', sample, true)
-      document.removeEventListener('pointerup', release, true)
       document.removeEventListener('pointercancel', clear, true)
       document.removeEventListener('pointerout', leave, true)
       document.removeEventListener('visibilitychange', clear)
