@@ -169,6 +169,12 @@ export function knownRetiredModel(profile: Profile, model: string) {
   return retiredModels(profile).has(model)
 }
 
+/** Match the existing selection rule without treating historical defaults or unknown IDs as retired. */
+export function changedKnownRetiredModel(profile: Profile, value: string) {
+  const model = value.trim()
+  return model !== profile.model && knownRetiredModel(profile, model)
+}
+
 export function validModelCatalogReceipt(value: unknown, prior: Profile): value is Profile {
   return (
     record(value) &&
