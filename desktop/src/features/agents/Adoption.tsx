@@ -83,6 +83,11 @@ export function Adoption({
                 <dt>{tr('来源')}</dt>
                 <dd className="dm-context">
                   {tr('{n} 处来源', { n: sources.length })}
+                  <p>
+                    {tr(
+                      '此处仅显示任务已记录的来源，不能据此确定交办时的完整选材；缺少摘录也不能判断材料是否被读取。',
+                    )}
+                  </p>
                   {sources.length === 0 && <p>{tr('任务记录未提供来源快照。')}</p>}
                   {sources.map((s, i) => (
                     <section className="dm-passage" key={i}>
