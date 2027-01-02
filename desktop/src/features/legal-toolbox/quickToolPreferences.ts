@@ -10,6 +10,7 @@ export const legalTools = [
   { id: 'lost-income', label: '民事人身损害误工费估算' },
   { id: 'employment-compensation', label: '经济补偿与违法解除赔偿金估算' },
   { id: 'civil-compensation', label: '民事人身损害伤残与死亡赔偿基础估算' },
+  { id: 'overtime-pay', label: '标准工时加班工资估算' },
 ] as const
 export type LegalToolId = (typeof legalTools)[number]['id']
 const defaultPins: LegalToolId[] = ['period', 'fee', 'interest', 'delay']

@@ -107,3 +107,13 @@ test('民事伤残与死亡基础金额可显式固定，既有默认和独立�
     'civil-compensation',
   ])
 })
+
+test('标准工时加班工资工具显式固定且默认不变', () => {
+  const old = ['delay', 'civil-compensation', 'employment-compensation']
+  assert.equal(legalTools.find(({ id }) => id === 'overtime-pay')?.label, '标准工时加班工资估算')
+  assert.deepEqual(readPins(null), ['period', 'fee', 'interest', 'delay'])
+  assert.deepEqual(readPins(JSON.stringify(old)), old)
+  assert.deepEqual(togglePin(old, 'overtime-pay'), [...old, 'overtime-pay'])
+  assert.deepEqual(togglePin([...old, 'overtime-pay'], 'overtime-pay'), old)
+  assert.deepEqual(readPins('["overtime-pay",{"salary":"17400"},"overtime-pay"]'), ['overtime-pay'])
+})
